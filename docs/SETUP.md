@@ -81,15 +81,30 @@ Changes made on top of the stock template:
 
 - Removed `com.unity.learn.iet-framework` and `Assets/Welcome/` — a tutorial
   overlay that opens on first launch and is not wanted here.
-- Removed `com.unity.visualscripting` and `com.unity.collab-proxy` — unused, and
-  both cost import time on low-spec machines. `collab-proxy` is Unity Version
-  Control; this project uses Git.
-- Removed `com.unity.ide.rider` — nobody on the team uses Rider.
+- Removed `com.unity.visualscripting` — unused, and a real import cost.
 - Set `companyName` to `PLMun CITCS`, `productName` to `Little Garden Helpers`,
   and the application identifier to `ph.edu.plmun.littlegardenhelpers`.
   **`productName` determines the save location** (`persistentDataPath`), so
   changing it later orphans every existing save file. It is set now for that
   reason.
+
+### Packages the editor adds back
+
+On first import, Unity reconciled `Packages/manifest.json` against its own
+defaults and **re-added several packages that were pruned**, plus some the
+template never listed: `com.unity.collab-proxy` (Unity Version Control — this
+project uses Git), `com.unity.ide.rider`, `com.unity.analytics`,
+`com.unity.purchasing`, `com.unity.ai.navigation`,
+`com.unity.multiplayer.center`, `com.unity.xr.legacyinputhelpers`, and
+`com.unity.microsoft.gdk` (Xbox tooling).
+
+None of them are used by this project and none of them break it — they cost
+import time and disk. If you want them gone, remove them through
+**Window → Package Manager → In Project**, with the editor open, so Unity
+rewrites both `manifest.json` and `packages-lock.json` consistently. Editing the
+manifest by hand while the editor is closed is what let Unity re-add them in the
+first place. Keep `2d.*`, `ugui`, `inputsystem`, `render-pipelines.universal`,
+`test-framework`, `timeline`, and `ide.visualstudio`.
 
 ## What is scaffolded
 
