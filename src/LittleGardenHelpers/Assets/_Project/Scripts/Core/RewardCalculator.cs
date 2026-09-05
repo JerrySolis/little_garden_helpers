@@ -1,0 +1,49 @@
+using System;
+
+namespace LGH.Core
+{
+    /// <summary>What the player earned from a single completed activity.</summary>
+    public struct Reward
+    {
+        public int Points;
+        public int Coins;
+
+        public static Reward None => new Reward { Points = 0, Coins = 0 };
+    }
+
+    /// <summary>
+    /// Turns completed activities into points and coins. Kept in one place so
+    /// the numbers can be balanced without hunting through gameplay scripts.
+    /// </summary>
+    public static class RewardCalculator
+    {
+        public const int PointsPerWatering = 2;
+        public const int PointsPerWeedRemoved = 3;
+        public const int PointsPerHarvest = 20;
+        public const int CoinsPerHarvest = 5;
+        public const int PointsPerCorrectAnswer = 5;
+        public const int PerfectQuizBonus = 10;
+
+        public static Reward ForWatering() => new Reward { Points = PointsPerWatering };
+
+        public static Reward ForWeedRemoved() => new Reward { Points = PointsPerWeedRemoved };
+
+        public static Reward ForHarvest() =>
+            new Reward { Points = PointsPerHarvest, Coins = CoinsPerHarvest };
+
+        /// <summary>
+        /// Points for a finished quiz. A clean run earns a bonus, but a partly
+        /// correct run still pays - children should not leave empty-handed.
+        /// </summary>
+        public static Reward ForQuiz(int correctCount, int questionCount)
+        {
+            if (questionCount <= 0) return Reward.None;
+
+            int correct = Math.Max(0, Math.Min(correctCount, questionCount));
+            int points = correct * PointsPerCorrectAnswer;
+            if (correct == questionCount) points += PerfectQuizBonus;
+
+            return new Reward { Points = points, Coins = correct };
+        }
+    }
+}

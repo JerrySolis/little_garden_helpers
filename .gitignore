@@ -1,0 +1,16 @@
+# Repo-level ignores. Unity's own ignores live in
+# src/LittleGardenHelpers/.gitignore so their rooted patterns resolve correctly.
+
+# OS cruft
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor / IDE
+.vs/
+.vscode/
+.idea/
+
+# Build output collected outside the Unity project
+/Builds/
+/build/

@@ -1,0 +1,124 @@
+# Setup — Little Garden Helpers
+
+The Unity project already exists in this repository, fully configured. You do not
+create it — you clone it.
+
+> ⚠️ **Pull before you open Unity for the first time.** Unity generates a `.meta`
+> file with a random GUID for every asset the first time it sees one. Those metas
+> are already committed here, so everyone shares the same GUIDs. If you open a
+> project whose metas are missing, Unity invents new ones, and every scene and
+> prefab reference breaks for whoever ends up with the odd set. Clone, then open.
+
+## 1. Install Unity
+
+1. Open Unity Hub (installed at `E:\Unity Hub`) and sign in.
+2. **Installs → Install Editor →** you need **6000.6.0f1**, the version this
+   project was built with. Opening it in a different minor version will trigger
+   an upgrade prompt and rewrite `ProjectVersion.txt` for everyone.
+3. Required modules — add them via **Installs → ⚙ on 6000.6.0f1 → Add modules**
+   if they are missing:
+   - **Android Build Support** ← the project's primary target
+     - **OpenJDK**
+     - **Android SDK & NDK Tools**
+   - **Microsoft Visual Studio Community 2022** (skip if you prefer VS Code)
+
+   The project includes a `.vsconfig` listing the Visual Studio workloads it
+   expects. If you open the solution on a machine without them, Visual Studio
+   offers to install the missing components — that prompt is expected, not an
+   error. Ignore it if you use VS Code.
+
+   Windows Build Support is optional — a Mono desktop build needs no extra
+   module. Add **Windows Build Support (IL2CPP)** later if you want an optimised
+   desktop build for the classroom computers.
+
+The editor lives at `C:\Program Files\Unity\Hub\Editor\6000.6.0f1`.
+
+## 2. Open the project
+
+1. Clone the repository (or `git pull` if you already have it).
+2. Unity Hub → **Add → Add project from disk** → select
+   `src\LittleGardenHelpers`.
+3. Open it. The first import takes a few minutes while packages resolve.
+
+## 3. Confirm the tests run
+
+**Window → General → Test Runner → EditMode → Run All.**
+
+The `LGH.Tests.EditMode` suite should pass. If the assembly does not appear, the
+Test Framework package is missing from `Packages/manifest.json`.
+
+## 4. Wire up Git
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\setup-git.ps1
+```
+
+This enables Git LFS and registers UnityYAMLMerge so scenes and prefabs can be
+merged instead of conflicting. Run it **after** Unity is installed — the merge
+tool ships inside the editor.
+
+## Working agreement
+
+- **Never** commit `Library/`, `Temp/`, or `Logs/`. The `.gitignore` handles it.
+- Avoid two people editing the same **scene** at once. Scene merges work, but
+  prevention is cheaper. Build UI as **prefabs** and keep scenes thin.
+- Game rules go in `Assets/_Project/Scripts/Core/` **with a test**. Anything that
+  touches `UnityEngine` goes in `Runtime/`.
+- New crops and quiz questions are **assets**, not code:
+  **Assets → Create → Little Garden Helpers → Plant Definition**.
+
+## How the project container was built
+
+For the record, since this normally happens through Unity Hub's New Project
+dialog and there was no visible step:
+
+The container was created from the editor's own bundled template,
+`com.unity.template.2d-cross-platform-2d-7.0.0`, shipped inside 6000.6.0f1 —
+the same tarball Hub extracts for a **2D (Cross-Platform)** project, so the
+package versions match the editor exactly rather than being guessed.
+
+Changes made on top of the stock template:
+
+- Removed `com.unity.learn.iet-framework` and `Assets/Welcome/` — a tutorial
+  overlay that opens on first launch and is not wanted here.
+- Removed `com.unity.visualscripting` and `com.unity.collab-proxy` — unused, and
+  both cost import time on low-spec machines. `collab-proxy` is Unity Version
+  Control; this project uses Git.
+- Removed `com.unity.ide.rider` — nobody on the team uses Rider.
+- Set `companyName` to `PLMun CITCS`, `productName` to `Little Garden Helpers`,
+  and the application identifier to `ph.edu.plmun.littlegardenhelpers`.
+  **`productName` determines the save location** (`persistentDataPath`), so
+  changing it later orphans every existing save file. It is set now for that
+  reason.
+
+## What is scaffolded
+
+```
+src/LittleGardenHelpers/Assets/_Project/
+├── Scripts/
+│   ├── Core/          LGH.Core      — engine-free game rules
+│   │   ├── IClock.cs
+│   │   ├── PlantDefinition.cs
+│   │   ├── PlantState.cs
+│   │   ├── GrowthSimulator.cs      — wall-clock growth + catch-up
+│   │   ├── GardenActions.cs        — plant / water / weed / harvest
+│   │   ├── Quiz.cs
+│   │   ├── RewardCalculator.cs
+│   │   └── SaveData.cs             — save schema + migration
+│   └── Runtime/       LGH.Runtime  — the Unity-facing shell
+│       ├── SystemClock.cs
+│       ├── PlantDefinitionAsset.cs — ScriptableObject crop authoring
+│       ├── FileSaveStore.cs        — atomic JSON saves + backup
+│       └── GameBootstrap.cs        — entry point, catch-up, autosave
+├── Tests/EditMode/    LGH.Tests.EditMode
+├── Content/           ScriptableObject assets go here
+├── Art/               sprites (Git LFS)
+└── Audio/             sound effects (Git LFS)
+```
+
+## First feature to build
+
+`GameBootstrap` loads the profile and catches plants up, but nothing renders yet.
+The natural next slice is one garden plot: a prefab whose sprite is driven by
+`PlantState.StageIndex`, tap-to-water wired to `GardenActions.Water`, and a water
+meter bound to `PlantState.WaterLevel01`.
