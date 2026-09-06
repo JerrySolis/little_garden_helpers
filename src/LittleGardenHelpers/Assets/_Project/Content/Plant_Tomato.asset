@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4bd614caac062fb4aa28c9f5cb9e6b70, type: 3}
+  m_Name: Plant_Tomato
+  m_EditorClassIdentifier: LGH.Runtime::LGH.Runtime.PlantDefinitionAsset
+  id: tomato
+  displayName: Tomato
+  stageSprites:
+  - {fileID: 21300000, guid: b8f5731078234ea4e85dd82047006f61, type: 3}
+  - {fileID: 21300000, guid: 87d05fd4b90927845976a32641a7ba6b, type: 3}
+  - {fileID: 21300000, guid: 35bb3fd2eeef6a548b609f127f887c04, type: 3}
+  - {fileID: 21300000, guid: 208c49425f5f90540a9d387ed7a2c380, type: 3}
+  stageDurationsSeconds: 1e0000003c0000005a000000i
+  secondsToDryOut: 300
+  weedSpawnIntervalSeconds: 120
+  maxWeedsBeforeStall: 3

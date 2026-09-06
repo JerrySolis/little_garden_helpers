@@ -131,9 +131,46 @@ src/LittleGardenHelpers/Assets/_Project/
 └── Audio/             sound effects (Git LFS)
 ```
 
-## First feature to build
+## Building the garden scene
 
-`GameBootstrap` loads the profile and catches plants up, but nothing renders yet.
-The natural next slice is one garden plot: a prefab whose sprite is driven by
-`PlantState.StageIndex`, tap-to-water wired to `GardenActions.Water`, and a water
-meter bound to `PlantState.WaterLevel01`.
+The garden scene is **generated, not hand-assembled**. Run:
+
+**Little Garden Helpers → Build Sample Garden Scene**
+
+It creates placeholder art, the Tomato crop asset, the `GardenPlot` prefab, and
+`Assets/_Project/Scenes/Garden.unity`, then opens it and adds it to the build
+settings. Press Play and tap a plot.
+
+The first run may report that **TextMeshPro's essential resources were missing**
+and import them. That triggers a domain reload, so just run the menu item a
+second time — the scene builds on that pass.
+
+Generating the scene rather than building it by hand means anyone can rebuild it
+identically, and a broken scene is a re-run rather than an archaeology exercise.
+Re-running overwrites the generated assets only.
+
+### How a plot behaves
+
+One tap does the most useful thing available, so a child never has to pick a tool
+first. The hint icon in the corner of each plot shows what the next tap will do:
+
+| Plot state | Tap does | Reward |
+|---|---|---|
+| Empty | Plants a seed | — |
+| Ripe | Harvests, clearing the plot | 20 points, 5 coins |
+| Weedy | Pulls one weed | 3 points |
+| Thirsty | Waters it | 2 points |
+| Healthy and growing | Nothing — shows "still growing" | — |
+
+The placeholder Tomato is deliberately fast (30s / 60s / 90s stages, dry after
+5 minutes, a weed every 2 minutes) so a full grow-and-harvest loop is testable in
+one sitting. Real pacing is a content decision for later — edit
+`Assets/_Project/Content/Plant_Tomato.asset`, no code change needed.
+
+### Replacing the placeholder art
+
+Everything under `Assets/_Project/Art/Placeholder/` is drawn in code by
+`PlaceholderArt.cs` and is meant to be thrown away. Drop real sprites into the
+`Plant Definition` asset's **Stage Sprites** array and the plot prefab's image
+slots. Note the array needs **one more sprite than there are stages**: index 0 is
+the freshly planted seed and the last index is the ripe plant.

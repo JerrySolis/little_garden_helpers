@@ -2,7 +2,9 @@
     "name": "LGH.Runtime",
     "rootNamespace": "LGH.Runtime",
     "references": [
-        "LGH.Core"
+        "LGH.Core",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

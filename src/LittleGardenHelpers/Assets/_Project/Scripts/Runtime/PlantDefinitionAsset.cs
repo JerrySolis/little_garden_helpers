@@ -14,6 +14,11 @@ namespace LGH.Runtime
         [Tooltip("Stable id written into save files. Never rename after release.")]
         public string id = "tomato";
         public string displayName = "Tomato";
+
+        [Tooltip("One sprite per growth stage PLUS one for the ripe plant, so " +
+                 "this array must be exactly one longer than Stage Durations. " +
+                 "Index 0 is the freshly planted seed; the last index is ready " +
+                 "to harvest.")]
         public Sprite[] stageSprites;
 
         [Header("Growth")]
@@ -25,6 +30,20 @@ namespace LGH.Runtime
         public int secondsToDryOut = 14400;
         public int weedSpawnIntervalSeconds = 3600;
         public int maxWeedsBeforeStall = 3;
+
+        /// <summary>
+        /// The sprite for a given growth stage. StageIndex reaches StageCount
+        /// when the plant is ripe, which is why there is one more sprite than
+        /// there are stages. Clamps rather than throwing, so a half-filled
+        /// array during authoring shows the last sprite instead of an error.
+        /// </summary>
+        public Sprite SpriteForStage(int stageIndex)
+        {
+            if (stageSprites == null || stageSprites.Length == 0) return null;
+
+            int index = Mathf.Clamp(stageIndex, 0, stageSprites.Length - 1);
+            return stageSprites[index];
+        }
 
         /// <summary>Converts to the engine-free type the simulation runs on.</summary>
         public PlantDefinition ToDefinition() => new PlantDefinition
