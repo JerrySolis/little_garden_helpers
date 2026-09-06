@@ -15,11 +15,8 @@ namespace LGH.Runtime
     /// </summary>
     public class GardenScreen : MonoBehaviour
     {
-        [Header("Content")]
-        [Tooltip("The crop planted in every plot. v1 grows one kind of thing.")]
-        [SerializeField] private PlantDefinitionAsset crop;
-
         [Header("Wiring")]
+        [SerializeField] private SeedPicker seedPicker;
         [SerializeField] private GardenPlotView[] plots;
         [SerializeField] private TMP_Text pointsLabel;
         [SerializeField] private TMP_Text coinsLabel;
@@ -36,7 +33,6 @@ namespace LGH.Runtime
         [SerializeField] private float messageSeconds = 2f;
 
         private GameBootstrap _game;
-        private PlantDefinition _definition;
         private float _timeSinceRefresh;
         private float _messageTimer;
 
@@ -53,20 +49,20 @@ namespace LGH.Runtime
                 return;
             }
 
-            if (crop == null)
+            if (_game.Catalogue.Count == 0)
             {
-                Debug.LogError("[GardenScreen] No crop assigned. Drag a Plant Definition into the Crop field.");
+                Debug.LogError("[GardenScreen] GameBootstrap has no crops. Add Plant Definition assets to its Plant Catalogue list.");
                 enabled = false;
                 return;
             }
 
-            _definition = _game.DefinitionFor(crop.id);
-
-            if (_definition == null)
+            if (seedPicker != null)
             {
-                Debug.LogError($"[GardenScreen] '{crop.id}' is not in the GameBootstrap catalogue. Add the asset to its Plant Catalogue list.");
-                enabled = false;
-                return;
+                // Restore the seed the child last chose, so the garden opens
+                // the way they left it.
+                seedPicker.Initialise(_game.Catalogue, _game.Profile.SelectedSeedId);
+                seedPicker.SelectionChanged += OnSeedChanged;
+                _game.Profile.SelectedSeedId = seedPicker.SelectedId;
             }
 
             for (int i = 0; i < plots.Length; i++)
@@ -84,9 +80,17 @@ namespace LGH.Runtime
             RefreshAll();
         }
 
+        private void OnSeedChanged(string seedId)
+        {
+            _game.Profile.SelectedSeedId = seedId;
+            _game.SaveNow();
+            RefreshAll();
+        }
+
         private void OnPlotTapped(int plotIndex)
         {
-            PlotAction action = GardenService.Tap(_game.Profile, plotIndex, _definition, UtcNow());
+            string seedId = seedPicker != null ? seedPicker.SelectedId : _game.Catalogue[0].id;
+            PlotAction action = GardenService.Tap(_game.Profile, plotIndex, _game, seedId, UtcNow());
 
             ShowMessage(action);
             RefreshAll();
@@ -139,8 +143,12 @@ namespace LGH.Runtime
                 if (plots[i] == null) continue;
 
                 PlantState plant = GardenService.PlantAt(profile, i);
-                PlotAction next = GardenService.NextAction(profile, i, _definition);
-                plots[i].Refresh(plant, crop, next);
+                PlotAction next = GardenService.NextAction(profile, i, _game);
+
+                // Each plot draws its own crop, so a garden of four different
+                // vegetables looks like four different vegetables.
+                PlantDefinitionAsset asset = plant != null ? _game.AssetFor(plant.DefinitionId) : null;
+                plots[i].Refresh(plant, asset, next);
             }
 
             if (pointsLabel != null) pointsLabel.text = profile.Points.ToString();

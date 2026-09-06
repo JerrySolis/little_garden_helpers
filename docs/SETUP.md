@@ -186,6 +186,25 @@ Generating the scene rather than building it by hand means anyone can rebuild it
 identically, and a broken scene is a re-run rather than an archaeology exercise.
 Re-running overwrites the generated assets only.
 
+### Choosing a seed
+
+The row of seed packets above the garden picks what the next empty plot gets
+planted with. All four crops the art pack ships — tomato, eggplant, okra and
+pechay — are plantable, and each grows on its own timings.
+
+The chosen packet is shown by size **and** a tick, never by colour alone, so a
+colour-blind child can still tell which is selected. The choice is saved, so the
+garden opens the way it was left.
+
+Tapping an occupied plot always tends the plant that is there and ignores the
+selected seed — a child cannot accidentally destroy a growing crop by having a
+different packet chosen.
+
+Cells are built at runtime from `GameBootstrap`'s catalogue, so adding a fifth
+vegetable is an asset change: create the Plant Definition, drag it into the
+bootstrap's **Plant Catalogue** list, and it appears in the picker. No scene
+edit, no code.
+
 ### How a plot behaves
 
 One tap does the most useful thing available, so a child never has to pick a tool

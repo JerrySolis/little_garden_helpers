@@ -11,7 +11,7 @@ namespace LGH.Runtime
     /// This is deliberately thin: the rules live in LGH.Core, which has no
     /// engine reference and is covered by edit-mode tests.
     /// </summary>
-    public class GameBootstrap : MonoBehaviour
+    public class GameBootstrap : MonoBehaviour, IPlantCatalogue
     {
         public static GameBootstrap Instance { get; private set; }
 
@@ -22,6 +22,8 @@ namespace LGH.Runtime
         [SerializeField] private float autosaveIntervalSeconds = 60f;
 
         private readonly Dictionary<string, PlantDefinition> _definitions = new Dictionary<string, PlantDefinition>();
+        private readonly Dictionary<string, PlantDefinitionAsset> _assets = new Dictionary<string, PlantDefinitionAsset>();
+        private readonly List<PlantDefinitionAsset> _orderedAssets = new List<PlantDefinitionAsset>();
         private readonly IClock _clock = new SystemClock();
         private FileSaveStore _store;
         private float _timeSinceAutosave;
@@ -60,6 +62,8 @@ namespace LGH.Runtime
                     continue;
                 }
                 _definitions[asset.id] = asset.ToDefinition();
+                _assets[asset.id] = asset;
+                _orderedAssets.Add(asset);
             }
         }
 
@@ -68,6 +72,26 @@ namespace LGH.Runtime
             _definitions.TryGetValue(id ?? "", out PlantDefinition definition);
             return definition;
         }
+
+        /// <summary>
+        /// The authoring asset for a crop, which is where its sprites live.
+        /// Plot views need this per plant, not per screen, so a garden of mixed
+        /// crops draws each one correctly.
+        /// </summary>
+        public PlantDefinitionAsset AssetFor(string id)
+        {
+            _assets.TryGetValue(id ?? "", out PlantDefinitionAsset asset);
+            return asset;
+        }
+
+        /// <summary>Every crop that can be grown, in the order authored.</summary>
+        public IReadOnlyList<PlantDefinitionAsset> Catalogue => _orderedAssets;
+
+        /// <summary>
+        /// IPlantCatalogue. Lets LGH.Core look up a plant's own rules without
+        /// knowing anything about Unity assets.
+        /// </summary>
+        public PlantDefinition Get(string id) => DefinitionFor(id);
 
         /// <summary>
         /// Advances every plant to now. Run on load and whenever the app comes

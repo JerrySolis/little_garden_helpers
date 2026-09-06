@@ -28,6 +28,13 @@ namespace LGH.Core
         public int Points;
         public int Coins;
 
+        /// <summary>
+        /// The seed the child last chose in the picker. Remembered so a garden
+        /// opens the way they left it. Empty means "not chosen yet"; the screen
+        /// falls back to the first crop in the catalogue.
+        /// </summary>
+        public string SelectedSeedId = "";
+
         public List<PlantState> Plants = new List<PlantState>();
         public List<string> UnlockedAchievementIds = new List<string>();
         public List<string> CompletedLessonIds = new List<string>();

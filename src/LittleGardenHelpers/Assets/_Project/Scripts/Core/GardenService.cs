@@ -40,15 +40,28 @@ namespace LGH.Core
         /// Priority is harvest, then weeding, then watering - the most rewarding
         /// action the plot currently offers.
         /// </summary>
-        public static PlotAction Tap(SaveData profile, int plotIndex, PlantDefinition definition, long nowUnix)
+        public static PlotAction Tap(SaveData profile, int plotIndex, IPlantCatalogue catalogue,
+            string seedId, long nowUnix)
         {
             PlantState plant = PlantAt(profile, plotIndex);
 
             if (plant == null)
             {
-                profile.Plants.Add(GardenActions.Plant(plotIndex, definition, nowUnix));
+                PlantDefinition seed = catalogue.Get(seedId);
+
+                // An unknown seed plants nothing rather than throwing. The
+                // picker should never offer one, but a save naming a crop that
+                // has since been removed must not break the garden.
+                if (seed == null) return PlotAction.StillGrowing;
+
+                profile.Plants.Add(GardenActions.Plant(plotIndex, seed, nowUnix));
                 return PlotAction.Planted;
             }
+
+            // Always the plant's own rules, never the selected seed's - an
+            // eggplant must not grow on a tomato's timings.
+            PlantDefinition definition = catalogue.Get(plant.DefinitionId);
+            if (definition == null) return PlotAction.StillGrowing;
 
             GrowthSimulator.Advance(plant, definition, nowUnix);
 
@@ -78,11 +91,12 @@ namespace LGH.Core
         /// What the next tap on this plot would do. Drives the hint icon, so the
         /// child can see what the garden needs before touching anything.
         /// </summary>
-        public static PlotAction NextAction(SaveData profile, int plotIndex, PlantDefinition definition)
+        public static PlotAction NextAction(SaveData profile, int plotIndex, IPlantCatalogue catalogue)
         {
             PlantState plant = PlantAt(profile, plotIndex);
 
             if (plant == null) return PlotAction.Planted;
+            if (catalogue.Get(plant.DefinitionId) == null) return PlotAction.StillGrowing;
             if (plant.IsHarvestable) return PlotAction.Harvested;
             if (plant.WeedCount > 0) return PlotAction.Weeded;
             if (plant.WaterLevel01 < 1f) return PlotAction.Watered;

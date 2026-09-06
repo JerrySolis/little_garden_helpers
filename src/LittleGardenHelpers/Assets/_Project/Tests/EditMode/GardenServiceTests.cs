@@ -35,12 +35,17 @@ namespace LGH.Tests
 
         private static SaveData NewProfile() => SaveData.NewProfile("Tester", T0);
 
+        /// <summary>A catalogue holding just these crops.</summary>
+        private static IPlantCatalogue Cat(params PlantDefinition[] definitions) =>
+            new DictionaryPlantCatalogue(definitions);
+
         [Test]
         public void Tap_EmptyPlot_PlantsASeed()
         {
             SaveData profile = NewProfile();
 
-            PlotAction action = GardenService.Tap(profile, 0, FastCrop(), T0);
+            PlantDefinition def = FastCrop();
+            PlotAction action = GardenService.Tap(profile, 0, Cat(def), def.Id, T0);
 
             Assert.AreEqual(PlotAction.Planted, action);
             Assert.AreEqual(1, profile.Plants.Count);
@@ -52,9 +57,9 @@ namespace LGH.Tests
         {
             SaveData profile = NewProfile();
             PlantDefinition def = FastCrop();
-            GardenService.Tap(profile, 0, def, T0);
+            GardenService.Tap(profile, 0, Cat(def), def.Id, T0);
 
-            PlotAction action = GardenService.Tap(profile, 0, def, T0);
+            PlotAction action = GardenService.Tap(profile, 0, Cat(def), def.Id, T0);
 
             Assert.AreEqual(PlotAction.StillGrowing, action);
             Assert.AreEqual(0, profile.Points);
@@ -66,10 +71,10 @@ namespace LGH.Tests
         {
             SaveData profile = NewProfile();
             PlantDefinition def = SlowCrop();
-            GardenService.Tap(profile, 0, def, T0);
+            GardenService.Tap(profile, 0, Cat(def), def.Id, T0);
 
             // 500s later the meter is half empty and the crop is nowhere near ripe.
-            PlotAction action = GardenService.Tap(profile, 0, def, T0 + 500);
+            PlotAction action = GardenService.Tap(profile, 0, Cat(def), def.Id, T0 + 500);
 
             Assert.AreEqual(PlotAction.Watered, action);
             Assert.AreEqual(RewardCalculator.PointsPerWatering, profile.Points);
@@ -81,9 +86,9 @@ namespace LGH.Tests
         {
             SaveData profile = NewProfile();
             PlantDefinition def = FastCrop();
-            GardenService.Tap(profile, 0, def, T0);
+            GardenService.Tap(profile, 0, Cat(def), def.Id, T0);
 
-            PlotAction action = GardenService.Tap(profile, 0, def, T0 + 250);
+            PlotAction action = GardenService.Tap(profile, 0, Cat(def), def.Id, T0 + 250);
 
             Assert.AreEqual(PlotAction.Harvested, action);
             Assert.AreEqual(RewardCalculator.PointsPerHarvest, profile.Points);
@@ -99,10 +104,10 @@ namespace LGH.Tests
         {
             SaveData profile = NewProfile();
             PlantDefinition def = FastCrop();
-            GardenService.Tap(profile, 0, def, T0);
-            GardenService.Tap(profile, 0, def, T0 + 250);
+            GardenService.Tap(profile, 0, Cat(def), def.Id, T0);
+            GardenService.Tap(profile, 0, Cat(def), def.Id, T0 + 250);
 
-            PlotAction action = GardenService.Tap(profile, 0, def, T0 + 260);
+            PlotAction action = GardenService.Tap(profile, 0, Cat(def), def.Id, T0 + 260);
 
             Assert.AreEqual(PlotAction.Planted, action);
             Assert.AreEqual(1, profile.Plants.Count);
@@ -120,10 +125,10 @@ namespace LGH.Tests
                 MaxWeedsBeforeStall = 3
             };
             SaveData profile = NewProfile();
-            GardenService.Tap(profile, 0, def, T0);
+            GardenService.Tap(profile, 0, Cat(def), def.Id, T0);
 
             // Long enough to be both weedy and bone dry.
-            PlotAction action = GardenService.Tap(profile, 0, def, T0 + 2000);
+            PlotAction action = GardenService.Tap(profile, 0, Cat(def), def.Id, T0 + 2000);
 
             Assert.AreEqual(PlotAction.Weeded, action);
             Assert.AreEqual(RewardCalculator.PointsPerWeedRemoved, profile.Points);
@@ -134,10 +139,10 @@ namespace LGH.Tests
         {
             SaveData profile = NewProfile();
             PlantDefinition def = FastCrop();
-            GardenService.Tap(profile, 0, def, T0);
-            GardenService.Tap(profile, 1, def, T0);
+            GardenService.Tap(profile, 0, Cat(def), def.Id, T0);
+            GardenService.Tap(profile, 1, Cat(def), def.Id, T0);
 
-            GardenService.Tap(profile, 0, def, T0 + 250);
+            GardenService.Tap(profile, 0, Cat(def), def.Id, T0 + 250);
 
             Assert.IsNull(GardenService.PlantAt(profile, 0));
             Assert.IsNotNull(GardenService.PlantAt(profile, 1));
@@ -149,20 +154,123 @@ namespace LGH.Tests
             SaveData profile = NewProfile();
             PlantDefinition slow = SlowCrop();
 
-            Assert.AreEqual(PlotAction.Planted, GardenService.NextAction(profile, 0, slow));
+            Assert.AreEqual(PlotAction.Planted, GardenService.NextAction(profile, 0, Cat(slow)));
 
-            GardenService.Tap(profile, 0, slow, T0);
-            Assert.AreEqual(PlotAction.StillGrowing, GardenService.NextAction(profile, 0, slow));
+            GardenService.Tap(profile, 0, Cat(slow), slow.Id, T0);
+            Assert.AreEqual(PlotAction.StillGrowing, GardenService.NextAction(profile, 0, Cat(slow)));
 
             GrowthSimulator.Advance(GardenService.PlantAt(profile, 0), slow, T0 + 500);
-            Assert.AreEqual(PlotAction.Watered, GardenService.NextAction(profile, 0, slow));
+            Assert.AreEqual(PlotAction.Watered, GardenService.NextAction(profile, 0, Cat(slow)));
 
             // A crop that has finished asks to be harvested instead.
             SaveData ripe = NewProfile();
             PlantDefinition fast = FastCrop();
-            GardenService.Tap(ripe, 0, fast, T0);
+            GardenService.Tap(ripe, 0, Cat(fast), fast.Id, T0);
             GrowthSimulator.Advance(GardenService.PlantAt(ripe, 0), fast, T0 + 250);
-            Assert.AreEqual(PlotAction.Harvested, GardenService.NextAction(ripe, 0, fast));
+            Assert.AreEqual(PlotAction.Harvested, GardenService.NextAction(ripe, 0, Cat(fast)));
+        }
+
+        /// <summary>
+        /// The reason the catalogue exists. With a single shared definition a
+        /// slow crop was advanced on a fast crop's timings and ripened early.
+        /// </summary>
+        [Test]
+        public void Tap_UsesThePlantsOwnRules_NotTheSelectedSeeds()
+        {
+            PlantDefinition fast = FastCrop();  // ripe after 200s of growth
+            PlantDefinition slow = SlowCrop();  // one 10,000s stage
+            IPlantCatalogue catalogue = Cat(fast, slow);
+
+            SaveData profile = NewProfile();
+            GardenService.Tap(profile, 0, catalogue, slow.Id, T0);
+
+            // 250s is long enough to ripen the fast crop. The slow one planted
+            // here must be nowhere near ready, even though the fast crop is the
+            // seed now selected.
+            PlotAction action = GardenService.Tap(profile, 0, catalogue, fast.Id, T0 + 250);
+
+            Assert.AreNotEqual(PlotAction.Harvested, action);
+            Assert.IsFalse(GardenService.PlantAt(profile, 0).IsHarvestable);
+            Assert.AreEqual(slow.Id, GardenService.PlantAt(profile, 0).DefinitionId);
+        }
+
+        [Test]
+        public void Tap_OnAnOccupiedPlot_IgnoresTheSelectedSeed()
+        {
+            PlantDefinition fast = FastCrop();
+            PlantDefinition slow = SlowCrop();
+            IPlantCatalogue catalogue = Cat(fast, slow);
+
+            SaveData profile = NewProfile();
+            GardenService.Tap(profile, 0, catalogue, slow.Id, T0);
+
+            // Tapping with a different seed selected tends the plant that is
+            // already there; it must not replace it. The slow crop is still
+            // growing at this point, so the tap waters it.
+            PlotAction action = GardenService.Tap(profile, 0, catalogue, fast.Id, T0 + 500);
+
+            Assert.AreEqual(PlotAction.Watered, action);
+            Assert.AreEqual(1, profile.Plants.Count);
+            Assert.AreEqual(slow.Id, GardenService.PlantAt(profile, 0).DefinitionId);
+        }
+
+        [Test]
+        public void Tap_WithAnUnknownSeed_PlantsNothing()
+        {
+            SaveData profile = NewProfile();
+
+            PlotAction action = GardenService.Tap(profile, 0, Cat(FastCrop()), "no-such-crop", T0);
+
+            Assert.AreEqual(PlotAction.StillGrowing, action);
+            Assert.AreEqual(0, profile.Plants.Count);
+        }
+
+        /// <summary>
+        /// A save naming a crop that has since been removed must not crash the
+        /// garden - the plot simply cannot be tended until the crop returns.
+        /// </summary>
+        [Test]
+        public void Tap_OnAPlantWhoseCropIsGone_IsHarmless()
+        {
+            PlantDefinition fast = FastCrop();
+            SaveData profile = NewProfile();
+            GardenService.Tap(profile, 0, Cat(fast), fast.Id, T0);
+
+            IPlantCatalogue emptied = Cat(SlowCrop());
+
+            Assert.AreEqual(PlotAction.StillGrowing, GardenService.Tap(profile, 0, emptied, "slow-crop", T0 + 500));
+            Assert.AreEqual(PlotAction.StillGrowing, GardenService.NextAction(profile, 0, emptied));
+            Assert.AreEqual(0, profile.Points);
+            Assert.AreEqual(1, profile.Plants.Count);
+        }
+
+        [Test]
+        public void MixedGarden_EachPlotGrowsOnItsOwnSchedule()
+        {
+            PlantDefinition fast = FastCrop();
+            PlantDefinition slow = SlowCrop();
+            IPlantCatalogue catalogue = Cat(fast, slow);
+
+            SaveData profile = NewProfile();
+            GardenService.Tap(profile, 0, catalogue, fast.Id, T0);
+            GardenService.Tap(profile, 1, catalogue, slow.Id, T0);
+
+            Assert.AreEqual(PlotAction.StillGrowing, GardenService.NextAction(profile, 0, catalogue),
+                "freshly planted, nothing to do yet");
+
+            GardenService.Tap(profile, 0, catalogue, fast.Id, T0 + 250);
+            GardenService.Tap(profile, 1, catalogue, slow.Id, T0 + 250);
+
+            // The fast crop is harvested and gone; the slow one is only watered.
+            Assert.IsNull(GardenService.PlantAt(profile, 0));
+            Assert.IsNotNull(GardenService.PlantAt(profile, 1));
+            Assert.IsFalse(GardenService.PlantAt(profile, 1).IsHarvestable);
+        }
+
+        [Test]
+        public void NewProfile_HasNoSeedChosenYet()
+        {
+            Assert.AreEqual("", NewProfile().SelectedSeedId);
         }
 
         [Test]

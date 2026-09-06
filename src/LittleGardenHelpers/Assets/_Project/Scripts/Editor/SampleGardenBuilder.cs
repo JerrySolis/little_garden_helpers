@@ -244,10 +244,9 @@ namespace LGH.EditorTools
 
         private static void BuildScene(Scene scene, PlantDefinitionAsset[] crops, GameObject plotPrefab)
         {
-            // The scene sows one crop; the rest are registered so a save that
-            // names any of them can be loaded back. GardenScreen picks which.
-            PlantDefinitionAsset crop = crops[0];
-
+            // Every crop is registered with GameBootstrap; the child chooses
+            // between them in the seed picker, and each plot is then simulated
+            // and drawn with the crop actually growing in it.
             var cameraGo = new GameObject("Main Camera", typeof(Camera));
             cameraGo.tag = "MainCamera";
             Camera camera = cameraGo.GetComponent<Camera>();
@@ -321,6 +320,16 @@ namespace LGH.EditorTools
             coinsCaption.text = "coins";
             coinsCaption.color = new Color(Ink.r, Ink.g, Ink.b, 0.6f);
 
+            // Vertical layout on a 1080x1920 canvas, measured from the centre:
+            //   HUD        top-anchored, 140 tall      ->  +800 .. +940
+            //   SeedPicker centred at +560, 180 cells  ->  +470 .. +650
+            //   GardenGrid centred at  +60, 720 tall   ->  -300 .. +420
+            //   Learn      bottom-anchored at 250      ->  -770 .. -650
+            //   Message    bottom-anchored at 160      ->  around -800
+            // The 50 px between the picker and the grid is the tightest gap; if
+            // any of these move, redo the arithmetic rather than eyeballing it.
+            SeedPicker seedPicker = BuildSeedPicker(canvasRect);
+
             // Plot grid
             var gridGo = new GameObject("GardenGrid", typeof(RectTransform), typeof(GridLayoutGroup));
             RectTransform gridRect = gridGo.GetComponent<RectTransform>();
@@ -365,7 +374,7 @@ namespace LGH.EditorTools
 
             var screen = canvasGo.AddComponent<GardenScreen>();
             var screenSo = new SerializedObject(screen);
-            screenSo.FindProperty("crop").objectReferenceValue = crop;
+            screenSo.FindProperty("seedPicker").objectReferenceValue = seedPicker;
             screenSo.FindProperty("pointsLabel").objectReferenceValue = points;
             screenSo.FindProperty("coinsLabel").objectReferenceValue = coins;
             screenSo.FindProperty("messageLabel").objectReferenceValue = message;
@@ -385,6 +394,58 @@ namespace LGH.EditorTools
             EditorSceneManager.SaveScene(scene, ScenePath);
 
             AddSceneToBuildSettings(ScenePath);
+        }
+
+        // ---------------------------------------------------------------------
+        // Seed picker
+        // ---------------------------------------------------------------------
+
+        /// <summary>
+        /// The row of seed packets. Only the container and its layout are built
+        /// here - SeedPicker fills in one cell per crop at runtime, so adding a
+        /// fifth vegetable never means editing the scene.
+        /// </summary>
+        private static SeedPicker BuildSeedPicker(RectTransform canvasRect)
+        {
+            var rootGo = new GameObject("SeedPicker", typeof(RectTransform));
+            RectTransform rootRect = rootGo.GetComponent<RectTransform>();
+            rootRect.SetParent(canvasRect, false);
+            rootRect.anchorMin = new Vector2(0.5f, 0.5f);
+            rootRect.anchorMax = new Vector2(0.5f, 0.5f);
+            rootRect.pivot = new Vector2(0.5f, 0.5f);
+            rootRect.anchoredPosition = new Vector2(0, 560);
+            rootRect.sizeDelta = new Vector2(1000, 220);
+
+            TMP_Text caption = MakeLabel("Caption", rootRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, 10), new Vector2(600, 44), 30, TextAlignmentOptions.Center);
+            caption.text = "Choose a seed";
+            caption.color = new Color(0.16f, 0.24f, 0.18f);
+
+            var rowGo = new GameObject("Row", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            RectTransform rowRect = rowGo.GetComponent<RectTransform>();
+            rowRect.SetParent(rootRect, false);
+            rowRect.anchorMin = new Vector2(0.5f, 0.5f);
+            rowRect.anchorMax = new Vector2(0.5f, 0.5f);
+            rowRect.pivot = new Vector2(0.5f, 0.5f);
+            rowRect.anchoredPosition = new Vector2(0, -20);
+            rowRect.sizeDelta = new Vector2(1000, 180);
+
+            var layout = rowGo.GetComponent<HorizontalLayoutGroup>();
+            layout.spacing = 24;
+            layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.childControlWidth = false;
+            layout.childControlHeight = false;
+            layout.childForceExpandWidth = false;
+            layout.childForceExpandHeight = false;
+
+            var picker = rootGo.AddComponent<SeedPicker>();
+            var so = new SerializedObject(picker);
+            so.FindProperty("row").objectReferenceValue = rowRect;
+            so.FindProperty("cellSprite").objectReferenceValue = ArtPack.Load("button_cream");
+            so.FindProperty("selectedMarkSprite").objectReferenceValue = ArtPack.Load("mark_correct");
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            return picker;
         }
 
         // ---------------------------------------------------------------------

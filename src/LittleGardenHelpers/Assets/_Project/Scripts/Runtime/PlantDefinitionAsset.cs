@@ -31,6 +31,9 @@ namespace LGH.Runtime
         public int weedSpawnIntervalSeconds = 3600;
         public int maxWeedsBeforeStall = 3;
 
+        /// <summary>How many stage sprites this crop has authored.</summary>
+        public int StageSpriteCount => stageSprites?.Length ?? 0;
+
         /// <summary>
         /// The sprite for a given growth stage. StageIndex reaches StageCount
         /// when the plant is ripe, which is why there is one more sprite than
