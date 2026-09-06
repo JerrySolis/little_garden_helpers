@@ -1,0 +1,799 @@
+{
+  "pack": "Little Garden Helpers 2D asset pack",
+  "generatedBy": "tools/art/build-art.mjs",
+  "spriteCount": 72,
+  "sprites": [
+    {
+      "name": "soil",
+      "group": "Plot",
+      "note": "Watered plot bed",
+      "pixels": [
+        512,
+        512
+      ],
+      "png": "Assets/_Project/Art/Pack/Plot/soil.png",
+      "svg": "art/svg/plot/soil.svg"
+    },
+    {
+      "name": "soil_dry",
+      "group": "Plot",
+      "note": "Thirsty, cracked plot bed",
+      "pixels": [
+        512,
+        512
+      ],
+      "png": "Assets/_Project/Art/Pack/Plot/soil_dry.png",
+      "svg": "art/svg/plot/soil_dry.svg"
+    },
+    {
+      "name": "soil_hole",
+      "group": "Plot",
+      "note": "Empty bed with a planting hole",
+      "pixels": [
+        512,
+        512
+      ],
+      "png": "Assets/_Project/Art/Pack/Plot/soil_hole.png",
+      "svg": "art/svg/plot/soil_hole.svg"
+    },
+    {
+      "name": "plot_frame",
+      "group": "Plot",
+      "note": "Raised-bed timber frame, drawn over the soil",
+      "pixels": [
+        512,
+        512
+      ],
+      "png": "Assets/_Project/Art/Pack/Plot/plot_frame.png",
+      "svg": "art/svg/plot/plot_frame.svg"
+    },
+    {
+      "name": "weed",
+      "group": "Plot",
+      "note": "A single weed to overlay on a plot",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/Plot/weed.png",
+      "svg": "art/svg/plot/weed.svg"
+    },
+    {
+      "name": "weed_patch",
+      "group": "Plot",
+      "note": "Three weeds - a badly neglected plot",
+      "pixels": [
+        512,
+        512
+      ],
+      "png": "Assets/_Project/Art/Pack/Plot/weed_patch.png",
+      "svg": "art/svg/plot/weed_patch.svg"
+    },
+    {
+      "name": "pot",
+      "group": "Plot",
+      "note": "Clay pot, for the pot-grown crops in lessons",
+      "pixels": [
+        512,
+        512
+      ],
+      "png": "Assets/_Project/Art/Pack/Plot/pot.png",
+      "svg": "art/svg/plot/pot.svg"
+    },
+    {
+      "name": "tomato_0_seed",
+      "group": "Plants",
+      "note": "Tomato / Kamatis, stage 0",
+      "pixels": [
+        512,
+        512
+      ],
+      "png": "Assets/_Project/Art/Pack/Plants/tomato_0_seed.png",
+      "svg": "art/svg/plants/tomato_0_seed.svg"
+    },
+    {
+      "name": "tomato_1_sprout",
+      "group": "Plants",
+      "note": "Tomato / Kamatis, stage 1",
+      "pixels": [
+        512,
+        512
+      ],
+      "png": "Assets/_Project/Art/Pack/Plants/tomato_1_sprout.png",
+      "svg": "art/svg/plants/tomato_1_sprout.svg"
+    },
+    {
+      "name": "tomato_2_leafy",
+      "group": "Plants",
+      "note": "Tomato / Kamatis, stage 2",
+      "pixels": [
+        512,
+        512
+      ],
+      "png": "Assets/_Project/Art/Pack/Plants/tomato_2_leafy.png",
+      "svg": "art/svg/plants/tomato_2_leafy.svg"
+    },
+    {
+      "name": "tomato_3_ripe",
+      "group": "Plants",
+      "note": "Tomato / Kamatis, stage 3",
+      "pixels": [
+        512,
+        512
+      ],
+      "png": "Assets/_Project/Art/Pack/Plants/tomato_3_ripe.png",
+      "svg": "art/svg/plants/tomato_3_ripe.svg"
+    },
+    {
+      "name": "eggplant_0_seed",
+      "group": "Plants",
+      "note": "Eggplant / Talong, stage 0",
+      "pixels": [
+        512,
+        512
+      ],
+      "png": "Assets/_Project/Art/Pack/Plants/eggplant_0_seed.png",
+      "svg": "art/svg/plants/eggplant_0_seed.svg"
+    },
+    {
+      "name": "eggplant_1_sprout",
+      "group": "Plants",
+      "note": "Eggplant / Talong, stage 1",
+      "pixels": [
+        512,
+        512
+      ],
+      "png": "Assets/_Project/Art/Pack/Plants/eggplant_1_sprout.png",
+      "svg": "art/svg/plants/eggplant_1_sprout.svg"
+    },
+    {
+      "name": "eggplant_2_leafy",
+      "group": "Plants",
+      "note": "Eggplant / Talong, stage 2",
+      "pixels": [
+        512,
+        512
+      ],
+      "png": "Assets/_Project/Art/Pack/Plants/eggplant_2_leafy.png",
+      "svg": "art/svg/plants/eggplant_2_leafy.svg"
+    },
+    {
+      "name": "eggplant_3_ripe",
+      "group": "Plants",
+      "note": "Eggplant / Talong, stage 3",
+      "pixels": [
+        512,
+        512
+      ],
+      "png": "Assets/_Project/Art/Pack/Plants/eggplant_3_ripe.png",
+      "svg": "art/svg/plants/eggplant_3_ripe.svg"
+    },
+    {
+      "name": "okra_0_seed",
+      "group": "Plants",
+      "note": "Okra, stage 0",
+      "pixels": [
+        512,
+        512
+      ],
+      "png": "Assets/_Project/Art/Pack/Plants/okra_0_seed.png",
+      "svg": "art/svg/plants/okra_0_seed.svg"
+    },
+    {
+      "name": "okra_1_sprout",
+      "group": "Plants",
+      "note": "Okra, stage 1",
+      "pixels": [
+        512,
+        512
+      ],
+      "png": "Assets/_Project/Art/Pack/Plants/okra_1_sprout.png",
+      "svg": "art/svg/plants/okra_1_sprout.svg"
+    },
+    {
+      "name": "okra_2_leafy",
+      "group": "Plants",
+      "note": "Okra, stage 2",
+      "pixels": [
+        512,
+        512
+      ],
+      "png": "Assets/_Project/Art/Pack/Plants/okra_2_leafy.png",
+      "svg": "art/svg/plants/okra_2_leafy.svg"
+    },
+    {
+      "name": "okra_3_ripe",
+      "group": "Plants",
+      "note": "Okra, stage 3",
+      "pixels": [
+        512,
+        512
+      ],
+      "png": "Assets/_Project/Art/Pack/Plants/okra_3_ripe.png",
+      "svg": "art/svg/plants/okra_3_ripe.svg"
+    },
+    {
+      "name": "pechay_0_seed",
+      "group": "Plants",
+      "note": "Pechay, stage 0",
+      "pixels": [
+        512,
+        512
+      ],
+      "png": "Assets/_Project/Art/Pack/Plants/pechay_0_seed.png",
+      "svg": "art/svg/plants/pechay_0_seed.svg"
+    },
+    {
+      "name": "pechay_1_sprout",
+      "group": "Plants",
+      "note": "Pechay, stage 1",
+      "pixels": [
+        512,
+        512
+      ],
+      "png": "Assets/_Project/Art/Pack/Plants/pechay_1_sprout.png",
+      "svg": "art/svg/plants/pechay_1_sprout.svg"
+    },
+    {
+      "name": "pechay_2_leafy",
+      "group": "Plants",
+      "note": "Pechay, stage 2",
+      "pixels": [
+        512,
+        512
+      ],
+      "png": "Assets/_Project/Art/Pack/Plants/pechay_2_leafy.png",
+      "svg": "art/svg/plants/pechay_2_leafy.svg"
+    },
+    {
+      "name": "pechay_3_ripe",
+      "group": "Plants",
+      "note": "Pechay, stage 3",
+      "pixels": [
+        512,
+        512
+      ],
+      "png": "Assets/_Project/Art/Pack/Plants/pechay_3_ripe.png",
+      "svg": "art/svg/plants/pechay_3_ripe.svg"
+    },
+    {
+      "name": "hint_plant",
+      "group": "Hints",
+      "note": "PlotAction.Planted - tap to sow",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/Hints/hint_plant.png",
+      "svg": "art/svg/hints/hint_plant.svg"
+    },
+    {
+      "name": "hint_water",
+      "group": "Hints",
+      "note": "PlotAction.Watered - tap to water",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/Hints/hint_water.png",
+      "svg": "art/svg/hints/hint_water.svg"
+    },
+    {
+      "name": "hint_weed",
+      "group": "Hints",
+      "note": "PlotAction.Weeded - tap to pull a weed",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/Hints/hint_weed.png",
+      "svg": "art/svg/hints/hint_weed.svg"
+    },
+    {
+      "name": "hint_harvest",
+      "group": "Hints",
+      "note": "PlotAction.Harvested - tap to pick",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/Hints/hint_harvest.png",
+      "svg": "art/svg/hints/hint_harvest.svg"
+    },
+    {
+      "name": "tool_watering_can",
+      "group": "Tools",
+      "note": "Watering can",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/Tools/tool_watering_can.png",
+      "svg": "art/svg/tools/tool_watering_can.svg"
+    },
+    {
+      "name": "tool_trowel",
+      "group": "Tools",
+      "note": "Hand trowel",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/Tools/tool_trowel.png",
+      "svg": "art/svg/tools/tool_trowel.svg"
+    },
+    {
+      "name": "tool_glove",
+      "group": "Tools",
+      "note": "Gardening glove - weeding",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/Tools/tool_glove.png",
+      "svg": "art/svg/tools/tool_glove.svg"
+    },
+    {
+      "name": "tool_basket",
+      "group": "Tools",
+      "note": "Harvest basket",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/Tools/tool_basket.png",
+      "svg": "art/svg/tools/tool_basket.svg"
+    },
+    {
+      "name": "tool_seed_packet",
+      "group": "Tools",
+      "note": "Seed packet",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/Tools/tool_seed_packet.png",
+      "svg": "art/svg/tools/tool_seed_packet.svg"
+    },
+    {
+      "name": "reward_coin",
+      "group": "Rewards",
+      "note": "Coin - the currency",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/Rewards/reward_coin.png",
+      "svg": "art/svg/rewards/reward_coin.svg"
+    },
+    {
+      "name": "reward_star",
+      "group": "Rewards",
+      "note": "Star - points",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/Rewards/reward_star.png",
+      "svg": "art/svg/rewards/reward_star.svg"
+    },
+    {
+      "name": "reward_badge",
+      "group": "Rewards",
+      "note": "Achievement badge",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/Rewards/reward_badge.png",
+      "svg": "art/svg/rewards/reward_badge.svg"
+    },
+    {
+      "name": "reward_heart",
+      "group": "Rewards",
+      "note": "Life / affection",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/Rewards/reward_heart.png",
+      "svg": "art/svg/rewards/reward_heart.svg"
+    },
+    {
+      "name": "icon_sun",
+      "group": "Rewards",
+      "note": "Sun - sunlight lessons",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/Rewards/icon_sun.png",
+      "svg": "art/svg/rewards/icon_sun.svg"
+    },
+    {
+      "name": "icon_water_drop",
+      "group": "Rewards",
+      "note": "Plain water drop, no disc",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/Rewards/icon_water_drop.png",
+      "svg": "art/svg/rewards/icon_water_drop.svg"
+    },
+    {
+      "name": "white",
+      "group": "UI",
+      "note": "Flat white fill for tinted UI rectangles",
+      "pixels": [
+        8,
+        8
+      ],
+      "png": "Assets/_Project/Art/Pack/UI/white.png",
+      "svg": "art/svg/ui/white.svg"
+    },
+    {
+      "name": "button_green",
+      "group": "UI",
+      "note": "Confirm / go, sliceable",
+      "pixels": [
+        512,
+        192
+      ],
+      "png": "Assets/_Project/Art/Pack/UI/button_green.png",
+      "svg": "art/svg/ui/button_green.svg"
+    },
+    {
+      "name": "button_orange",
+      "group": "UI",
+      "note": "Primary action, sliceable",
+      "pixels": [
+        512,
+        192
+      ],
+      "png": "Assets/_Project/Art/Pack/UI/button_orange.png",
+      "svg": "art/svg/ui/button_orange.svg"
+    },
+    {
+      "name": "button_red",
+      "group": "UI",
+      "note": "Cancel / quit, sliceable",
+      "pixels": [
+        512,
+        192
+      ],
+      "png": "Assets/_Project/Art/Pack/UI/button_red.png",
+      "svg": "art/svg/ui/button_red.svg"
+    },
+    {
+      "name": "button_blue",
+      "group": "UI",
+      "note": "Neutral / secondary, sliceable",
+      "pixels": [
+        512,
+        192
+      ],
+      "png": "Assets/_Project/Art/Pack/UI/button_blue.png",
+      "svg": "art/svg/ui/button_blue.svg"
+    },
+    {
+      "name": "button_cream",
+      "group": "UI",
+      "note": "Quiz answer button, sliceable",
+      "pixels": [
+        512,
+        192
+      ],
+      "png": "Assets/_Project/Art/Pack/UI/button_cream.png",
+      "svg": "art/svg/ui/button_cream.svg"
+    },
+    {
+      "name": "panel_cream",
+      "group": "UI",
+      "note": "Dialogue and lesson card, sliceable",
+      "pixels": [
+        512,
+        384
+      ],
+      "png": "Assets/_Project/Art/Pack/UI/panel_cream.png",
+      "svg": "art/svg/ui/panel_cream.svg"
+    },
+    {
+      "name": "panel_wood",
+      "group": "UI",
+      "note": "Signboard panel, sliceable",
+      "pixels": [
+        512,
+        384
+      ],
+      "png": "Assets/_Project/Art/Pack/UI/panel_wood.png",
+      "svg": "art/svg/ui/panel_wood.svg"
+    },
+    {
+      "name": "panel_sky",
+      "group": "UI",
+      "note": "HUD strip, sliceable",
+      "pixels": [
+        512,
+        192
+      ],
+      "png": "Assets/_Project/Art/Pack/UI/panel_sky.png",
+      "svg": "art/svg/ui/panel_sky.svg"
+    },
+    {
+      "name": "meter_frame",
+      "group": "UI",
+      "note": "Empty meter track, sliceable",
+      "pixels": [
+        512,
+        128
+      ],
+      "png": "Assets/_Project/Art/Pack/UI/meter_frame.png",
+      "svg": "art/svg/ui/meter_frame.svg"
+    },
+    {
+      "name": "meter_fill_water",
+      "group": "UI",
+      "note": "Water meter fill",
+      "pixels": [
+        512,
+        128
+      ],
+      "png": "Assets/_Project/Art/Pack/UI/meter_fill_water.png",
+      "svg": "art/svg/ui/meter_fill_water.svg"
+    },
+    {
+      "name": "meter_fill_growth",
+      "group": "UI",
+      "note": "Growth progress fill",
+      "pixels": [
+        512,
+        128
+      ],
+      "png": "Assets/_Project/Art/Pack/UI/meter_fill_growth.png",
+      "svg": "art/svg/ui/meter_fill_growth.svg"
+    },
+    {
+      "name": "btn_close",
+      "group": "UI",
+      "note": "Close",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/UI/btn_close.png",
+      "svg": "art/svg/ui/btn_close.svg"
+    },
+    {
+      "name": "btn_back",
+      "group": "UI",
+      "note": "Back",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/UI/btn_back.png",
+      "svg": "art/svg/ui/btn_back.svg"
+    },
+    {
+      "name": "btn_confirm",
+      "group": "UI",
+      "note": "Confirm",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/UI/btn_confirm.png",
+      "svg": "art/svg/ui/btn_confirm.svg"
+    },
+    {
+      "name": "btn_play",
+      "group": "UI",
+      "note": "Play / start",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/UI/btn_play.png",
+      "svg": "art/svg/ui/btn_play.svg"
+    },
+    {
+      "name": "btn_home",
+      "group": "UI",
+      "note": "Home",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/UI/btn_home.png",
+      "svg": "art/svg/ui/btn_home.svg"
+    },
+    {
+      "name": "btn_settings",
+      "group": "UI",
+      "note": "Settings",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/UI/btn_settings.png",
+      "svg": "art/svg/ui/btn_settings.svg"
+    },
+    {
+      "name": "btn_sound_on",
+      "group": "UI",
+      "note": "Sound on",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/UI/btn_sound_on.png",
+      "svg": "art/svg/ui/btn_sound_on.svg"
+    },
+    {
+      "name": "btn_sound_off",
+      "group": "UI",
+      "note": "Sound off",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/UI/btn_sound_off.png",
+      "svg": "art/svg/ui/btn_sound_off.svg"
+    },
+    {
+      "name": "btn_locked",
+      "group": "UI",
+      "note": "Locked level or crop",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/UI/btn_locked.png",
+      "svg": "art/svg/ui/btn_locked.svg"
+    },
+    {
+      "name": "mark_correct",
+      "group": "UI",
+      "note": "Right answer stamp",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/UI/mark_correct.png",
+      "svg": "art/svg/ui/mark_correct.svg"
+    },
+    {
+      "name": "mark_wrong",
+      "group": "UI",
+      "note": "Wrong answer stamp - gentle, not harsh",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/UI/mark_wrong.png",
+      "svg": "art/svg/ui/mark_wrong.svg"
+    },
+    {
+      "name": "star_empty",
+      "group": "UI",
+      "note": "Unearned star on a results screen",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/UI/star_empty.png",
+      "svg": "art/svg/ui/star_empty.svg"
+    },
+    {
+      "name": "speech_bubble",
+      "group": "UI",
+      "note": "Tip bubble, sliceable body",
+      "pixels": [
+        512,
+        384
+      ],
+      "png": "Assets/_Project/Art/Pack/UI/speech_bubble.png",
+      "svg": "art/svg/ui/speech_bubble.svg"
+    },
+    {
+      "name": "bg_sky",
+      "group": "World",
+      "note": "Full-screen sky with sun and clouds, 16:9",
+      "pixels": [
+        1920,
+        1080
+      ],
+      "png": "Assets/_Project/Art/Pack/World/bg_sky.png",
+      "svg": "art/svg/world/bg_sky.svg"
+    },
+    {
+      "name": "bg_hills",
+      "group": "World",
+      "note": "Rolling hill band for the horizon, sits over bg_sky",
+      "pixels": [
+        1536,
+        480
+      ],
+      "png": "Assets/_Project/Art/Pack/World/bg_hills.png",
+      "svg": "art/svg/world/bg_hills.svg"
+    },
+    {
+      "name": "tile_grass",
+      "group": "World",
+      "note": "Seamless grass ground tile",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/World/tile_grass.png",
+      "svg": "art/svg/world/tile_grass.svg"
+    },
+    {
+      "name": "tile_soil_path",
+      "group": "World",
+      "note": "Seamless earth path tile",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/World/tile_soil_path.png",
+      "svg": "art/svg/world/tile_soil_path.svg"
+    },
+    {
+      "name": "fence",
+      "group": "World",
+      "note": "Picket fence section, tiles horizontally",
+      "pixels": [
+        512,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/World/fence.png",
+      "svg": "art/svg/world/fence.svg"
+    },
+    {
+      "name": "tree",
+      "group": "World",
+      "note": "Background tree",
+      "pixels": [
+        512,
+        512
+      ],
+      "png": "Assets/_Project/Art/Pack/World/tree.png",
+      "svg": "art/svg/world/tree.svg"
+    },
+    {
+      "name": "bush",
+      "group": "World",
+      "note": "Filler shrub",
+      "pixels": [
+        512,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/World/bush.png",
+      "svg": "art/svg/world/bush.svg"
+    },
+    {
+      "name": "sign",
+      "group": "World",
+      "note": "Wooden garden signboard, room for a label",
+      "pixels": [
+        512,
+        512
+      ],
+      "png": "Assets/_Project/Art/Pack/World/sign.png",
+      "svg": "art/svg/world/sign.svg"
+    },
+    {
+      "name": "butterfly",
+      "group": "World",
+      "note": "Idle-scene decoration",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/World/butterfly.png",
+      "svg": "art/svg/world/butterfly.svg"
+    }
+  ]
+}

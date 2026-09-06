@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<g transform="translate(256 256) scale(1.1)"><circle cx="-48" cy="-34" r="46" fill="#E5453A" stroke="#3A3226" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="46" cy="-40" r="42" fill="#E5453A" stroke="#3A3226" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(4 -70) rotate(16)"><ellipse cx="0" cy="0" rx="28" ry="40" fill="#7B4FA8" stroke="#3A3226" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/></g>
+<path d="M-136 -6 L-108 108 Q-104 130 -80 130 L80 130 Q104 130 108 108 L136 -6 Z" fill="#C89B63" stroke="#3A3226" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-72 4 L-52 122" fill="none" stroke="#A67B47" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" opacity="0.7"/>
+<path d="M-24 4 L-17 122" fill="none" stroke="#A67B47" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" opacity="0.7"/>
+<path d="M24 4 L17 122" fill="none" stroke="#A67B47" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" opacity="0.7"/>
+<path d="M72 4 L52 122" fill="none" stroke="#A67B47" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" opacity="0.7"/>
+<rect x="-150" y="-30" width="300" height="46" rx="23" ry="23" fill="#A67B47" stroke="#3A3226" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="-134" y="-22" width="120" height="16" rx="8" ry="8" fill="#E0BC8C" opacity="0.6"/></g>
+</svg>

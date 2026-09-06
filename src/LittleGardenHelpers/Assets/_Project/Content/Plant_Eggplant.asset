@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4bd614caac062fb4aa28c9f5cb9e6b70, type: 3}
+  m_Name: Plant_Eggplant
+  m_EditorClassIdentifier: LGH.Runtime::LGH.Runtime.PlantDefinitionAsset
+  id: eggplant
+  displayName: Eggplant
+  stageSprites:
+  - {fileID: 21300000, guid: 91915a90d3af3e34bac5ef7261da366a, type: 3}
+  - {fileID: 21300000, guid: 2b6b443558d9e1348a58ac7ef89b8557, type: 3}
+  - {fileID: 21300000, guid: 49a5ed51a73f4ab44874689ba8cd3055, type: 3}
+  - {fileID: 21300000, guid: d82303ab3eb71c040afced1f1d42e4c4, type: 3}
+  stageDurationsSeconds: 2d0000004b00000078000000i
+  secondsToDryOut: 300
+  weedSpawnIntervalSeconds: 120
+  maxWeedsBeforeStall: 3

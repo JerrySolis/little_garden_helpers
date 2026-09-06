@@ -16,9 +16,11 @@ Android tablets and phones, with a Windows build for classroom computers.
 ## Repository layout
 
 ```
-docs/                       Setup and stack decisions
+docs/                       Setup, stack decisions, and the art pack
+art/svg/                    Editable SVG sources for the 2D asset pack
 Open Little Garden Helpers.bat   Opens the Unity project at the correct root
 tools/setup-git.ps1         Per-machine Git + LFS + merge-tool setup
+tools/art/                  Generator that builds the 2D asset pack
 src/LittleGardenHelpers/    The Unity project
 ```
 
@@ -33,6 +35,17 @@ the project container, and wiring up Git. Do not skip step 4.
 
 For why the stack is what it is, and the manuscript constraints behind it, see
 **[docs/TECH_STACK.md](docs/TECH_STACK.md)**.
+
+## Art
+
+The game ships its own 2D sprite pack — 72 sprites covering four crops at four
+growth stages each, the plot, tools, rewards, UI and background scenery. The
+PNGs are committed, so opening the project needs nothing extra; changing a
+sprite means rebuilding it from the SVG sources with Node.
+
+See **[docs/ART.md](docs/ART.md)**, and
+[docs/art/contact-sheet.png](docs/art/contact-sheet.png) for the whole pack on
+one page.
 
 ## Architecture in one paragraph
 

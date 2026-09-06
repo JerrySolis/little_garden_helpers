@@ -13,8 +13,8 @@ using UnityEngine.UI;
 namespace LGH.EditorTools
 {
     /// <summary>
-    /// Builds the playable garden scene from scratch: placeholder art, a crop
-    /// asset, the plot prefab, and a wired-up scene.
+    /// Builds the playable garden scene from scratch: the crop assets, the plot
+    /// prefab, and a wired-up scene, all drawn from the 2D asset pack.
     ///
     /// This exists so the scene can be rebuilt identically by anyone instead of
     /// being a hand-assembled artefact only one teammate knows how to repair.
@@ -26,11 +26,26 @@ namespace LGH.EditorTools
         private const string ContentFolder = "Assets/_Project/Content";
         private const string PrefabFolder = "Assets/_Project/Prefabs";
         private const string SceneFolder = "Assets/_Project/Scenes";
-        private const string CropAssetPath = ContentFolder + "/Plant_Tomato.asset";
         private const string PlotPrefabPath = PrefabFolder + "/GardenPlot.prefab";
         private const string ScenePath = SceneFolder + "/Garden.unity";
 
         private const int PlotCount = 4;
+
+        /// <summary>
+        /// The crops the pack ships art for. Growth times are deliberately fast
+        /// so a whole plant-water-harvest loop can be watched in a few minutes
+        /// of testing; real pacing is a content decision, not a build one.
+        ///
+        /// The sprite names here must match the art pack, and each crop needs
+        /// exactly one more sprite than it has stages - see PlantDefinitionAsset.
+        /// </summary>
+        private static readonly (string Id, string Display, int[] Stages)[] Crops =
+        {
+            ("tomato",   "Tomato",   new[] { 30, 60, 90 }),
+            ("eggplant", "Eggplant", new[] { 45, 75, 120 }),
+            ("okra",     "Okra",     new[] { 40, 70, 100 }),
+            ("pechay",   "Pechay",   new[] { 20, 45, 70 }),
+        };
 
         private static readonly Color Sky = new Color(0.63f, 0.84f, 0.96f);
         private static readonly Color Panel = new Color(0.99f, 0.96f, 0.88f, 0.95f);
@@ -58,16 +73,32 @@ namespace LGH.EditorTools
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
             EnsureFolders();
-            PlaceholderArt.GenerateAll();
+
+            // The scene is built out of the 2D asset pack. Its PNGs are
+            // committed, so this only fails on a clone where they have not been
+            // fetched - which is worth saying plainly rather than building a
+            // scene full of invisible sprites.
+            ArtPack.Refresh();
+            if (!ArtPack.IsBuilt)
+            {
+                EditorUtility.DisplayDialog(
+                    "Art pack missing",
+                    "No sprites were found in " + ArtPack.Folder + ".\n\n" +
+                    "If you have Git LFS set up, run 'git lfs pull'. To rebuild the pack from " +
+                    "source, run 'npm install' then 'node build-art.mjs' in tools/art.\n\n" +
+                    "See docs/ART.md.",
+                    "OK");
+                return;
+            }
 
             // Open the empty scene before creating anything: the prefab is built
             // from a temporary GameObject, and that must not be born into - and
             // dirty - the scene the user happens to have open.
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            PlantDefinitionAsset crop = CreateCrop();
+            PlantDefinitionAsset[] crops = CreateCrops();
             GameObject plotPrefab = CreatePlotPrefab();
-            BuildScene(scene, crop, plotPrefab);
+            BuildScene(scene, crops, plotPrefab);
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -82,7 +113,7 @@ namespace LGH.EditorTools
 
         private static void EnsureFolders()
         {
-            foreach (string folder in new[] { ContentFolder, PrefabFolder, SceneFolder, PlaceholderArt.Folder })
+            foreach (string folder in new[] { ContentFolder, PrefabFolder, SceneFolder })
             {
                 Directory.CreateDirectory(folder);
             }
@@ -93,18 +124,29 @@ namespace LGH.EditorTools
         // Crop
         // ---------------------------------------------------------------------
 
-        private static PlantDefinitionAsset CreateCrop()
+        /// <summary>Creates or updates one crop asset per entry in Crops.</summary>
+        private static PlantDefinitionAsset[] CreateCrops()
         {
-            var crop = AssetDatabase.LoadAssetAtPath<PlantDefinitionAsset>(CropAssetPath);
+            var assets = new List<PlantDefinitionAsset>();
+            foreach ((string id, string display, int[] stages) in Crops)
+            {
+                assets.Add(CreateCrop(id, display, stages));
+            }
+            return assets.ToArray();
+        }
+
+        private static PlantDefinitionAsset CreateCrop(string id, string display, int[] stages)
+        {
+            string assetPath = $"{ContentFolder}/Plant_{display}.asset";
+
+            var crop = AssetDatabase.LoadAssetAtPath<PlantDefinitionAsset>(assetPath);
             bool isNew = crop == null;
             if (isNew) crop = ScriptableObject.CreateInstance<PlantDefinitionAsset>();
 
-            crop.id = "tomato";
-            crop.displayName = "Tomato";
+            crop.id = id;
+            crop.displayName = display;
 
-            // Deliberately fast so a whole grow-water-harvest loop can be seen
-            // in a few minutes of testing. Real pacing is a content decision.
-            crop.stageDurationsSeconds = new[] { 30, 60, 90 };
+            crop.stageDurationsSeconds = stages;
             crop.secondsToDryOut = 300;
             crop.weedSpawnIntervalSeconds = 120;
             crop.maxWeedsBeforeStall = 3;
@@ -112,13 +154,13 @@ namespace LGH.EditorTools
             // One sprite per stage plus one for the ripe plant: 3 stages, 4 sprites.
             crop.stageSprites = new[]
             {
-                PlaceholderArt.Load("plant_0_seed"),
-                PlaceholderArt.Load("plant_1_sprout"),
-                PlaceholderArt.Load("plant_2_leafy"),
-                PlaceholderArt.Load("plant_3_ripe")
+                ArtPack.Load($"{id}_0_seed"),
+                ArtPack.Load($"{id}_1_sprout"),
+                ArtPack.Load($"{id}_2_leafy"),
+                ArtPack.Load($"{id}_3_ripe")
             };
 
-            if (isNew) AssetDatabase.CreateAsset(crop, CropAssetPath);
+            if (isNew) AssetDatabase.CreateAsset(crop, assetPath);
             EditorUtility.SetDirty(crop);
             return crop;
         }
@@ -134,7 +176,7 @@ namespace LGH.EditorTools
             rect.sizeDelta = new Vector2(320, 320);
 
             Image soil = root.GetComponent<Image>();
-            soil.sprite = PlaceholderArt.Load("soil");
+            soil.sprite = ArtPack.Load("soil");
             soil.type = Image.Type.Simple;
 
             Button button = root.GetComponent<Button>();
@@ -149,13 +191,13 @@ namespace LGH.EditorTools
             // Water meter: a dark track with a horizontally filled bar inside.
             Image meterBg = MakeImage("WaterMeter", rect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0, -18), new Vector2(220, 26), pivotY: 1f);
-            meterBg.sprite = PlaceholderArt.Load("white");
+            meterBg.sprite = ArtPack.Load("white");
             meterBg.color = new Color(0.20f, 0.24f, 0.28f, 0.55f);
             meterBg.raycastTarget = false;
 
             Image meterFill = MakeImage("Fill", meterBg.rectTransform, Vector2.zero, Vector2.one,
                 Vector2.zero, Vector2.zero, stretch: true);
-            meterFill.sprite = PlaceholderArt.Load("white");
+            meterFill.sprite = ArtPack.Load("white");
             meterFill.color = new Color(0.35f, 0.68f, 0.95f);
             meterFill.type = Image.Type.Filled;
             meterFill.fillMethod = Image.FillMethod.Horizontal;
@@ -185,10 +227,10 @@ namespace LGH.EditorTools
             SerializedProperty hints = so.FindProperty("hintSprites");
             hints.arraySize = 5;
             hints.GetArrayElementAtIndex(0).objectReferenceValue = null;
-            hints.GetArrayElementAtIndex(1).objectReferenceValue = PlaceholderArt.Load("hint_plant");
-            hints.GetArrayElementAtIndex(2).objectReferenceValue = PlaceholderArt.Load("hint_water");
-            hints.GetArrayElementAtIndex(3).objectReferenceValue = PlaceholderArt.Load("hint_weed");
-            hints.GetArrayElementAtIndex(4).objectReferenceValue = PlaceholderArt.Load("hint_harvest");
+            hints.GetArrayElementAtIndex(1).objectReferenceValue = ArtPack.Load("hint_plant");
+            hints.GetArrayElementAtIndex(2).objectReferenceValue = ArtPack.Load("hint_water");
+            hints.GetArrayElementAtIndex(3).objectReferenceValue = ArtPack.Load("hint_weed");
+            hints.GetArrayElementAtIndex(4).objectReferenceValue = ArtPack.Load("hint_harvest");
             so.ApplyModifiedPropertiesWithoutUndo();
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PlotPrefabPath);
@@ -200,8 +242,12 @@ namespace LGH.EditorTools
         // Scene
         // ---------------------------------------------------------------------
 
-        private static void BuildScene(Scene scene, PlantDefinitionAsset crop, GameObject plotPrefab)
+        private static void BuildScene(Scene scene, PlantDefinitionAsset[] crops, GameObject plotPrefab)
         {
+            // The scene sows one crop; the rest are registered so a save that
+            // names any of them can be loaded back. GardenScreen picks which.
+            PlantDefinitionAsset crop = crops[0];
+
             var cameraGo = new GameObject("Main Camera", typeof(Camera));
             cameraGo.tag = "MainCamera";
             Camera camera = cameraGo.GetComponent<Camera>();
@@ -218,8 +264,11 @@ namespace LGH.EditorTools
             var bootstrap = bootstrapGo.AddComponent<GameBootstrap>();
             var bootstrapSo = new SerializedObject(bootstrap);
             SerializedProperty catalogue = bootstrapSo.FindProperty("plantCatalogue");
-            catalogue.arraySize = 1;
-            catalogue.GetArrayElementAtIndex(0).objectReferenceValue = crop;
+            catalogue.arraySize = crops.Length;
+            for (int i = 0; i < crops.Length; i++)
+            {
+                catalogue.GetArrayElementAtIndex(i).objectReferenceValue = crops[i];
+            }
             bootstrapSo.ApplyModifiedPropertiesWithoutUndo();
 
             var canvasGo = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -236,14 +285,14 @@ namespace LGH.EditorTools
 
             Image background = MakeImage("Background", canvasRect, Vector2.zero, Vector2.one,
                 Vector2.zero, Vector2.zero, stretch: true);
-            background.sprite = PlaceholderArt.Load("white");
+            background.sprite = ArtPack.Load("white");
             background.color = Sky;
             background.raycastTarget = false;
 
             // HUD
             Image hud = MakeImage("HUD", canvasRect, new Vector2(0f, 1f), new Vector2(1f, 1f),
                 new Vector2(0, -20), new Vector2(-40, 140), pivotY: 1f, stretchHorizontally: true);
-            hud.sprite = PlaceholderArt.Load("white");
+            hud.sprite = ArtPack.Load("white");
             hud.color = Panel;
             hud.raycastTarget = false;
 

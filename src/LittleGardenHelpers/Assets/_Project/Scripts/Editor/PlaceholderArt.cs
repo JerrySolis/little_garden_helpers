@@ -6,8 +6,12 @@ namespace LGH.EditorTools
 {
     /// <summary>
     /// Draws stand-in sprites in code so the garden is playable before any real
-    /// art exists. Everything here is meant to be thrown away and replaced with
-    /// the team's Canva and CC0 assets - it is scaffolding, not art direction.
+    /// art exists. It is scaffolding, not art direction.
+    ///
+    /// The scene builder no longer uses these - it builds from the 2D asset
+    /// pack in <see cref="ArtPack"/> (see docs/ART.md). They are kept, and kept
+    /// runnable from the menu, as the quickest way to get a coloured blob on
+    /// screen when prototyping a new screen before any art for it exists.
     /// </summary>
     public static class PlaceholderArt
     {
@@ -23,6 +27,7 @@ namespace LGH.EditorTools
         private static readonly Color Gold = new Color(0.98f, 0.78f, 0.22f);
 
         /// <summary>Creates every placeholder sprite. Safe to run repeatedly.</summary>
+        [MenuItem("Little Garden Helpers/Regenerate Placeholder Art", priority = 20)]
         public static void GenerateAll()
         {
             Directory.CreateDirectory(Folder);
