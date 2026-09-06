@@ -1,5 +1,6 @@
 using LGH.Core;
 using TMPro;
+using UnityEngine.UI;
 using UnityEngine;
 
 namespace LGH.Runtime
@@ -23,6 +24,11 @@ namespace LGH.Runtime
         [SerializeField] private TMP_Text pointsLabel;
         [SerializeField] private TMP_Text coinsLabel;
         [SerializeField] private TMP_Text messageLabel;
+
+        [Header("Learning")]
+        [SerializeField] private Button learnButton;
+        [SerializeField] private QuizScreen quizScreen;
+        [SerializeField] private QuizAsset quiz;
 
         [Header("Timing")]
         [Tooltip("Seconds between growth catch-ups. Plants change slowly.")]
@@ -69,6 +75,12 @@ namespace LGH.Runtime
                 plots[i].Initialise(i, OnPlotTapped);
             }
 
+            if (learnButton != null)
+            {
+                learnButton.onClick.RemoveAllListeners();
+                learnButton.onClick.AddListener(OpenQuiz);
+            }
+
             RefreshAll();
         }
 
@@ -82,6 +94,17 @@ namespace LGH.Runtime
             // A tap is worth persisting immediately. Children close apps by
             // pulling the tablet's power, not by backing out politely.
             if (action != PlotAction.StillGrowing) _game.SaveNow();
+        }
+
+        private void OpenQuiz()
+        {
+            if (quizScreen == null || quiz == null)
+            {
+                Debug.LogError("[GardenScreen] Learn button pressed but no quiz screen or quiz asset is assigned.");
+                return;
+            }
+
+            quizScreen.Open(quiz);
         }
 
         private void Update()

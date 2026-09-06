@@ -1,0 +1,86 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1650ba56faec5b34f8cf0aecd40973c5, type: 3}
+  m_Name: Quiz_GardenBasics
+  m_EditorClassIdentifier: LGH.Runtime::LGH.Runtime.QuizAsset
+  id: garden-basics
+  title: Garden Basics
+  lessonPages:
+  - Plants are living things, just like us. They need water, sunlight, air and healthy soil to grow big and strong.
+  - A seed is small, but a whole plant is hiding inside it. When you water a seed and give it sunlight, it wakes up and begins to grow.
+  - Weeds are plants we did not plant. They drink the water and take the food from the soil, so our vegetables get less. Pulling weeds helps our plants grow.
+  - Plants take time. A tomato does not grow in one day. Caring for it a little every day is what makes it ready to harvest.
+  questions:
+  - Id: q-needs
+    Prompt: What do plants need to grow?
+    Choices:
+    - Only darkness
+    - Water, sunlight and soil
+    - Nothing at all
+    CorrectChoiceIndex: 1
+    Explanation: Plants need water, sunlight, air and healthy soil to grow.
+  - Id: q-dry
+    Prompt: The soil in your plot looks dry. What should you do?
+    Choices:
+    - Water the plant
+    - Pull the plant out
+    - Wait for it to dry more
+    CorrectChoiceIndex: 0
+    Explanation: Dry soil means the plant is thirsty. Watering it helps it keep growing.
+  - Id: q-weeds
+    Prompt: Why do we pull out weeds?
+    Choices:
+    - They are a nice colour
+    - They help the plant grow
+    - They take water and food from our plants
+    CorrectChoiceIndex: 2
+    Explanation: Weeds drink the water and take the food our vegetables need.
+  - Id: q-sun
+    Prompt: Where does a plant get the energy to make its own food?
+    Choices:
+    - From the moon
+    - From the sun
+    - From the wind
+    CorrectChoiceIndex: 1
+    Explanation: Leaves use sunlight to make food for the plant. That is why plants need sun.
+  - Id: q-time
+    Prompt: Your tomato is still small. What is the best thing to do?
+    Choices:
+    - Pull it up to check it
+    - Give it no water
+    - Care for it every day and wait
+    CorrectChoiceIndex: 2
+    Explanation: Plants need time. Watering and weeding a little each day is what helps them grow.
+  - Id: q-harvest
+    Prompt: When is a vegetable ready to harvest?
+    Choices:
+    - When it is fully grown and ripe
+    - As soon as it is planted
+    - When the leaves first appear
+    CorrectChoiceIndex: 0
+    Explanation: We harvest when the plant is fully grown. Picking too early means less to eat.
+  - Id: q-pechay
+    Prompt: Pechay, okra and talong are all examples of what?
+    Choices:
+    - Kinds of rocks
+    - Vegetables we can grow and eat
+    - Types of weather
+    CorrectChoiceIndex: 1
+    Explanation: Pechay, okra and talong (eggplant) are vegetables grown in many Filipino gardens.
+  - Id: q-care
+    Prompt: What is the kindest way to treat a growing plant?
+    Choices:
+    - Step on it
+    - Forget about it
+    - Water it, weed it and be patient
+    CorrectChoiceIndex: 2
+    Explanation: Caring for a plant a little every day is how it grows well. Gardening teaches patience.

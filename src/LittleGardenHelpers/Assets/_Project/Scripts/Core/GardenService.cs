@@ -96,10 +96,29 @@ namespace LGH.Core
             profile.Coins += reward.Coins;
         }
 
-        /// <summary>Records a finished quiz and pays out for it.</summary>
-        public static void CompleteQuiz(SaveData profile, string quizId, int correctCount, int questionCount, long nowUnix)
+        /// <summary>True if this quiz has been finished at least once before.</summary>
+        public static bool HasCompletedQuiz(SaveData profile, string quizId)
         {
-            if (profile == null) return;
+            if (profile?.QuizHistory == null || string.IsNullOrEmpty(quizId)) return false;
+
+            foreach (QuizRecord record in profile.QuizHistory)
+            {
+                if (record.QuizId == quizId) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Records a finished quiz and pays out for it. The first completion
+        /// pays in full; retakes pay a smaller, points-only reward so practice
+        /// stays worthwhile without becoming a coin farm.
+        /// Returns what was earned, so the results screen can show it.
+        /// </summary>
+        public static Reward CompleteQuiz(SaveData profile, string quizId, int correctCount, int questionCount, long nowUnix)
+        {
+            if (profile == null) return Reward.None;
+
+            bool isRepeat = HasCompletedQuiz(profile, quizId);
 
             profile.QuizHistory.Add(new QuizRecord
             {
@@ -109,7 +128,23 @@ namespace LGH.Core
                 CompletedAtUnix = nowUnix
             });
 
-            Award(profile, RewardCalculator.ForQuiz(correctCount, questionCount));
+            Reward reward = isRepeat
+                ? RewardCalculator.ForQuizRepeat(correctCount, questionCount)
+                : RewardCalculator.ForQuiz(correctCount, questionCount);
+
+            Award(profile, reward);
+            return reward;
+        }
+
+        /// <summary>Marks a lesson as read. Returns false if it already was.</summary>
+        public static bool CompleteLesson(SaveData profile, string lessonId)
+        {
+            if (profile == null || string.IsNullOrEmpty(lessonId)) return false;
+
+            if (profile.CompletedLessonIds.Contains(lessonId)) return false;
+
+            profile.CompletedLessonIds.Add(lessonId);
+            return true;
         }
 
         /// <summary>Unlocks an achievement once. Returns false if already held.</summary>

@@ -47,3 +47,17 @@ sysinfo.txt
 /[Aa]ssets/[Ss]treamingAssets/aa.meta
 /[Aa]ssets/[Ss]treamingAssets/aa/*
 /[Aa]ssets/AssetStoreTools*
+
+# Safety net for the accidental-nested-project trap.
+#
+# Opening a .unity file directly from Explorer makes Unity treat the scene's
+# own folder as a project root and create an empty project there. These rules
+# keep that debris out of commits if it happens again. A real project never has
+# these folders underneath Assets/, so nothing legitimate is hidden.
+/[Aa]ssets/**/[Ll]ibrary/
+/[Aa]ssets/**/[Ll]ogs/
+/[Aa]ssets/**/[Pp]ackages/
+/[Aa]ssets/**/[Pp]rojectSettings/
+/[Aa]ssets/**/[Uu]serSettings/
+/[Aa]ssets/**/*.slnx
+/[Aa]ssets/**/.vsconfig

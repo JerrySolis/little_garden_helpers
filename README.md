@@ -27,8 +27,9 @@ src/LittleGardenHelpers/    The Unity project
 ## Getting started
 
 Double-click **`Open Little Garden Helpers.bat`** to open the project in Unity.
-Do not browse to it by hand — Unity turns any folder you point it at into a new,
-empty project, which looks exactly like the scene going missing.
+Never double-click `Garden.unity` in Explorer and never point Unity Hub at a
+subfolder — Unity turns whatever you hand it into a new, empty project, which
+looks exactly like the scene going missing. See docs/SETUP.md if it happens.
 
 Read **[docs/SETUP.md](docs/SETUP.md)** — it covers installing Unity, opening
 the project container, and wiring up Git. Do not skip step 4.

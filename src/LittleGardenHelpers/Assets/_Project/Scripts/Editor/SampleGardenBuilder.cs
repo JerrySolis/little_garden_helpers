@@ -351,12 +351,27 @@ namespace LGH.EditorTools
             message.text = "";
             message.color = Ink;
 
+            // The Learn button sits between the garden and the message line, so
+            // the lesson is one tap from the plots rather than behind a menu.
+            Button learnButton = MakeButton("LearnButton", canvasRect, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0, 250), new Vector2(560, 120), "button_green", "Learn & Play", 44);
+
+            QuizAsset quiz = QuizContent.CreateOrUpdate();
+
+            // Built last so it is the final sibling and therefore drawn over the
+            // garden. Its backdrop also eats taps, or a child would hit a plot
+            // through the quiz.
+            QuizScreen quizScreen = BuildQuizPanel(canvasRect);
+
             var screen = canvasGo.AddComponent<GardenScreen>();
             var screenSo = new SerializedObject(screen);
             screenSo.FindProperty("crop").objectReferenceValue = crop;
             screenSo.FindProperty("pointsLabel").objectReferenceValue = points;
             screenSo.FindProperty("coinsLabel").objectReferenceValue = coins;
             screenSo.FindProperty("messageLabel").objectReferenceValue = message;
+            screenSo.FindProperty("learnButton").objectReferenceValue = learnButton;
+            screenSo.FindProperty("quizScreen").objectReferenceValue = quizScreen;
+            screenSo.FindProperty("quiz").objectReferenceValue = quiz;
 
             SerializedProperty plotsProp = screenSo.FindProperty("plots");
             plotsProp.arraySize = plotViews.Count;
@@ -370,6 +385,145 @@ namespace LGH.EditorTools
             EditorSceneManager.SaveScene(scene, ScenePath);
 
             AddSceneToBuildSettings(ScenePath);
+        }
+
+        // ---------------------------------------------------------------------
+        // Quiz panel
+        // ---------------------------------------------------------------------
+
+        /// <summary>
+        /// Builds the learning panel over the garden and returns the wired
+        /// QuizScreen. It starts hidden; QuizScreen.Awake enforces that too, so
+        /// a scene saved with the panel visible still opens closed.
+        /// </summary>
+        private static QuizScreen BuildQuizPanel(RectTransform canvasRect)
+        {
+            // Full-screen dimmer. raycastTarget stays on so it swallows taps
+            // meant for the garden underneath.
+            Image backdrop = MakeImage("QuizPanel", canvasRect, Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero, stretch: true);
+            backdrop.sprite = ArtPack.Load("white");
+            backdrop.color = new Color(0.10f, 0.16f, 0.12f, 0.55f);
+            backdrop.raycastTarget = true;
+
+            Image card = MakeImage("Card", backdrop.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(940, 1360));
+            card.sprite = ArtPack.Load("panel_cream");
+            card.type = Image.Type.Sliced;
+
+            RectTransform cardRect = card.rectTransform;
+
+            TMP_Text title = MakeLabel("Title", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, -70), new Vector2(720, 80), 52, TextAlignmentOptions.Center);
+            title.color = Ink;
+
+            TMP_Text progress = MakeLabel("Progress", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, -140), new Vector2(720, 50), 32, TextAlignmentOptions.Center);
+            progress.color = new Color(Ink.r, Ink.g, Ink.b, 0.65f);
+
+            // Lesson text, question prompts and the results message all share
+            // this label, so it must wrap.
+            TMP_Text body = MakeLabel("Body", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, -370), new Vector2(800, 380), 40, TextAlignmentOptions.Top, wrap: true);
+            body.color = Ink;
+
+            Button close = MakeButton("CloseButton", cardRect, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-52, -52), new Vector2(96, 96), "btn_close", null, 0);
+
+            var choiceButtons = new List<Button>();
+            var choiceLabels = new List<TMP_Text>();
+            string[] choiceSprites = { "button_blue", "button_orange", "button_green" };
+
+            for (int i = 0; i < 3; i++)
+            {
+                Button choice = MakeButton($"Choice_{i}", cardRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    new Vector2(0, 40 - i * 150), new Vector2(800, 130), choiceSprites[i], "Choice", 38, wrap: true);
+                choiceButtons.Add(choice);
+                choiceLabels.Add(choice.GetComponentInChildren<TMP_Text>());
+            }
+
+            Image mark = MakeImage("FeedbackMark", cardRect, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0, 400), new Vector2(110, 110));
+            mark.preserveAspect = true;
+            mark.raycastTarget = false;
+
+            TMP_Text explanation = MakeLabel("Explanation", cardRect, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0, 250), new Vector2(800, 190), 32, TextAlignmentOptions.Top, wrap: true);
+            explanation.color = new Color(Ink.r, Ink.g, Ink.b, 0.85f);
+
+            var stars = new List<Image>();
+            for (int i = 0; i < 3; i++)
+            {
+                Image star = MakeImage($"Star_{i}", cardRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    new Vector2((i - 1) * 150, -80), new Vector2(130, 130));
+                star.preserveAspect = true;
+                star.raycastTarget = false;
+                stars.Add(star);
+            }
+
+            Button next = MakeButton("NextButton", cardRect, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0, 110), new Vector2(560, 130), "button_green", "Next", 44);
+
+            var quizScreen = backdrop.gameObject.AddComponent<QuizScreen>();
+            var so = new SerializedObject(quizScreen);
+            so.FindProperty("panel").objectReferenceValue = backdrop.gameObject;
+            so.FindProperty("closeButton").objectReferenceValue = close;
+            so.FindProperty("titleLabel").objectReferenceValue = title;
+            so.FindProperty("progressLabel").objectReferenceValue = progress;
+            so.FindProperty("bodyLabel").objectReferenceValue = body;
+            so.FindProperty("feedbackMark").objectReferenceValue = mark;
+            so.FindProperty("correctSprite").objectReferenceValue = ArtPack.Load("mark_correct");
+            so.FindProperty("wrongSprite").objectReferenceValue = ArtPack.Load("mark_wrong");
+            so.FindProperty("explanationLabel").objectReferenceValue = explanation;
+            so.FindProperty("starFilledSprite").objectReferenceValue = ArtPack.Load("reward_star");
+            so.FindProperty("starEmptySprite").objectReferenceValue = ArtPack.Load("star_empty");
+            so.FindProperty("nextButton").objectReferenceValue = next;
+            so.FindProperty("nextLabel").objectReferenceValue = next.GetComponentInChildren<TMP_Text>();
+
+            FillArray(so.FindProperty("choiceButtons"), choiceButtons);
+            FillArray(so.FindProperty("choiceLabels"), choiceLabels);
+            FillArray(so.FindProperty("stars"), stars);
+
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            backdrop.gameObject.SetActive(false);
+            return quizScreen;
+        }
+
+        private static void FillArray<T>(SerializedProperty property, List<T> values) where T : Object
+        {
+            property.arraySize = values.Count;
+            for (int i = 0; i < values.Count; i++)
+            {
+                property.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
+            }
+        }
+
+        /// <summary>
+        /// A sliced sprite button with an optional centred label. Pass a null
+        /// label for icon-only buttons such as close.
+        /// </summary>
+        private static Button MakeButton(string name, RectTransform parent, Vector2 anchorMin, Vector2 anchorMax,
+            Vector2 position, Vector2 size, string spriteName, string label, float fontSize, bool wrap = false)
+        {
+            Image image = MakeImage(name, parent, anchorMin, anchorMax, position, size);
+            image.sprite = ArtPack.Load(spriteName);
+            image.type = Image.Type.Sliced;
+
+            var button = image.gameObject.AddComponent<Button>();
+            button.targetGraphic = image;
+
+            if (label != null)
+            {
+                TMP_Text text = MakeLabel("Label", image.rectTransform, Vector2.zero, Vector2.one,
+                    Vector2.zero, Vector2.zero, fontSize, TextAlignmentOptions.Center, wrap);
+                text.rectTransform.offsetMin = new Vector2(28, 12);
+                text.rectTransform.offsetMax = new Vector2(-28, -12);
+                text.text = label;
+                text.color = Ink;
+            }
+
+            return button;
         }
 
         private static void AddSceneToBuildSettings(string path)
@@ -414,8 +568,13 @@ namespace LGH.EditorTools
             return go.GetComponent<Image>();
         }
 
+        /// <summary>
+        /// HUD labels are short and must not wrap; lesson text, questions and
+        /// explanations are sentences and must. Passing wrap: true is what keeps
+        /// a question from being clipped to one line.
+        /// </summary>
         private static TMP_Text MakeLabel(string name, RectTransform parent, Vector2 anchorMin, Vector2 anchorMax,
-            Vector2 position, Vector2 size, float fontSize, TextAlignmentOptions alignment)
+            Vector2 position, Vector2 size, float fontSize, TextAlignmentOptions alignment, bool wrap = false)
         {
             var go = new GameObject(name, typeof(RectTransform));
             RectTransform rect = go.GetComponent<RectTransform>();
@@ -430,7 +589,7 @@ namespace LGH.EditorTools
             label.fontSize = fontSize;
             label.alignment = alignment;
             label.raycastTarget = false;
-            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.textWrappingMode = wrap ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
             return label;
         }
     }

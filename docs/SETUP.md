@@ -38,16 +38,32 @@ The editor lives at `C:\Program Files\Unity\Hub\Editor\6000.6.0f1`.
 Double-click **`Open Little Garden Helpers.bat`** in the repository root. That
 opens the right folder every time and is the recommended way in.
 
-> ⚠️ **Unity treats *any* folder you point it at as a project root.** If you
-> browse to `Assets\Scenes` or `Assets\_Project\Scenes` and open that, Unity does
-> not complain — it silently creates a brand-new empty project *inside* this one.
-> There are no scripts in that project, so the **Little Garden Helpers** menu is
-> missing and `Garden.unity` is nowhere to be found. It looks exactly like the
-> scene has vanished.
+> ⚠️ **Never double-click a `.unity` file in Windows Explorer, and never point
+> Unity Hub at a subfolder.**
 >
-> If it happens: close Unity, delete the `Assets`, `Library`, `Packages`,
-> `ProjectSettings`, `UserSettings` and `Logs` folders that appeared inside that
-> subfolder (keep the `.unity` scene files), and reopen with the .bat.
+> Unity treats whatever you hand it as the project root. Opening
+> `Garden.unity` from Explorer makes it use **the scene's own folder** —
+> `Assets\_Project\Scenes` — as the root, and pointing Hub at `Assets\Scenes`
+> does the same thing. Unity does not warn you. It creates a brand-new empty
+> project inside this one and opens that instead.
+>
+> That project has no scripts and no packages, so the game does not run, the
+> **Little Garden Helpers** menu is missing, and the scene looks broken or
+> absent. The editor log gives it away — look for a project path ending in a
+> folder that is not `LittleGardenHelpers`:
+>
+> ```
+> Opening project via file: .../Assets/_Project/Scenes/Garden.unity
+>   E:/.../Assets/_Project/Scenes          ← wrong root
+> ```
+>
+> **If it happens:** close Unity, then delete the `Assets`, `Library`, `Logs`,
+> `Packages`, `ProjectSettings` and `UserSettings` folders (and `.vsconfig` /
+> `.slnx`) that appeared next to the scene — keep the `.unity` files — and
+> reopen with the .bat. Nothing is lost; that project is always empty.
+>
+> Once Unity is open on the right project, double-clicking scenes **inside the
+> Project window** is completely safe. Only Explorer misleads it.
 
 To do it through Unity Hub instead:
 
@@ -187,6 +203,31 @@ The placeholder Tomato is deliberately fast (30s / 60s / 90s stages, dry after
 5 minutes, a weed every 2 minutes) so a full grow-and-harvest loop is testable in
 one sitting. Real pacing is a content decision for later — edit
 `Assets/_Project/Content/Plant_Tomato.asset`, no code change needed.
+
+### The learning panel
+
+**Learn & Play** below the garden opens the lesson-and-quiz panel. It reads four
+short lesson pages, then asks eight questions, then shows a score out of three
+stars. Answering wrong is not punished — the explanation is shown either way, so
+a wrong answer still teaches.
+
+The content lives in `Assets/_Project/Content/Quiz_GardenBasics.asset` and is
+edited in the Inspector. Adding questions or writing a second quiz needs no code:
+**Assets → Create → Little Garden Helpers → Quiz**.
+
+Two rules worth keeping when you edit it:
+
+- **Give every question an explanation.** The screen shows it after answering,
+  right or wrong. An empty one wastes the teaching moment.
+- **Move the correct answer around.** If it always sits in the same position,
+  children learn the position instead of the lesson and the quiz measures
+  nothing.
+
+**Retakes pay less.** The first completion pays full points and coins; every
+retake after that pays one point per correct answer and no coins. Practice stays
+worthwhile, but a short quiz does not become a coin farm that makes the garden —
+which takes real time to grow — pointless. The manuscript does not settle this,
+so change it in `RewardCalculator.ForQuizRepeat` if the panel prefers otherwise.
 
 ### Replacing the placeholder art
 

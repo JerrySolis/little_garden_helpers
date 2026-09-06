@@ -39,11 +39,27 @@ namespace LGH.Core
         {
             if (questionCount <= 0) return Reward.None;
 
-            int correct = Math.Max(0, Math.Min(correctCount, questionCount));
+            int correct = Clamp(correctCount, questionCount);
             int points = correct * PointsPerCorrectAnswer;
             if (correct == questionCount) points += PerfectQuizBonus;
 
             return new Reward { Points = points, Coins = correct };
         }
+
+        /// <summary>
+        /// Payout for retaking a quiz already completed. Practice should still
+        /// be worth something, but not as much as learning it the first time -
+        /// otherwise the shortest quiz becomes a coin farm and the garden, which
+        /// takes real time to grow, stops being worth playing.
+        /// </summary>
+        public static Reward ForQuizRepeat(int correctCount, int questionCount)
+        {
+            if (questionCount <= 0) return Reward.None;
+
+            return new Reward { Points = Clamp(correctCount, questionCount), Coins = 0 };
+        }
+
+        private static int Clamp(int correct, int questionCount) =>
+            Math.Max(0, Math.Min(correct, questionCount));
     }
 }
