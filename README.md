@@ -17,13 +17,18 @@ Android tablets and phones, with a Windows build for classroom computers.
 
 ```
 docs/                       Setup and stack decisions
+Open Little Garden Helpers.bat   Opens the Unity project at the correct root
 tools/setup-git.ps1         Per-machine Git + LFS + merge-tool setup
 src/LittleGardenHelpers/    The Unity project
 ```
 
 ## Getting started
 
-Read **[docs/SETUP.md](docs/SETUP.md)** — it covers installing Unity, creating
+Double-click **`Open Little Garden Helpers.bat`** to open the project in Unity.
+Do not browse to it by hand — Unity turns any folder you point it at into a new,
+empty project, which looks exactly like the scene going missing.
+
+Read **[docs/SETUP.md](docs/SETUP.md)** — it covers installing Unity, opening
 the project container, and wiring up Git. Do not skip step 4.
 
 For why the stack is what it is, and the manuscript constraints behind it, see

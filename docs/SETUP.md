@@ -35,10 +35,31 @@ The editor lives at `C:\Program Files\Unity\Hub\Editor\6000.6.0f1`.
 
 ## 2. Open the project
 
+Double-click **`Open Little Garden Helpers.bat`** in the repository root. That
+opens the right folder every time and is the recommended way in.
+
+> ⚠️ **Unity treats *any* folder you point it at as a project root.** If you
+> browse to `Assets\Scenes` or `Assets\_Project\Scenes` and open that, Unity does
+> not complain — it silently creates a brand-new empty project *inside* this one.
+> There are no scripts in that project, so the **Little Garden Helpers** menu is
+> missing and `Garden.unity` is nowhere to be found. It looks exactly like the
+> scene has vanished.
+>
+> If it happens: close Unity, delete the `Assets`, `Library`, `Packages`,
+> `ProjectSettings`, `UserSettings` and `Logs` folders that appeared inside that
+> subfolder (keep the `.unity` scene files), and reopen with the .bat.
+
+To do it through Unity Hub instead:
+
 1. Clone the repository (or `git pull` if you already have it).
-2. Unity Hub → **Add → Add project from disk** → select
-   `src\LittleGardenHelpers`.
-3. Open it. The first import takes a few minutes while packages resolve.
+2. Unity Hub → **Add → Add project from disk**.
+3. Select the folder **`src\LittleGardenHelpers`** itself — the one containing
+   `Assets`, `Packages` and `ProjectSettings`. Do not open it and pick something
+   inside; highlight the folder and confirm.
+4. Open it from Hub's project list. The first import takes a few minutes.
+
+The scene is at **`Assets/_Project/Scenes/Garden.unity`**. It is also first in
+the build settings, so pressing Play from a fresh open loads it.
 
 ## 3. Confirm the tests run
 
