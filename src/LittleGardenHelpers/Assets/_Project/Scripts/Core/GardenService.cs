@@ -55,6 +55,7 @@ namespace LGH.Core
                 if (seed == null) return PlotAction.StillGrowing;
 
                 profile.Plants.Add(GardenActions.Plant(plotIndex, seed, nowUnix));
+                profile.Stats.Planted++;
                 return PlotAction.Planted;
             }
 
@@ -68,18 +69,21 @@ namespace LGH.Core
             if (plant.IsHarvestable)
             {
                 profile.Plants.Remove(plant);
+                profile.Stats.RecordHarvest(plant.DefinitionId);
                 Award(profile, RewardCalculator.ForHarvest());
                 return PlotAction.Harvested;
             }
 
             if (GardenActions.RemoveWeed(plant, definition, nowUnix))
             {
+                profile.Stats.Weeded++;
                 Award(profile, RewardCalculator.ForWeedRemoved());
                 return PlotAction.Weeded;
             }
 
             if (GardenActions.Water(plant, definition, nowUnix))
             {
+                profile.Stats.Watered++;
                 Award(profile, RewardCalculator.ForWatering());
                 return PlotAction.Watered;
             }
@@ -141,6 +145,9 @@ namespace LGH.Core
                 QuestionCount = questionCount,
                 CompletedAtUnix = nowUnix
             });
+
+            profile.Stats.QuizzesCompleted++;
+            if (questionCount > 0 && correctCount >= questionCount) profile.Stats.PerfectQuizzes++;
 
             Reward reward = isRepeat
                 ? RewardCalculator.ForQuizRepeat(correctCount, questionCount)

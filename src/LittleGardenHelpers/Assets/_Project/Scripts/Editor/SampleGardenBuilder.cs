@@ -259,6 +259,11 @@ namespace LGH.EditorTools
             // compile and then silently deliver no clicks at all.
             eventSystem.AddComponent<InputSystemUIInputModule>();
 
+            // Content assets first: the bootstrap needs the badge catalogue, and
+            // GardenScreen needs the quiz.
+            QuizAsset quiz = QuizContent.CreateOrUpdate();
+            AchievementCatalogueAsset achievements = AchievementContent.CreateOrUpdate();
+
             var bootstrapGo = new GameObject("Game");
             var bootstrap = bootstrapGo.AddComponent<GameBootstrap>();
             var bootstrapSo = new SerializedObject(bootstrap);
@@ -268,6 +273,7 @@ namespace LGH.EditorTools
             {
                 catalogue.GetArrayElementAtIndex(i).objectReferenceValue = crops[i];
             }
+            bootstrapSo.FindProperty("achievements").objectReferenceValue = achievements;
             bootstrapSo.ApplyModifiedPropertiesWithoutUndo();
 
             var canvasGo = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -356,21 +362,28 @@ namespace LGH.EditorTools
             }
 
             TMP_Text message = MakeLabel("Message", canvasRect, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0, 160), new Vector2(900, 90), 40, TextAlignmentOptions.Center);
+                new Vector2(0, 120), new Vector2(900, 80), 38, TextAlignmentOptions.Center);
             message.text = "";
             message.color = Ink;
 
             // The Learn button sits between the garden and the message line, so
             // the lesson is one tap from the plots rather than behind a menu.
             Button learnButton = MakeButton("LearnButton", canvasRect, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0, 250), new Vector2(560, 120), "button_green", "Learn & Play", 44);
+                new Vector2(0, 380), new Vector2(560, 120), "button_green", "Learn & Play", 44);
 
-            QuizAsset quiz = QuizContent.CreateOrUpdate();
+            // "Badges" sits beside Learn & Play, both within thumb reach at the
+            // bottom of a tablet held in two hands.
+            Button badgesButton = MakeButton("BadgesButton", canvasRect, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0, 250), new Vector2(560, 110), "button_orange", "My Badges", 40);
 
-            // Built last so it is the final sibling and therefore drawn over the
-            // garden. Its backdrop also eats taps, or a child would hit a plot
-            // through the quiz.
+
+            // Panels are built last so they are the final siblings and draw over
+            // the garden. Their backdrops also eat taps, or a child would hit a
+            // plot through an open panel. The toast comes after both panels so a
+            // badge earned inside the quiz is still visible.
             QuizScreen quizScreen = BuildQuizPanel(canvasRect);
+            AchievementsScreen achievementsScreen = BuildBadgesPanel(canvasRect);
+            AchievementToast achievementToast = BuildToast(canvasRect);
 
             var screen = canvasGo.AddComponent<GardenScreen>();
             var screenSo = new SerializedObject(screen);
@@ -381,6 +394,9 @@ namespace LGH.EditorTools
             screenSo.FindProperty("learnButton").objectReferenceValue = learnButton;
             screenSo.FindProperty("quizScreen").objectReferenceValue = quizScreen;
             screenSo.FindProperty("quiz").objectReferenceValue = quiz;
+            screenSo.FindProperty("badgesButton").objectReferenceValue = badgesButton;
+            screenSo.FindProperty("achievementsScreen").objectReferenceValue = achievementsScreen;
+            screenSo.FindProperty("achievementToast").objectReferenceValue = achievementToast;
 
             SerializedProperty plotsProp = screenSo.FindProperty("plots");
             plotsProp.arraySize = plotViews.Count;
@@ -394,6 +410,131 @@ namespace LGH.EditorTools
             EditorSceneManager.SaveScene(scene, ScenePath);
 
             AddSceneToBuildSettings(ScenePath);
+        }
+
+        // ---------------------------------------------------------------------
+        // Badges
+        // ---------------------------------------------------------------------
+
+        /// <summary>
+        /// The badge cabinet. Cells are filled at runtime from the catalogue, so
+        /// adding a badge is an asset edit rather than a scene edit.
+        /// </summary>
+        private static AchievementsScreen BuildBadgesPanel(RectTransform canvasRect)
+        {
+            Image backdrop = MakeImage("BadgesPanel", canvasRect, Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero, stretch: true);
+            backdrop.sprite = ArtPack.Load("white");
+            backdrop.color = new Color(0.10f, 0.16f, 0.12f, 0.55f);
+            backdrop.raycastTarget = true;
+
+            Image card = MakeImage("Card", backdrop.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(960, 1420));
+            card.sprite = ArtPack.Load("panel_cream");
+            card.type = Image.Type.Sliced;
+
+            RectTransform cardRect = card.rectTransform;
+
+            TMP_Text title = MakeLabel("Title", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, -70), new Vector2(720, 80), 52, TextAlignmentOptions.Center);
+            title.text = "My Badges";
+            title.color = Ink;
+
+            TMP_Text summary = MakeLabel("Summary", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, -140), new Vector2(720, 50), 30, TextAlignmentOptions.Center);
+            summary.color = new Color(Ink.r, Ink.g, Ink.b, 0.65f);
+
+            Button close = MakeButton("CloseButton", cardRect, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-52, -52), new Vector2(96, 96), "btn_close", null, 0);
+
+            // A single column of wide rows: badge, title, and what to do. Ten
+            // rows of 118 plus spacing fits inside the card below the header.
+            var gridGo = new GameObject("BadgeGrid", typeof(RectTransform), typeof(GridLayoutGroup));
+            RectTransform gridRect = gridGo.GetComponent<RectTransform>();
+            gridRect.SetParent(cardRect, false);
+            gridRect.anchorMin = new Vector2(0.5f, 1f);
+            gridRect.anchorMax = new Vector2(0.5f, 1f);
+            gridRect.pivot = new Vector2(0.5f, 1f);
+            gridRect.anchoredPosition = new Vector2(0, -190);
+            gridRect.sizeDelta = new Vector2(860, 1180);
+
+            var grid = gridGo.GetComponent<GridLayoutGroup>();
+            grid.cellSize = new Vector2(840, 106);
+            grid.spacing = new Vector2(0, 10);
+            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            grid.constraintCount = 1;
+            grid.childAlignment = TextAnchor.UpperCenter;
+
+            var screen = backdrop.gameObject.AddComponent<AchievementsScreen>();
+            var so = new SerializedObject(screen);
+            so.FindProperty("panel").objectReferenceValue = backdrop.gameObject;
+            so.FindProperty("closeButton").objectReferenceValue = close;
+            so.FindProperty("summaryLabel").objectReferenceValue = summary;
+            so.FindProperty("grid").objectReferenceValue = gridRect;
+            so.FindProperty("cellSprite").objectReferenceValue = ArtPack.Load("button_cream");
+            so.FindProperty("lockedSprite").objectReferenceValue = ArtPack.Load("btn_locked");
+            FillBadgeSprites(so.FindProperty("badgeSprites"));
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            backdrop.gameObject.SetActive(false);
+            return screen;
+        }
+
+        /// <summary>The drop-down banner announcing a newly earned badge.</summary>
+        private static AchievementToast BuildToast(RectTransform canvasRect)
+        {
+            var rootGo = new GameObject("AchievementToast", typeof(RectTransform));
+            RectTransform rootRect = rootGo.GetComponent<RectTransform>();
+            rootRect.SetParent(canvasRect, false);
+            rootRect.anchorMin = Vector2.zero;
+            rootRect.anchorMax = Vector2.one;
+            rootRect.offsetMin = Vector2.zero;
+            rootRect.offsetMax = Vector2.zero;
+
+            Image banner = MakeImage("Banner", rootRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, 260), new Vector2(860, 190), pivotY: 1f);
+            banner.sprite = ArtPack.Load("panel_wood");
+            banner.type = Image.Type.Sliced;
+            banner.raycastTarget = false;
+
+            Image icon = MakeImage("Badge", banner.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                new Vector2(40, 0), new Vector2(110, 110), pivotX: 0f);
+            icon.preserveAspect = true;
+            icon.raycastTarget = false;
+
+            TMP_Text title = MakeLabel("Title", banner.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f),
+                new Vector2(80, 26), new Vector2(-200, 52), 40, TextAlignmentOptions.Left);
+            title.color = new Color(0.99f, 0.96f, 0.88f);
+
+            TMP_Text description = MakeLabel("Description", banner.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f),
+                new Vector2(80, -26), new Vector2(-200, 46), 28, TextAlignmentOptions.Left);
+            description.color = new Color(0.99f, 0.96f, 0.88f, 0.8f);
+
+            var toast = rootGo.AddComponent<AchievementToast>();
+            var so = new SerializedObject(toast);
+            so.FindProperty("banner").objectReferenceValue = banner.rectTransform;
+            so.FindProperty("badgeIcon").objectReferenceValue = icon;
+            so.FindProperty("titleLabel").objectReferenceValue = title;
+            so.FindProperty("descriptionLabel").objectReferenceValue = description;
+            FillBadgeSprites(so.FindProperty("badgeSprites"));
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            return toast;
+        }
+
+        /// <summary>
+        /// Indexed by AchievementDefinition.BadgeStyle. Keep this order in step
+        /// with the constants in AchievementContent.
+        /// </summary>
+        private static void FillBadgeSprites(SerializedProperty property)
+        {
+            string[] names = { "reward_star", "reward_badge", "reward_heart", "reward_coin" };
+
+            property.arraySize = names.Length;
+            for (int i = 0; i < names.Length; i++)
+            {
+                property.GetArrayElementAtIndex(i).objectReferenceValue = ArtPack.Load(names[i]);
+            }
         }
 
         // ---------------------------------------------------------------------

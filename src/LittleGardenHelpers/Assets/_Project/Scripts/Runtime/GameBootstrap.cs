@@ -18,6 +18,9 @@ namespace LGH.Runtime
         [Tooltip("Every crop the game can grow. Drag the PlantDefinition assets here.")]
         [SerializeField] private PlantDefinitionAsset[] plantCatalogue;
 
+        [Tooltip("Every badge that can be earned.")]
+        [SerializeField] private AchievementCatalogueAsset achievements;
+
         [Tooltip("Seconds between periodic autosaves during play.")]
         [SerializeField] private float autosaveIntervalSeconds = 60f;
 
@@ -92,6 +95,45 @@ namespace LGH.Runtime
         /// knowing anything about Unity assets.
         /// </summary>
         public PlantDefinition Get(string id) => DefinitionFor(id);
+
+        /// <summary>Every badge that can be earned, in display order.</summary>
+        public IReadOnlyList<AchievementDefinition> Achievements =>
+            achievements != null ? achievements.achievements : new List<AchievementDefinition>();
+
+        /// <summary>Raised once per badge, the moment it is earned.</summary>
+        public event System.Action<AchievementDefinition> AchievementUnlocked;
+
+        /// <summary>
+        /// Awards any badge the profile has just earned and announces it.
+        /// Call after anything that changes the player's stats; it is cheap and
+        /// only fires for genuinely new unlocks.
+        /// </summary>
+        public void CheckAchievements()
+        {
+            if (achievements == null || Profile == null) return;
+
+            List<string> newlyUnlocked = AchievementService.Evaluate(Profile, Achievements, CropIds);
+            if (newlyUnlocked.Count == 0) return;
+
+            foreach (string id in newlyUnlocked)
+            {
+                AchievementDefinition definition = achievements.Find(id);
+                if (definition != null) AchievementUnlocked?.Invoke(definition);
+            }
+
+            SaveNow();
+        }
+
+        /// <summary>Crop ids, for the "harvest every crop" badge.</summary>
+        public IReadOnlyList<string> CropIds
+        {
+            get
+            {
+                var ids = new List<string>(_orderedAssets.Count);
+                foreach (PlantDefinitionAsset asset in _orderedAssets) ids.Add(asset.id);
+                return ids;
+            }
+        }
 
         /// <summary>
         /// Advances every plant to now. Run on load and whenever the app comes

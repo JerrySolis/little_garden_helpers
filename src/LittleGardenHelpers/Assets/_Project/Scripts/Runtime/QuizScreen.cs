@@ -163,6 +163,11 @@ namespace LGH.Runtime
                 _game.Profile, _asset.id, _session.CorrectCount, _session.QuestionCount,
                 System.DateTimeOffset.UtcNow.ToUnixTimeSeconds());
 
+            // Announced here, on the "see score" tap, rather than on close - a
+            // badge earned by the quiz should be seen while the child is still
+            // looking at the quiz.
+            _game.CheckAchievements();
+
             // Finishing a quiz is worth persisting straight away, for the same
             // reason a tap in the garden is.
             _game.SaveNow();

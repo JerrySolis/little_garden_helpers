@@ -248,6 +248,31 @@ worthwhile, but a short quiz does not become a coin farm that makes the garden �
 which takes real time to grow — pointless. The manuscript does not settle this,
 so change it in `RewardCalculator.ForQuizRepeat` if the panel prefers otherwise.
 
+### Badges
+
+**My Badges** shows the badge cabinet. Ten badges ship, ordered so the first one
+lands within a minute of starting — a child who sees nothing happen for ten
+minutes has no reason to believe badges exist.
+
+Locked badges are **shown, not hidden**, with what to do and how far along the
+child is ("7 / 10"). A badge nobody can see is not a goal.
+
+When one is earned, a banner drops in from the top. Unlocks are queued, because
+harvesting the tenth crop can earn two at once and both deserve to be seen.
+
+Badges are measured against **lifetime counts** in `SaveData.Stats`, not against
+what is in the garden right now — harvesting empties a plot, and progress a child
+earned must not vanish with the plant.
+
+Content lives in `Assets/_Project/Content/Achievements.asset` and is edited in
+the Inspector: **Assets → Create → Little Garden Helpers → Achievement
+Catalogue**. Each badge names a condition, a threshold, and a badge style
+(0 star, 1 badge, 2 heart, 3 coin).
+
+Adding a badge to an existing save works: `GardenScreen` re-evaluates on load, so
+a child who already qualifies is awarded it the next time they play rather than
+being stuck locked forever.
+
 ### Replacing the placeholder art
 
 Everything under `Assets/_Project/Art/Placeholder/` is drawn in code by

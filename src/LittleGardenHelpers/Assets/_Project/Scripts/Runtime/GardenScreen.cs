@@ -27,6 +27,11 @@ namespace LGH.Runtime
         [SerializeField] private QuizScreen quizScreen;
         [SerializeField] private QuizAsset quiz;
 
+        [Header("Badges")]
+        [SerializeField] private Button badgesButton;
+        [SerializeField] private AchievementsScreen achievementsScreen;
+        [SerializeField] private AchievementToast achievementToast;
+
         [Header("Timing")]
         [Tooltip("Seconds between growth catch-ups. Plants change slowly.")]
         [SerializeField] private float refreshIntervalSeconds = 0.5f;
@@ -77,6 +82,20 @@ namespace LGH.Runtime
                 learnButton.onClick.AddListener(OpenQuiz);
             }
 
+            if (badgesButton != null)
+            {
+                badgesButton.onClick.RemoveAllListeners();
+                badgesButton.onClick.AddListener(OpenBadges);
+            }
+
+            // One subscription for the whole game: whatever earns a badge -
+            // gardening or the quiz - is announced the same way.
+            if (achievementToast != null) _game.AchievementUnlocked += achievementToast.Show;
+
+            // Catch up badges the profile already qualifies for, so a save made
+            // before a badge existed is not stuck locked forever.
+            _game.CheckAchievements();
+
             RefreshAll();
         }
 
@@ -93,11 +112,33 @@ namespace LGH.Runtime
             PlotAction action = GardenService.Tap(_game.Profile, plotIndex, _game, seedId, UtcNow());
 
             ShowMessage(action);
-            RefreshAll();
 
-            // A tap is worth persisting immediately. Children close apps by
-            // pulling the tablet's power, not by backing out politely.
-            if (action != PlotAction.StillGrowing) _game.SaveNow();
+            if (action != PlotAction.StillGrowing)
+            {
+                _game.CheckAchievements();
+
+                // A tap is worth persisting immediately. Children close apps by
+                // pulling the tablet's power, not by backing out politely.
+                _game.SaveNow();
+            }
+
+            RefreshAll();
+        }
+
+        private void OpenBadges()
+        {
+            if (achievementsScreen == null)
+            {
+                Debug.LogError("[GardenScreen] Badges button pressed but no achievements screen is assigned.");
+                return;
+            }
+
+            achievementsScreen.Open();
+        }
+
+        private void OnDestroy()
+        {
+            if (_game != null && achievementToast != null) _game.AchievementUnlocked -= achievementToast.Show;
         }
 
         private void OpenQuiz()

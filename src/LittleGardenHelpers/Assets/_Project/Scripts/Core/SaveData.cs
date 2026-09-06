@@ -14,7 +14,7 @@ namespace LGH.Core
     public class SaveData
     {
         /// <summary>Bump when the shape changes, then migrate in SaveMigrator.</summary>
-        public const int CurrentSchemaVersion = 1;
+        public const int CurrentSchemaVersion = 2;
 
         // Defaults to 0, not CurrentSchemaVersion, so a save file written before
         // this field existed deserializes as v0 and hits the migration path.
@@ -35,6 +35,9 @@ namespace LGH.Core
         /// </summary>
         public string SelectedSeedId = "";
 
+        /// <summary>Lifetime activity counts. Never reset, including on harvest.</summary>
+        public PlayerStats Stats = new PlayerStats();
+
         public List<PlantState> Plants = new List<PlantState>();
         public List<string> UnlockedAchievementIds = new List<string>();
         public List<string> CompletedLessonIds = new List<string>();
@@ -47,6 +50,37 @@ namespace LGH.Core
             CreatedAtUnix = nowUnix,
             LastSavedAtUnix = nowUnix
         };
+    }
+
+    /// <summary>
+    /// How much gardening the child has done, over the whole life of the
+    /// profile. Achievements are measured against these rather than against
+    /// what is in the garden right now, because harvesting empties a plot and
+    /// progress a child has earned must not disappear with the plant.
+    /// </summary>
+    [Serializable]
+    public class PlayerStats
+    {
+        public int Planted;
+        public int Watered;
+        public int Weeded;
+        public int Harvested;
+        public int QuizzesCompleted;
+        public int PerfectQuizzes;
+
+        /// <summary>
+        /// Every crop id harvested at least once. A list rather than a set
+        /// because JsonUtility cannot serialize a HashSet; treat it as a set
+        /// and check Contains before adding.
+        /// </summary>
+        public List<string> HarvestedCropIds = new List<string>();
+
+        public void RecordHarvest(string cropId)
+        {
+            Harvested++;
+            if (string.IsNullOrEmpty(cropId)) return;
+            if (!HarvestedCropIds.Contains(cropId)) HarvestedCropIds.Add(cropId);
+        }
     }
 
     [Serializable]
@@ -74,8 +108,19 @@ namespace LGH.Core
                 data.SchemaVersion = 1;
             }
 
+            // v1 -> v2: activity counters added for achievements. Purely
+            // additive, so an older save simply starts counting from zero -
+            // JsonUtility leaves the whole Stats object null when the field was
+            // not in the file, which is what this restores.
+            if (data.SchemaVersion < 2)
+            {
+                data.SchemaVersion = 2;
+            }
+
             // Future steps go here, one `if` per version, never renumbered.
 
+            if (data.Stats == null) data.Stats = new PlayerStats();
+            if (data.Stats.HarvestedCropIds == null) data.Stats.HarvestedCropIds = new List<string>();
             if (data.Plants == null) data.Plants = new List<PlantState>();
             if (data.UnlockedAchievementIds == null) data.UnlockedAchievementIds = new List<string>();
             if (data.CompletedLessonIds == null) data.CompletedLessonIds = new List<string>();
