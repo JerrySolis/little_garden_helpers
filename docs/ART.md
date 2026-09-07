@@ -117,10 +117,10 @@ practical way to catch a sprite that is technically fine and visually illegible.
 - `Little Garden Helpers > Build Sample Garden Scene` builds the garden scene,
   the plot prefab and all four crop assets from the pack.
 
-`PlaceholderArt` still exists, under
-`Little Garden Helpers > Regenerate Placeholder Art`. It is no longer what the
-scene is built from — it is the quick way to get a coloured blob on screen when
-prototyping a screen the pack has no art for yet.
+The earlier code-drawn placeholder sprites and their generator have been
+removed: the pack covers everything the game draws, and a menu item that
+regenerated ten unused binaries was just clutter. It is in the git history if
+anyone wants it back.
 
 ## Sliced sprites
 

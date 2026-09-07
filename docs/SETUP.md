@@ -125,46 +125,80 @@ Changes made on top of the stock template:
   changing it later orphans every existing save file. It is set now for that
   reason.
 
-### Packages the editor adds back
+### Packages
 
-On first import, Unity reconciled `Packages/manifest.json` against its own
-defaults and **re-added several packages that were pruned**, plus some the
-template never listed: `com.unity.collab-proxy` (Unity Version Control — this
-project uses Git), `com.unity.ide.rider`, `com.unity.analytics`,
-`com.unity.purchasing`, `com.unity.ai.navigation`,
-`com.unity.multiplayer.center`, `com.unity.xr.legacyinputhelpers`, and
-`com.unity.microsoft.gdk` (Xbox tooling).
+The project deliberately carries a small package set. Unity 6 template projects
+arrive with extras this game never uses, and they have been removed:
+`collab-proxy` (Unity Version Control — this project uses Git), `ide.rider`,
+`analytics`, `purchasing`, `ai.navigation`, `multiplayer.center`,
+`xr.legacyinputhelpers` and `microsoft.gdk` (Xbox tooling).
 
-None of them are used by this project and none of them break it — they cost
-import time and disk. If you want them gone, remove them through
-**Window → Package Manager → In Project**, with the editor open, so Unity
-rewrites both `manifest.json` and `packages-lock.json` consistently. Editing the
-manifest by hand while the editor is closed is what let Unity re-add them in the
-first place. Keep `2d.*`, `ugui`, `inputsystem`, `render-pipelines.universal`,
-`test-framework`, `timeline`, and `ide.visualstudio`.
+Kept: `2d.*`, `ugui`, `inputsystem`, `render-pipelines.universal`,
+`test-framework`, `timeline` and `ide.visualstudio`.
 
-## What is scaffolded
+**On editing the package list.** Unity reconciles `manifest.json` against its
+own defaults for a new project only when there is **no `packages-lock.json`**.
+That file is now committed, so a hand edit sticks — but remove the package from
+**both** `manifest.json` and `packages-lock.json`, or the resolver reinstalls
+it from the lock. Doing it through **Window → Package Manager → In Project** with
+the editor open updates both for you and is the easier route.
+
+## Repository layout
+
+```
+Open Little Garden Helpers.bat   double-click this to open the project
+README.md
+art/                             SVG sprite sources + asset-pack.json
+docs/                            SETUP, TECH_STACK, ART + contact sheets
+tools/art/                       the Node sprite generator
+tools/setup-git.ps1              per-machine Git + LFS + merge tool
+src/LittleGardenHelpers/         the Unity project
+```
+
+Inside the Unity project, everything this team writes lives under `_Project/`.
+The folders beside it (`Settings/`, `TextMesh Pro/`) come from Unity and its
+packages; leave them alone.
 
 ```
 src/LittleGardenHelpers/Assets/_Project/
 ├── Scripts/
-│   ├── Core/          LGH.Core      — engine-free game rules
+│   ├── Core/          LGH.Core      — engine-free game rules, fully tested
 │   │   ├── IClock.cs
+│   │   ├── IPlantCatalogue.cs       — look a crop up by id
 │   │   ├── PlantDefinition.cs
 │   │   ├── PlantState.cs
-│   │   ├── GrowthSimulator.cs      — wall-clock growth + catch-up
-│   │   ├── GardenActions.cs        — plant / water / weed / harvest
+│   │   ├── GrowthSimulator.cs       — wall-clock growth + catch-up
+│   │   ├── GardenActions.cs         — plant / water / weed / harvest
+│   │   ├── GardenService.cs         — one tap, one action; rewards; stats
 │   │   ├── Quiz.cs
+│   │   ├── QuizSession.cs           — one run through a quiz
+│   │   ├── Achievements.cs          — badge conditions and progress
 │   │   ├── RewardCalculator.cs
-│   │   └── SaveData.cs             — save schema + migration
-│   └── Runtime/       LGH.Runtime  — the Unity-facing shell
-│       ├── SystemClock.cs
-│       ├── PlantDefinitionAsset.cs — ScriptableObject crop authoring
-│       ├── FileSaveStore.cs        — atomic JSON saves + backup
-│       └── GameBootstrap.cs        — entry point, catch-up, autosave
+│   │   └── SaveData.cs              — save schema + migration
+│   ├── Runtime/       LGH.Runtime   — the Unity-facing shell
+│   │   ├── SystemClock.cs
+│   │   ├── GameBootstrap.cs         — entry point, catch-up, autosave
+│   │   ├── FileSaveStore.cs         — atomic JSON saves + backup
+│   │   ├── PlantDefinitionAsset.cs  — crop authoring
+│   │   ├── QuizAsset.cs             — lesson + quiz authoring
+│   │   ├── AchievementCatalogueAsset.cs
+│   │   ├── GardenScreen.cs          — drives the garden
+│   │   ├── GardenPlotView.cs        — one plot
+│   │   ├── SeedPicker.cs            — choose what to plant
+│   │   ├── QuizScreen.cs            — lesson, questions, score
+│   │   ├── AchievementsScreen.cs    — the badge cabinet
+│   │   └── AchievementToast.cs      — the unlock banner
+│   └── Editor/        LGH.Editor    — tooling; never ships in a build
+│       ├── SampleGardenBuilder.cs   — generates the whole scene
+│       ├── QuizContent.cs           — seeds the starter quiz
+│       ├── AchievementContent.cs    — seeds the starter badges
+│       ├── ArtPack.cs               — finds pack sprites by name
+│       └── ArtImportSettings.cs     — sprite import defaults + slice borders
 ├── Tests/EditMode/    LGH.Tests.EditMode
-├── Content/           ScriptableObject assets go here
-├── Art/               sprites (Git LFS)
+├── Content/           the game's data: crops, quiz, badges
+├── Art/Pack/          the 2D sprite pack (Git LFS)
+├── Prefabs/           GardenPlot
+├── Scenes/            Garden.unity
 └── Audio/             sound effects (Git LFS)
 ```
 
@@ -174,7 +208,8 @@ The garden scene is **generated, not hand-assembled**. Run:
 
 **Little Garden Helpers → Build Sample Garden Scene**
 
-It creates placeholder art, the Tomato crop asset, the `GardenPlot` prefab, and
+It creates the four crop assets, the starter quiz and badges, the `GardenPlot`
+prefab, and
 `Assets/_Project/Scenes/Garden.unity`, then opens it and adds it to the build
 settings. Press Play and tap a plot.
 
@@ -218,7 +253,7 @@ first. The hint icon in the corner of each plot shows what the next tap will do:
 | Thirsty | Waters it | 2 points |
 | Healthy and growing | Nothing — shows "still growing" | — |
 
-The placeholder Tomato is deliberately fast (30s / 60s / 90s stages, dry after
+The Tomato is deliberately fast (30s / 60s / 90s stages, dry after
 5 minutes, a weed every 2 minutes) so a full grow-and-harvest loop is testable in
 one sitting. Real pacing is a content decision for later — edit
 `Assets/_Project/Content/Plant_Tomato.asset`, no code change needed.
@@ -273,10 +308,12 @@ Adding a badge to an existing save works: `GardenScreen` re-evaluates on load, s
 a child who already qualifies is awarded it the next time they play rather than
 being stuck locked forever.
 
-### Replacing the placeholder art
+### Replacing a sprite
 
-Everything under `Assets/_Project/Art/Placeholder/` is drawn in code by
-`PlaceholderArt.cs` and is meant to be thrown away. Drop real sprites into the
-`Plant Definition` asset's **Stage Sprites** array and the plot prefab's image
-slots. Note the array needs **one more sprite than there are stages**: index 0 is
-the freshly planted seed and the last index is the ripe plant.
+All art comes from the 2D pack in `Assets/_Project/Art/Pack/`, generated from
+SVG sources — see [ART.md](ART.md). To swap in something drawn in Canva instead,
+drop the PNG into the same folder and point the asset at it.
+
+A crop's **Stage Sprites** array needs **one more sprite than it has stages**:
+index 0 is the freshly planted seed and the last index is the ripe plant.
+
