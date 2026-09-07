@@ -16,6 +16,15 @@ Write-Host "Repo: $repoRoot"
 git lfs install --local
 Write-Host "Git LFS enabled for this repo." -ForegroundColor Green
 
+# Nobody on this team uses LFS file locking, but LFS still asks the server to
+# verify locks on every push. On a slow connection that round-trip times out and
+# takes the whole push down with it, so turn it off.
+$originUrl = git config --get remote.origin.url
+if ($originUrl) {
+    git config "lfs.$originUrl/info/lfs.locksverify" false
+    Write-Host "LFS lock verification disabled for origin." -ForegroundColor Green
+}
+
 # --- Locate UnityYAMLMerge ---------------------------------------------------
 # Ships inside every Unity editor install, under Editor\Data\Tools.
 $searchRoots = @(
