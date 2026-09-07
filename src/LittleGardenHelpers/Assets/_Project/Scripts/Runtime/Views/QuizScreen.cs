@@ -48,7 +48,7 @@ namespace LGH.Runtime
         private static readonly Color CorrectTint = new Color(0.72f, 0.90f, 0.66f);
         private static readonly Color WrongTint = new Color(0.96f, 0.74f, 0.72f);
 
-        private GameBootstrap _game;
+        private GameManager _game;
         private QuizAsset _asset;
         private QuizSession _session;
         private Step _step;
@@ -91,7 +91,7 @@ namespace LGH.Runtime
                 return;
             }
 
-            _game = GameBootstrap.Instance;
+            _game = GameManager.Instance;
             _asset = asset;
             _session = asset.NewSession();
             _lessonPage = 0;
@@ -104,7 +104,19 @@ namespace LGH.Runtime
             Render();
         }
 
+        /// <summary>
+        /// The close button. It asks the game to go back to the garden rather
+        /// than hiding itself, so CurrentState never disagrees with what is on
+        /// screen. GameManager answers by calling Hide.
+        /// </summary>
         public void Close()
+        {
+            if (GameManager.Instance != null) GameManager.Instance.GoTo(GameState.Garden);
+            else Hide();
+        }
+
+        /// <summary>Actually hides the panel. Driven by the state change.</summary>
+        public void Hide()
         {
             if (panel != null) panel.SetActive(false);
         }
@@ -120,6 +132,7 @@ namespace LGH.Runtime
             QuizAnswerResult result = _session.Answer(choiceIndex);
             if (result == null) return; // already answered; ignore the extra tap
 
+            AudioManager.Play(result.IsCorrect ? SoundId.AnswerCorrect : SoundId.AnswerWrong);
             ShowAnswerFeedback(choiceIndex, result);
             _step = Step.Feedback;
             Render();

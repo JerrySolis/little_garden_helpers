@@ -32,7 +32,7 @@ namespace LGH.Runtime
 
         private readonly List<GameObject> _cells = new List<GameObject>();
 
-        private GameBootstrap _game;
+        private GameManager _game;
 
         public bool IsOpen => panel != null && panel.activeSelf;
 
@@ -49,10 +49,10 @@ namespace LGH.Runtime
 
         public void Open()
         {
-            _game = GameBootstrap.Instance;
+            _game = GameManager.Instance;
             if (_game == null)
             {
-                Debug.LogError("[AchievementsScreen] No GameBootstrap in the scene.");
+                Debug.LogError("[AchievementsScreen] No GameManager in the scene.");
                 return;
             }
 
@@ -60,7 +60,18 @@ namespace LGH.Runtime
             Rebuild();
         }
 
+        /// <summary>
+        /// The close button. Asks the game to go back to the garden instead of
+        /// hiding itself - see QuizScreen.Close for why.
+        /// </summary>
         public void Close()
+        {
+            if (GameManager.Instance != null) GameManager.Instance.GoTo(GameState.Garden);
+            else Hide();
+        }
+
+        /// <summary>Actually hides the panel. Driven by the state change.</summary>
+        public void Hide()
         {
             if (panel != null) panel.SetActive(false);
         }

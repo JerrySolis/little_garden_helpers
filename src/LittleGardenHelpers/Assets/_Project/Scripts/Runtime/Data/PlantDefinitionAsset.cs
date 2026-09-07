@@ -15,6 +15,12 @@ namespace LGH.Runtime
         public string id = "tomato";
         public string displayName = "Tomato";
 
+        [Tooltip("Where this crop sits in the seed picker, lowest first. Ties " +
+                 "are broken by display name, so the row never changes order " +
+                 "between two machines. Tomato is 0 because it grows fastest " +
+                 "and is what you want selected when testing.")]
+        public int displayOrder;
+
         [Tooltip("One sprite per growth stage PLUS one for the ripe plant, so " +
                  "this array must be exactly one longer than Stage Durations. " +
                  "Index 0 is the freshly planted seed; the last index is ready " +

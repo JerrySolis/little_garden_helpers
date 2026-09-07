@@ -75,6 +75,9 @@ namespace LGH.Runtime
             }
 
             banner.gameObject.SetActive(true);
+            // Played here rather than in Show, so two badges earned by the same
+            // harvest are heard one at a time with their own banner.
+            AudioManager.Play(SoundId.BadgeUnlocked);
 
             yield return Slide(hiddenY, shownY);
             yield return new WaitForSecondsRealtime(holdSeconds);

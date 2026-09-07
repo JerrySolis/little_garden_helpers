@@ -6,18 +6,18 @@ using UnityEngine;
 namespace LGH.Runtime
 {
     /// <summary>
-    /// Drives the garden: routes taps into GardenService, keeps the plots and
-    /// the HUD in step with the profile, and saves whenever something changes.
+    /// Drives the garden screen: routes taps into GardenService, keeps the HUD
+    /// in step with the profile, shows the "you watered it" line, and reacts to
+    /// the game changing state by opening or closing a panel.
     ///
-    /// Growth is caught up on a shared timer rather than per plot per frame -
-    /// plants move on a scale of minutes, so twice a second is plenty and costs
-    /// almost nothing on a low-end tablet.
+    /// It does not own the plots. PlotManager does - it creates them, redraws
+    /// them and reports taps, and this class listens.
     /// </summary>
     public class GardenScreen : MonoBehaviour
     {
         [Header("Wiring")]
         [SerializeField] private SeedPicker seedPicker;
-        [SerializeField] private GardenPlotView[] plots;
+        [SerializeField] private PlotManager plotManager;
         [SerializeField] private TMP_Text pointsLabel;
         [SerializeField] private TMP_Text coinsLabel;
         [SerializeField] private TMP_Text messageLabel;
@@ -33,30 +33,27 @@ namespace LGH.Runtime
         [SerializeField] private AchievementToast achievementToast;
 
         [Header("Timing")]
-        [Tooltip("Seconds between growth catch-ups. Plants change slowly.")]
-        [SerializeField] private float refreshIntervalSeconds = 0.5f;
         [SerializeField] private float messageSeconds = 2f;
 
-        private GameBootstrap _game;
-        private float _timeSinceRefresh;
+        private GameManager _game;
         private float _messageTimer;
 
         private void Start()
         {
-            // GameBootstrap loads the profile in Awake, so read it in Start to
+            // GameManager loads the profile in Awake, so read it in Start to
             // guarantee it exists no matter which script executes first.
-            _game = GameBootstrap.Instance;
+            _game = GameManager.Instance;
 
             if (_game == null)
             {
-                Debug.LogError("[GardenScreen] No GameBootstrap in the scene. Add one, or the garden has no profile to draw.");
+                Debug.LogError("[GardenScreen] No GameManager in the scene. Add one, or the garden has no profile to draw.");
                 enabled = false;
                 return;
             }
 
             if (_game.Catalogue.Count == 0)
             {
-                Debug.LogError("[GardenScreen] GameBootstrap has no crops. Add Plant Definition assets to its Plant Catalogue list.");
+                Debug.LogError("[GardenScreen] GameManager has no crops. Add Plant Definition assets to its Plant Catalogue list.");
                 enabled = false;
                 return;
             }
@@ -70,23 +67,31 @@ namespace LGH.Runtime
                 _game.Profile.SelectedSeedId = seedPicker.SelectedId;
             }
 
-            for (int i = 0; i < plots.Length; i++)
+            if (plotManager == null)
             {
-                if (plots[i] == null) continue;
-                plots[i].Initialise(i, OnPlotTapped);
+                Debug.LogError("[GardenScreen] No PlotManager assigned. The garden has no plots to drive.");
+                enabled = false;
+                return;
             }
 
+            plotManager.PlotTapped += OnPlotTapped;
+            plotManager.Refreshed += RefreshHud;
+
+            // Buttons ask the game to change state; they never open a panel
+            // themselves. GardenScreen is the one thing that reacts.
             if (learnButton != null)
             {
                 learnButton.onClick.RemoveAllListeners();
-                learnButton.onClick.AddListener(OpenQuiz);
+                learnButton.onClick.AddListener(() => _game.GoTo(GameState.Quiz));
             }
 
             if (badgesButton != null)
             {
                 badgesButton.onClick.RemoveAllListeners();
-                badgesButton.onClick.AddListener(OpenBadges);
+                badgesButton.onClick.AddListener(() => _game.GoTo(GameState.Badges));
             }
+
+            _game.StateChanged += OnStateChanged;
 
             // One subscription for the whole game: whatever earns a badge -
             // gardening or the quiz - is announced the same way.
@@ -97,6 +102,31 @@ namespace LGH.Runtime
             _game.CheckAchievements();
 
             RefreshAll();
+
+            // Everything is wired, so leave Boot. Done last on purpose: the
+            // subscription above has to exist before the first transition, or
+            // nothing would be listening to it.
+            _game.GoTo(GameState.Garden);
+        }
+
+        /// <summary>
+        /// The one place panels are opened and closed. Whatever the game moved
+        /// away from is hidden, and whatever it moved to is shown.
+        /// </summary>
+        private void OnStateChanged(GameState previous, GameState next)
+        {
+            if (previous == GameState.Quiz && quizScreen != null) quizScreen.Hide();
+            if (previous == GameState.Badges && achievementsScreen != null) achievementsScreen.Hide();
+
+            switch (next)
+            {
+                case GameState.Quiz:
+                    OpenQuiz();
+                    break;
+                case GameState.Badges:
+                    OpenBadges();
+                    break;
+            }
         }
 
         private void OnSeedChanged(string seedId)
@@ -112,6 +142,7 @@ namespace LGH.Runtime
             PlotAction action = GardenService.Tap(_game.Profile, plotIndex, _game, seedId, UtcNow());
 
             ShowMessage(action);
+            AudioManager.Play(SoundForAction(action));
 
             if (action != PlotAction.StillGrowing)
             {
@@ -122,14 +153,15 @@ namespace LGH.Runtime
                 _game.SaveNow();
             }
 
-            RefreshAll();
+            plotManager.RefreshPlots();
         }
 
         private void OpenBadges()
         {
             if (achievementsScreen == null)
             {
-                Debug.LogError("[GardenScreen] Badges button pressed but no achievements screen is assigned.");
+                Debug.LogError("[GardenScreen] Badges requested but no achievements screen is assigned.");
+                _game.GoTo(GameState.Garden);
                 return;
             }
 
@@ -138,62 +170,60 @@ namespace LGH.Runtime
 
         private void OnDestroy()
         {
-            if (_game != null && achievementToast != null) _game.AchievementUnlocked -= achievementToast.Show;
+            if (_game == null) return;
+
+            if (achievementToast != null) _game.AchievementUnlocked -= achievementToast.Show;
+            _game.StateChanged -= OnStateChanged;
+
+            if (plotManager != null)
+            {
+                plotManager.PlotTapped -= OnPlotTapped;
+                plotManager.Refreshed -= RefreshHud;
+            }
         }
 
         private void OpenQuiz()
         {
-            if (quizScreen == null || quiz == null)
+            // The builder assigns the quiz, but fall back to whatever the
+            // ResourceSystem found so a hand-built scene still works.
+            QuizAsset asset = quiz != null ? quiz : ResourceSystem.Quiz("garden-basics");
+
+            if (quizScreen == null || asset == null)
             {
-                Debug.LogError("[GardenScreen] Learn button pressed but no quiz screen or quiz asset is assigned.");
+                Debug.LogError("[GardenScreen] Learn requested but no quiz screen or quiz asset is available.");
+                _game.GoTo(GameState.Garden);
                 return;
             }
 
-            quizScreen.Open(quiz);
+            quizScreen.Open(asset);
         }
 
         private void Update()
         {
-            float delta = Time.unscaledDeltaTime;
+            // The growth catch-up and the plot redraw belong to PlotManager;
+            // all this screen still has to time is how long the message shows.
+            if (_messageTimer <= 0f) return;
 
-            foreach (GardenPlotView plot in plots)
-            {
-                if (plot != null) plot.TickFeedback(delta);
-            }
+            _messageTimer -= Time.unscaledDeltaTime;
+            if (_messageTimer <= 0f && messageLabel != null) messageLabel.text = "";
+        }
 
-            if (_messageTimer > 0f)
-            {
-                _messageTimer -= delta;
-                if (_messageTimer <= 0f && messageLabel != null) messageLabel.text = "";
-            }
+        /// <summary>
+        /// Redraws the score. Runs on PlotManager's beat rather than a timer of
+        /// its own, so the HUD and the plots never disagree.
+        /// </summary>
+        private void RefreshHud()
+        {
+            SaveData profile = _game.Profile;
 
-            _timeSinceRefresh += delta;
-            if (_timeSinceRefresh < refreshIntervalSeconds) return;
-
-            _timeSinceRefresh = 0f;
-            _game.CatchUpAllPlants();
-            RefreshAll();
+            if (pointsLabel != null) pointsLabel.text = profile.Points.ToString();
+            if (coinsLabel != null) coinsLabel.text = profile.Coins.ToString();
         }
 
         private void RefreshAll()
         {
-            SaveData profile = _game.Profile;
-
-            for (int i = 0; i < plots.Length; i++)
-            {
-                if (plots[i] == null) continue;
-
-                PlantState plant = GardenService.PlantAt(profile, i);
-                PlotAction next = GardenService.NextAction(profile, i, _game);
-
-                // Each plot draws its own crop, so a garden of four different
-                // vegetables looks like four different vegetables.
-                PlantDefinitionAsset asset = plant != null ? _game.AssetFor(plant.DefinitionId) : null;
-                plots[i].Refresh(plant, asset, next);
-            }
-
-            if (pointsLabel != null) pointsLabel.text = profile.Points.ToString();
-            if (coinsLabel != null) coinsLabel.text = profile.Coins.ToString();
+            plotManager.RefreshPlots();
+            RefreshHud();
         }
 
         private void ShowMessage(PlotAction action)
@@ -217,6 +247,22 @@ namespace LGH.Runtime
                 case PlotAction.Weeded: return "Weed pulled!";
                 case PlotAction.Harvested: return "Harvested! Well done!";
                 default: return "It is still growing. Come back soon!";
+            }
+        }
+
+        /// <summary>
+        /// The sound a tap earns. Null for "still growing" - nothing happened,
+        /// so nothing should be heard.
+        /// </summary>
+        private static string SoundForAction(PlotAction action)
+        {
+            switch (action)
+            {
+                case PlotAction.Planted: return SoundId.Plant;
+                case PlotAction.Watered: return SoundId.Water;
+                case PlotAction.Weeded: return SoundId.Weed;
+                case PlotAction.Harvested: return SoundId.Harvest;
+                default: return null;
             }
         }
 

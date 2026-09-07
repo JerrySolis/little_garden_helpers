@@ -34,6 +34,9 @@ looks exactly like the scene going missing. See docs/SETUP.md if it happens.
 Read **[docs/SETUP.md](docs/SETUP.md)** — it covers installing Unity, opening
 the project container, and wiring up Git. Do not skip step 4.
 
+For how the game is put together and where a new piece of work belongs, see
+**[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
+
 For why the stack is what it is, and the manuscript constraints behind it, see
 **[docs/TECH_STACK.md](docs/TECH_STACK.md)**.
 
@@ -56,6 +59,10 @@ thin Unity shell that renders and persists. This split is what lets the growth
 model be tested in milliseconds instead of by waiting real hours, and it is what
 makes the project's ISO/IEC 25010 *maintainability* claim something we can
 actually demonstrate.
+
+The long version — the three tiers, the manager layer, the scene hierarchy, and
+a "where do I put a new X?" table — is in
+**[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 
 ## Running the tests
 

@@ -23,13 +23,24 @@ namespace LGH.EditorTools
     /// </summary>
     public static class SampleGardenBuilder
     {
-        private const string ContentFolder = "Assets/_Project/Content";
+        // Content lives under Resources/ so ResourceSystem picks it up with no
+        // reference wiring at all: a new crop asset here is simply found.
+        private const string ContentFolder = "Assets/_Project/Resources/Content";
         private const string PrefabFolder = "Assets/_Project/Prefabs";
         private const string SceneFolder = "Assets/_Project/Scenes";
         private const string PlotPrefabPath = PrefabFolder + "/GardenPlot.prefab";
         private const string ScenePath = SceneFolder + "/Garden.unity";
 
         private const int PlotCount = 4;
+
+        // The scene's organiser roots. Empty GameObjects with an identity
+        // transform whose only job is to make the Hierarchy window readable:
+        // three obvious groups instead of one flat list. Nothing is looked up
+        // by these names at runtime, so renaming one is a readability change,
+        // not a breaking one. Kept in step with docs/ARCHITECTURE.md.
+        private const string SystemsRoot = "--- SYSTEMS ---";
+        private const string WorldRoot = "--- WORLD ---";
+        private const string UiRoot = "--- UI ---";
 
         /// <summary>
         /// The crops the pack ships art for. Growth times are deliberately fast
@@ -39,6 +50,10 @@ namespace LGH.EditorTools
         /// The sprite names here must match the art pack, and each crop needs
         /// exactly one more sprite than it has stages - see PlantDefinitionAsset.
         /// </summary>
+        /// The order of this array is the order the seed packets appear in,
+        /// written into each asset as displayOrder. Tomato is first because it
+        /// is the fast crop: a fresh profile opens on it, so a full
+        /// plant-water-harvest loop can be demonstrated in a couple of minutes.
         private static readonly (string Id, string Display, int[] Stages)[] Crops =
         {
             ("tomato",   "Tomato",   new[] { 30, 60, 90 }),
@@ -96,9 +111,11 @@ namespace LGH.EditorTools
             // dirty - the scene the user happens to have open.
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            PlantDefinitionAsset[] crops = CreateCrops();
+            // The crop assets are written to Resources/ here; nothing holds a
+            // reference to them, because ResourceSystem finds them at runtime.
+            CreateCrops();
             GameObject plotPrefab = CreatePlotPrefab();
-            BuildScene(scene, crops, plotPrefab);
+            BuildScene(scene, plotPrefab);
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -128,14 +145,37 @@ namespace LGH.EditorTools
         private static PlantDefinitionAsset[] CreateCrops()
         {
             var assets = new List<PlantDefinitionAsset>();
-            foreach ((string id, string display, int[] stages) in Crops)
+            for (int i = 0; i < Crops.Length; i++)
             {
-                assets.Add(CreateCrop(id, display, stages));
+                (string id, string display, int[] stages) = Crops[i];
+                assets.Add(CreateCrop(id, display, stages, displayOrder: i));
             }
             return assets.ToArray();
         }
 
-        private static PlantDefinitionAsset CreateCrop(string id, string display, int[] stages)
+        /// <summary>
+        /// Rewrites the four crop assets without rebuilding the scene, for when
+        /// only a growth timing or the packet order has changed.
+        /// </summary>
+        [MenuItem("Little Garden Helpers/Rebuild Crop Assets", priority = 22)]
+        public static void RebuildCropsFromMenu()
+        {
+            ArtPack.Refresh();
+            if (!ArtPack.IsBuilt)
+            {
+                Debug.LogError("[LGH] No sprites found in " + ArtPack.Folder +
+                               ". Run 'git lfs pull'. Crop assets NOT rewritten.");
+                return;
+            }
+
+            EnsureFolders();
+            PlantDefinitionAsset[] crops = CreateCrops();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log($"[LGH] Rewrote {crops.Length} crop assets in {ContentFolder}.");
+        }
+
+        private static PlantDefinitionAsset CreateCrop(string id, string display, int[] stages, int displayOrder)
         {
             string assetPath = $"{ContentFolder}/Plant_{display}.asset";
 
@@ -145,6 +185,7 @@ namespace LGH.EditorTools
 
             crop.id = id;
             crop.displayName = display;
+            crop.displayOrder = displayOrder;
 
             crop.stageDurationsSeconds = stages;
             crop.secondsToDryOut = 300;
@@ -242,41 +283,63 @@ namespace LGH.EditorTools
         // Scene
         // ---------------------------------------------------------------------
 
-        private static void BuildScene(Scene scene, PlantDefinitionAsset[] crops, GameObject plotPrefab)
+        private static Transform MakeSceneRoot(string name) => new GameObject(name).transform;
+
+        private static void BuildScene(Scene scene, GameObject plotPrefab)
         {
-            // Every crop is registered with GameBootstrap; the child chooses
-            // between them in the seed picker, and each plot is then simulated
-            // and drawn with the crop actually growing in it.
+            // Built first so they land in this order in the Hierarchy.
+            Transform systems = MakeSceneRoot(SystemsRoot);
+            Transform world = MakeSceneRoot(WorldRoot);
+            Transform ui = MakeSceneRoot(UiRoot);
+
+            // Every crop the ResourceSystem finds is offered in the seed
+            // picker, and each plot is then simulated and drawn with the crop
+            // actually growing in it.
             var cameraGo = new GameObject("Main Camera", typeof(Camera));
             cameraGo.tag = "MainCamera";
+            cameraGo.transform.SetParent(world, false);
             Camera camera = cameraGo.GetComponent<Camera>();
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = Sky;
             camera.orthographic = true;
 
             var eventSystem = new GameObject("EventSystem", typeof(EventSystem));
+            eventSystem.transform.SetParent(systems, false);
             // The project is Input System only; StandaloneInputModule would
             // compile and then silently deliver no clicks at all.
             eventSystem.AddComponent<InputSystemUIInputModule>();
 
+            // The ResourceSystem loads itself on first use, so this object is
+            // not what makes it work - it is here so the loader is visible in
+            // the Hierarchy and logs what it found when you press Play.
+            var resourceSystemGo = new GameObject("ResourceSystem");
+            resourceSystemGo.transform.SetParent(systems, false);
+            resourceSystemGo.AddComponent<ResourceSystem>();
+
+            var audioManagerGo = new GameObject("AudioManager");
+            audioManagerGo.transform.SetParent(systems, false);
+            audioManagerGo.AddComponent<AudioManager>();
+
             // Content assets first: the bootstrap needs the badge catalogue, and
             // GardenScreen needs the quiz.
             QuizAsset quiz = QuizContent.CreateOrUpdate();
-            AchievementCatalogueAsset achievements = AchievementContent.CreateOrUpdate();
+            AchievementContent.CreateOrUpdate();
+            SoundContent.CreateOrUpdate();
 
             var bootstrapGo = new GameObject("Game");
-            var bootstrap = bootstrapGo.AddComponent<GameBootstrap>();
-            var bootstrapSo = new SerializedObject(bootstrap);
-            SerializedProperty catalogue = bootstrapSo.FindProperty("plantCatalogue");
-            catalogue.arraySize = crops.Length;
-            for (int i = 0; i < crops.Length; i++)
-            {
-                catalogue.GetArrayElementAtIndex(i).objectReferenceValue = crops[i];
-            }
-            bootstrapSo.FindProperty("achievements").objectReferenceValue = achievements;
-            bootstrapSo.ApplyModifiedPropertiesWithoutUndo();
+            bootstrapGo.transform.SetParent(systems, false);
+            // GameManager detaches itself in Awake before calling
+            // DontDestroyOnLoad, which only accepts a root object. Parenting it
+            // here is purely so the Hierarchy reads well in the editor.
+            //
+            // Its Plant Catalogue and badge catalogue are deliberately left
+            // empty: GameManager reads them from the ResourceSystem, so a new
+            // crop asset under Resources/ is picked up without anyone editing
+            // the scene. The serialized fields remain as a testing override.
+            bootstrapGo.AddComponent<GameManager>();
 
             var canvasGo = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            canvasGo.transform.SetParent(ui, false);
             var canvas = canvasGo.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
 
@@ -337,7 +400,10 @@ namespace LGH.EditorTools
             SeedPicker seedPicker = BuildSeedPicker(canvasRect);
 
             // Plot grid
-            var gridGo = new GameObject("GardenGrid", typeof(RectTransform), typeof(GridLayoutGroup));
+            // GardenGrid is the unit parent: the PlotManager sits on it and
+            // the plots are its children, so selecting it in the Hierarchy
+            // shows the manager and everything it owns.
+            var gridGo = new GameObject("GardenGrid", typeof(RectTransform), typeof(GridLayoutGroup), typeof(PlotManager));
             RectTransform gridRect = gridGo.GetComponent<RectTransform>();
             gridRect.SetParent(canvasRect, false);
             gridRect.anchorMin = new Vector2(0.5f, 0.5f);
@@ -360,6 +426,21 @@ namespace LGH.EditorTools
                 instance.name = $"GardenPlot_{i}";
                 plotViews.Add(instance.GetComponent<GardenPlotView>());
             }
+
+            // The plots are created here rather than spawned at runtime so the
+            // garden is visible in the editor without pressing Play. The
+            // PlotManager owns them from that point on.
+            var plotManager = gridGo.GetComponent<PlotManager>();
+            var plotManagerSo = new SerializedObject(plotManager);
+            SerializedProperty plotsProp = plotManagerSo.FindProperty("plots");
+            plotsProp.arraySize = plotViews.Count;
+            for (int i = 0; i < plotViews.Count; i++)
+            {
+                plotsProp.GetArrayElementAtIndex(i).objectReferenceValue = plotViews[i];
+            }
+            plotManagerSo.FindProperty("plotPrefab").objectReferenceValue = plotPrefab;
+            plotManagerSo.FindProperty("plotCount").intValue = PlotCount;
+            plotManagerSo.ApplyModifiedPropertiesWithoutUndo();
 
             TMP_Text message = MakeLabel("Message", canvasRect, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
                 new Vector2(0, 120), new Vector2(900, 80), 38, TextAlignmentOptions.Center);
@@ -388,6 +469,7 @@ namespace LGH.EditorTools
             var screen = canvasGo.AddComponent<GardenScreen>();
             var screenSo = new SerializedObject(screen);
             screenSo.FindProperty("seedPicker").objectReferenceValue = seedPicker;
+            screenSo.FindProperty("plotManager").objectReferenceValue = plotManager;
             screenSo.FindProperty("pointsLabel").objectReferenceValue = points;
             screenSo.FindProperty("coinsLabel").objectReferenceValue = coins;
             screenSo.FindProperty("messageLabel").objectReferenceValue = message;
@@ -398,12 +480,6 @@ namespace LGH.EditorTools
             screenSo.FindProperty("achievementsScreen").objectReferenceValue = achievementsScreen;
             screenSo.FindProperty("achievementToast").objectReferenceValue = achievementToast;
 
-            SerializedProperty plotsProp = screenSo.FindProperty("plots");
-            plotsProp.arraySize = plotViews.Count;
-            for (int i = 0; i < plotViews.Count; i++)
-            {
-                plotsProp.GetArrayElementAtIndex(i).objectReferenceValue = plotViews[i];
-            }
             screenSo.ApplyModifiedPropertiesWithoutUndo();
 
             EditorSceneManager.MarkSceneDirty(scene);

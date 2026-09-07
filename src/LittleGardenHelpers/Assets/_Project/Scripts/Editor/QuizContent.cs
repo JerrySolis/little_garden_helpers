@@ -20,7 +20,7 @@ namespace LGH.EditorTools
     /// </summary>
     public static class QuizContent
     {
-        public const string AssetPath = "Assets/_Project/Content/Quiz_GardenBasics.asset";
+        public const string AssetPath = "Assets/_Project/Resources/Content/Quiz_GardenBasics.asset";
 
         public static QuizAsset CreateOrUpdate()
         {

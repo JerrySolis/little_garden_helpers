@@ -5,21 +5,45 @@ using UnityEngine;
 namespace LGH.Runtime
 {
     /// <summary>
-    /// Entry point. Loads the profile, catches every plant up to the present,
-    /// and owns saving. Drop one on a GameObject in the first scene.
+    /// Which screen the child is looking at.
     ///
-    /// This is deliberately thin: the rules live in LGH.Core, which has no
-    /// engine reference and is covered by edit-mode tests.
+    /// Boot lasts only until the garden has finished wiring itself up; the
+    /// game is in Garden for almost all of its life, with Quiz and Badges as
+    /// panels laid over it.
     /// </summary>
-    public class GameBootstrap : MonoBehaviour, IPlantCatalogue
+    public enum GameState
     {
-        public static GameBootstrap Instance { get; private set; }
+        Boot,
+        Garden,
+        Quiz,
+        Badges
+    }
 
-        [Tooltip("Every crop the game can grow. Drag the PlantDefinition assets here.")]
+    /// <summary>
+    /// Owns the game's state and its lifecycle: loads the profile, catches
+    /// every plant up to the present, drives autosave, and says which screen
+    /// the game is on.
+    ///
+    /// It owns state, not rules. Every rule lives in LGH.Core, which has no
+    /// engine reference and is covered by edit-mode tests - this class decides
+    /// nothing about growth, scoring or badges, it only asks.
+    ///
+    /// Screens never open or close each other. They call GoTo, and whatever is
+    /// listening reacts, so CurrentState is always the truth about what the
+    /// child is looking at.
+    /// </summary>
+    public class GameManager : MonoBehaviour, IPlantCatalogue
+    {
+        public static GameManager Instance { get; private set; }
+
+        [Tooltip("Optional override. Leave this empty and every Plant Definition " +
+                 "under Assets/_Project/Resources/ is used automatically. Fill it " +
+                 "only to test the game with a deliberately shorter crop list.")]
         [SerializeField] private PlantDefinitionAsset[] plantCatalogue;
 
-        [Tooltip("Every badge that can be earned.")]
-        [SerializeField] private AchievementCatalogueAsset achievements;
+        [Tooltip("Optional override. Leave this empty and the badge catalogue " +
+                 "under Assets/_Project/Resources/ is used automatically.")]
+        [SerializeField] private AchievementCatalogueAsset achievementsOverride;
 
         [Tooltip("Seconds between periodic autosaves during play.")]
         [SerializeField] private float autosaveIntervalSeconds = 60f;
@@ -28,10 +52,45 @@ namespace LGH.Runtime
         private readonly Dictionary<string, PlantDefinitionAsset> _assets = new Dictionary<string, PlantDefinitionAsset>();
         private readonly List<PlantDefinitionAsset> _orderedAssets = new List<PlantDefinitionAsset>();
         private readonly IClock _clock = new SystemClock();
+        private AchievementCatalogueAsset _achievements;
         private FileSaveStore _store;
         private float _timeSinceAutosave;
 
         public SaveData Profile { get; private set; }
+
+        /// <summary>What the child is looking at right now.</summary>
+        public GameState CurrentState { get; private set; } = GameState.Boot;
+
+        /// <summary>
+        /// Raised before CurrentState changes, with (from, to). Use this to
+        /// tear down what is on screen - CurrentState is still the old value.
+        /// </summary>
+        public event System.Action<GameState, GameState> StateChanging;
+
+        /// <summary>
+        /// Raised after CurrentState changes, with (from, to). Use this to put
+        /// the new screen up - CurrentState is already the new value.
+        /// </summary>
+        public event System.Action<GameState, GameState> StateChanged;
+
+        /// <summary>
+        /// Moves the game to another screen. Asking for the state it is already
+        /// in does nothing and raises nothing, so a double tap on a button is
+        /// harmless.
+        ///
+        /// Nothing here opens or closes a panel. This raises the events and the
+        /// screens react, which is what keeps CurrentState honest: there is no
+        /// way to show a panel without the state saying so.
+        /// </summary>
+        public void GoTo(GameState next)
+        {
+            if (next == CurrentState) return;
+
+            GameState previous = CurrentState;
+            StateChanging?.Invoke(previous, next);
+            CurrentState = next;
+            StateChanged?.Invoke(previous, next);
+        }
 
         private void Awake()
         {
@@ -42,6 +101,11 @@ namespace LGH.Runtime
             }
 
             Instance = this;
+
+            // The generated scene parents this under "--- SYSTEMS ---" so the
+            // Hierarchy reads well, but DontDestroyOnLoad silently does nothing
+            // for a non-root object. Detach first, keep both.
+            transform.SetParent(null, false);
             DontDestroyOnLoad(gameObject);
 
             BuildCatalogue();
@@ -52,11 +116,31 @@ namespace LGH.Runtime
             CatchUpAllPlants();
         }
 
+        /// <summary>
+        /// Fills the catalogue from the ResourceSystem, so a crop is added by
+        /// creating the asset rather than by remembering to drag it into a
+        /// list. The serialized fields stay as a deliberate override for
+        /// testing; empty - the normal state - means "use everything found".
+        /// </summary>
         private void BuildCatalogue()
         {
-            if (plantCatalogue == null) return;
+            IReadOnlyList<PlantDefinitionAsset> source =
+                plantCatalogue != null && plantCatalogue.Length > 0
+                    ? (IReadOnlyList<PlantDefinitionAsset>)plantCatalogue
+                    : ResourceSystem.AllPlants;
 
-            foreach (PlantDefinitionAsset asset in plantCatalogue)
+            _achievements = achievementsOverride != null
+                ? achievementsOverride
+                : ResourceSystem.Achievements;
+
+            if (source.Count == 0)
+            {
+                Debug.LogError(
+                    "[Catalogue] No crops found. Plant Definition assets must live under " +
+                    "Assets/_Project/Resources/ for the game to find them.");
+            }
+
+            foreach (PlantDefinitionAsset asset in source)
             {
                 if (asset == null) continue;
                 if (_definitions.ContainsKey(asset.id))
@@ -98,7 +182,9 @@ namespace LGH.Runtime
 
         /// <summary>Every badge that can be earned, in display order.</summary>
         public IReadOnlyList<AchievementDefinition> Achievements =>
-            achievements != null ? achievements.achievements : new List<AchievementDefinition>();
+            _achievements != null
+                ? (IReadOnlyList<AchievementDefinition>)_achievements.achievements
+                : System.Array.Empty<AchievementDefinition>();
 
         /// <summary>Raised once per badge, the moment it is earned.</summary>
         public event System.Action<AchievementDefinition> AchievementUnlocked;
@@ -110,14 +196,14 @@ namespace LGH.Runtime
         /// </summary>
         public void CheckAchievements()
         {
-            if (achievements == null || Profile == null) return;
+            if (_achievements == null || Profile == null) return;
 
             List<string> newlyUnlocked = AchievementService.Evaluate(Profile, Achievements, CropIds);
             if (newlyUnlocked.Count == 0) return;
 
             foreach (string id in newlyUnlocked)
             {
-                AchievementDefinition definition = achievements.Find(id);
+                AchievementDefinition definition = _achievements.Find(id);
                 if (definition != null) AchievementUnlocked?.Invoke(definition);
             }
 

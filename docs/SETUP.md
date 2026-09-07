@@ -100,7 +100,12 @@ tool ships inside the editor.
 - Avoid two people editing the same **scene** at once. Scene merges work, but
   prevention is cheaper. Build UI as **prefabs** and keep scenes thin.
 - Game rules go in `Assets/_Project/Scripts/Core/` **with a test**. Anything that
-  touches `UnityEngine` goes in `Runtime/`.
+  touches `UnityEngine` goes in `Runtime/` — in `Managers/` if it owns and
+  coordinates other things, `Systems/` if it is a service with no scene
+  presence, `Views/` if it draws a screen or a plot, `Data/` if it is a
+  ScriptableObject. One asmdef covers all four, and the namespace stays
+  `LGH.Runtime` in every one of them.
+- **Where does a new X go?** [ARCHITECTURE.md](ARCHITECTURE.md) has the table.
 - New crops and quiz questions are **assets**, not code:
   **Assets → Create → Little Garden Helpers → Plant Definition**.
 
@@ -149,7 +154,7 @@ the editor open updates both for you and is the easier route.
 Open Little Garden Helpers.bat   double-click this to open the project
 README.md
 art/                             SVG sprite sources + asset-pack.json
-docs/                            SETUP, TECH_STACK, ART + contact sheets
+docs/                            SETUP, ARCHITECTURE, TECH_STACK, ART
 tools/art/                       the Node sprite generator
 tools/setup-git.ps1              per-machine Git + LFS + merge tool
 src/LittleGardenHelpers/         the Unity project
@@ -158,6 +163,10 @@ src/LittleGardenHelpers/         the Unity project
 Inside the Unity project, everything this team writes lives under `_Project/`.
 The folders beside it (`Settings/`, `TextMesh Pro/`) come from Unity and its
 packages; leave them alone.
+
+The four folders under `Runtime/` share the single `LGH.Runtime.asmdef` that
+sits above them — an asmdef covers its own folder and everything beneath it, so
+do not add a second one.
 
 ```
 src/LittleGardenHelpers/Assets/_Project/
@@ -176,26 +185,37 @@ src/LittleGardenHelpers/Assets/_Project/
 │   │   ├── RewardCalculator.cs
 │   │   └── SaveData.cs              — save schema + migration
 │   ├── Runtime/       LGH.Runtime   — the Unity-facing shell
-│   │   ├── SystemClock.cs
-│   │   ├── GameBootstrap.cs         — entry point, catch-up, autosave
-│   │   ├── FileSaveStore.cs         — atomic JSON saves + backup
-│   │   ├── PlantDefinitionAsset.cs  — crop authoring
-│   │   ├── QuizAsset.cs             — lesson + quiz authoring
-│   │   ├── AchievementCatalogueAsset.cs
-│   │   ├── GardenScreen.cs          — drives the garden
-│   │   ├── GardenPlotView.cs        — one plot
-│   │   ├── SeedPicker.cs            — choose what to plant
-│   │   ├── QuizScreen.cs            — lesson, questions, score
-│   │   ├── AchievementsScreen.cs    — the badge cabinet
-│   │   └── AchievementToast.cs      — the unlock banner
+│   │   ├── Managers/                — objects that own and coordinate
+│   │   │   ├── GameManager.cs       — entry point, catch-up, autosave, state
+│   │   │   ├── PlotManager.cs       — owns the plots and the refresh timer
+│   │   │   └── AudioManager.cs      — play a sound by id
+│   │   ├── Systems/                 — services with no scene presence
+│   │   │   ├── ResourceSystem.cs    — finds everything under Resources/
+│   │   │   ├── FileSaveStore.cs     — atomic JSON saves + backup
+│   │   │   └── SystemClock.cs
+│   │   ├── Data/                    — ScriptableObject authoring types
+│   │   │   ├── PlantDefinitionAsset.cs  — crop authoring
+│   │   │   ├── QuizAsset.cs             — lesson + quiz authoring
+│   │   │   ├── AchievementCatalogueAsset.cs
+│   │   │   └── SoundLibrary.cs          — SoundId, SoundEntry, the library
+│   │   └── Views/                   — one class per screen, or per plot
+│   │       ├── GardenScreen.cs      — drives the garden
+│   │       ├── GardenPlotView.cs    — one plot
+│   │       ├── SeedPicker.cs        — choose what to plant
+│   │       ├── QuizScreen.cs        — lesson, questions, score
+│   │       ├── AchievementsScreen.cs — the badge cabinet
+│   │       └── AchievementToast.cs  — the unlock banner
 │   └── Editor/        LGH.Editor    — tooling; never ships in a build
 │       ├── SampleGardenBuilder.cs   — generates the whole scene
 │       ├── QuizContent.cs           — seeds the starter quiz
 │       ├── AchievementContent.cs    — seeds the starter badges
+│       ├── SoundContent.cs          — seeds the sound library (no clips)
+│       ├── ResourceReport.cs        — logs what ResourceSystem can see
 │       ├── ArtPack.cs               — finds pack sprites by name
 │       └── ArtImportSettings.cs     — sprite import defaults + slice borders
 ├── Tests/EditMode/    LGH.Tests.EditMode
-├── Content/           the game's data: crops, quiz, badges
+├── Resources/         loaded at startup by ResourceSystem
+│   └── Content/       crops, quiz, badges, sound library
 ├── Art/Pack/          the 2D sprite pack (Git LFS)
 ├── Prefabs/           GardenPlot
 ├── Scenes/            Garden.unity
@@ -235,10 +255,16 @@ Tapping an occupied plot always tends the plant that is there and ignores the
 selected seed — a child cannot accidentally destroy a growing crop by having a
 different packet chosen.
 
-Cells are built at runtime from `GameBootstrap`'s catalogue, so adding a fifth
-vegetable is an asset change: create the Plant Definition, drag it into the
-bootstrap's **Plant Catalogue** list, and it appears in the picker. No scene
-edit, no code.
+Cells are built at runtime from whatever crops the `ResourceSystem` finds, so
+adding a fifth vegetable really is just an asset change: create the Plant
+Definition and save it under `Assets/_Project/Resources/`. It appears in the
+picker on the next Play. No scene edit, no code, and no list to drag it into —
+the **Plant Catalogue** field on the `Game` object is an override for testing
+and is normally left empty.
+
+Packets are ordered by each crop's **Display Order** field, lowest first. Tomato
+is 0 so a fresh profile opens on the fastest-growing crop; give a new vegetable
+the next number.
 
 ### How a plot behaves
 
@@ -256,7 +282,7 @@ first. The hint icon in the corner of each plot shows what the next tap will do:
 The Tomato is deliberately fast (30s / 60s / 90s stages, dry after
 5 minutes, a weed every 2 minutes) so a full grow-and-harvest loop is testable in
 one sitting. Real pacing is a content decision for later — edit
-`Assets/_Project/Content/Plant_Tomato.asset`, no code change needed.
+`Assets/_Project/Resources/Content/Plant_Tomato.asset`, no code change needed.
 
 ### The learning panel
 
@@ -265,7 +291,7 @@ short lesson pages, then asks eight questions, then shows a score out of three
 stars. Answering wrong is not punished — the explanation is shown either way, so
 a wrong answer still teaches.
 
-The content lives in `Assets/_Project/Content/Quiz_GardenBasics.asset` and is
+The content lives in `Assets/_Project/Resources/Content/Quiz_GardenBasics.asset` and is
 edited in the Inspector. Adding questions or writing a second quiz needs no code:
 **Assets → Create → Little Garden Helpers → Quiz**.
 
@@ -299,7 +325,7 @@ Badges are measured against **lifetime counts** in `SaveData.Stats`, not against
 what is in the garden right now — harvesting empties a plot, and progress a child
 earned must not vanish with the plant.
 
-Content lives in `Assets/_Project/Content/Achievements.asset` and is edited in
+Content lives in `Assets/_Project/Resources/Content/Achievements.asset` and is edited in
 the Inspector: **Assets → Create → Little Garden Helpers → Achievement
 Catalogue**. Each badge names a condition, a threshold, and a badge style
 (0 star, 1 badge, 2 heart, 3 coin).

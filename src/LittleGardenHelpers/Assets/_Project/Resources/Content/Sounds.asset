@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 013283ef2b07d1b4aad3aaf28229b0c9, type: 3}
+  m_Name: Sounds
+  m_EditorClassIdentifier: LGH.Runtime::LGH.Runtime.SoundLibrary
+  sounds:
+  - id: plant
+    clip: {fileID: 0}
+    volume: 1
+    pitchJitter: 0.05
+    loop: 0
+  - id: water
+    clip: {fileID: 0}
+    volume: 1
+    pitchJitter: 0.05
+    loop: 0
+  - id: weed
+    clip: {fileID: 0}
+    volume: 1
+    pitchJitter: 0.05
+    loop: 0
+  - id: harvest
+    clip: {fileID: 0}
+    volume: 1
+    pitchJitter: 0.05
+    loop: 0
+  - id: answer-correct
+    clip: {fileID: 0}
+    volume: 1
+    pitchJitter: 0.05
+    loop: 0
+  - id: answer-wrong
+    clip: {fileID: 0}
+    volume: 1
+    pitchJitter: 0.05
+    loop: 0
+  - id: badge-unlocked
+    clip: {fileID: 0}
+    volume: 1
+    pitchJitter: 0
+    loop: 0

@@ -18,7 +18,7 @@ namespace LGH.EditorTools
     /// </summary>
     public static class AchievementContent
     {
-        public const string AssetPath = "Assets/_Project/Content/Achievements.asset";
+        public const string AssetPath = "Assets/_Project/Resources/Content/Achievements.asset";
 
         // BadgeStyle: 0 star, 1 badge, 2 heart, 3 coin.
         private const int Star = 0;

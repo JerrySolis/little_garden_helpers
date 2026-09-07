@@ -10,16 +10,17 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4bd614caac062fb4aa28c9f5cb9e6b70, type: 3}
-  m_Name: Plant_Eggplant
+  m_Name: Plant_Tomato
   m_EditorClassIdentifier: LGH.Runtime::LGH.Runtime.PlantDefinitionAsset
-  id: eggplant
-  displayName: Eggplant
+  id: tomato
+  displayName: Tomato
+  displayOrder: 0
   stageSprites:
-  - {fileID: 21300000, guid: 91915a90d3af3e34bac5ef7261da366a, type: 3}
-  - {fileID: 21300000, guid: 2b6b443558d9e1348a58ac7ef89b8557, type: 3}
-  - {fileID: 21300000, guid: 49a5ed51a73f4ab44874689ba8cd3055, type: 3}
-  - {fileID: 21300000, guid: d82303ab3eb71c040afced1f1d42e4c4, type: 3}
-  stageDurationsSeconds: 2d0000004b00000078000000i
+  - {fileID: 21300000, guid: 14d679d1996e7f049835aa45027c80fc, type: 3}
+  - {fileID: 21300000, guid: 3231bad02c8739e43a2add519a78a8c0, type: 3}
+  - {fileID: 21300000, guid: 7f2660f4e3687fe49876434fbcd0d406, type: 3}
+  - {fileID: 21300000, guid: 77d66e907379f614e96e44945cdee688, type: 3}
+  stageDurationsSeconds: 1e0000003c0000005a000000i
   secondsToDryOut: 300
   weedSpawnIntervalSeconds: 120
   maxWeedsBeforeStall: 3
