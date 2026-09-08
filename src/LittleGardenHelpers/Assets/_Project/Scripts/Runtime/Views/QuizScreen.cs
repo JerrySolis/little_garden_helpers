@@ -60,16 +60,29 @@ namespace LGH.Runtime
         {
             if (panel != null) panel.SetActive(false);
 
+            // The sounds sit on the button rather than inside Close and OnNext,
+            // so a state change that closes the panel some other way does not
+            // fire a "you pressed back" noise nobody pressed.
             if (closeButton != null)
             {
                 closeButton.onClick.RemoveAllListeners();
-                closeButton.onClick.AddListener(Close);
+                closeButton.onClick.AddListener(() =>
+                {
+                    AudioManager.Play(SoundId.UiBack);
+                    Close();
+                });
             }
 
             if (nextButton != null)
             {
                 nextButton.onClick.RemoveAllListeners();
-                nextButton.onClick.AddListener(OnNext);
+                nextButton.onClick.AddListener(() =>
+                {
+                    // On the results page Next is really "done", so it gets the
+                    // closing sound instead of the going-forward one.
+                    AudioManager.Play(_step == Step.Results ? SoundId.UiBack : SoundId.UiConfirm);
+                    OnNext();
+                });
             }
 
             for (int i = 0; i < choiceButtons.Length; i++)

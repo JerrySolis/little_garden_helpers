@@ -32,6 +32,14 @@ namespace LGH.Runtime
         [SerializeField] private AchievementsScreen achievementsScreen;
         [SerializeField] private AchievementToast achievementToast;
 
+        [Header("Feedback")]
+        [Tooltip("Pooled water drops and flying rewards. Optional: without it " +
+                 "the garden still plays, just more quietly.")]
+        [SerializeField] private FeedbackLayer feedbackLayer;
+
+        [Tooltip("The butterfly drifting over the world art. Optional.")]
+        [SerializeField] private ButterflyDrift butterfly;
+
         [Header("Timing")]
         [SerializeField] private float messageSeconds = 2f;
 
@@ -79,16 +87,27 @@ namespace LGH.Runtime
 
             // Buttons ask the game to change state; they never open a panel
             // themselves. GardenScreen is the one thing that reacts.
+            // Both of these open a panel, so both play the panel sound rather
+            // than a tap. One press, one sound - a tap on top of it would just
+            // read as a stutter.
             if (learnButton != null)
             {
                 learnButton.onClick.RemoveAllListeners();
-                learnButton.onClick.AddListener(() => _game.GoTo(GameState.Quiz));
+                learnButton.onClick.AddListener(() =>
+                {
+                    AudioManager.Play(SoundId.UiPanel);
+                    _game.GoTo(GameState.Quiz);
+                });
             }
 
             if (badgesButton != null)
             {
                 badgesButton.onClick.RemoveAllListeners();
-                badgesButton.onClick.AddListener(() => _game.GoTo(GameState.Badges));
+                badgesButton.onClick.AddListener(() =>
+                {
+                    AudioManager.Play(SoundId.UiPanel);
+                    _game.GoTo(GameState.Badges);
+                });
             }
 
             _game.StateChanged += OnStateChanged;
@@ -143,6 +162,7 @@ namespace LGH.Runtime
 
             ShowMessage(action);
             AudioManager.Play(SoundForAction(action));
+            PlayFeedback(action, plotIndex);
 
             if (action != PlotAction.StillGrowing)
             {
@@ -198,13 +218,48 @@ namespace LGH.Runtime
             quizScreen.Open(asset);
         }
 
+        /// <summary>
+        /// The reward for a tap that worked: the plot swells, watering throws
+        /// drops, and a harvest sends a coin and a star to the counters they
+        /// add to. "Still growing" gets nothing, on purpose - the child should
+        /// be able to tell the difference without reading.
+        /// </summary>
+        private void PlayFeedback(PlotAction action, int plotIndex)
+        {
+            if (action == PlotAction.StillGrowing) return;
+
+            GardenPlotView plot = plotManager.PlotAt(plotIndex);
+            if (plot == null) return;
+
+            if (action != PlotAction.Weeded) plot.PlayPop();
+
+            if (feedbackLayer == null) return;
+            Vector2 from = feedbackLayer.ToLocal(plot.transform);
+
+            switch (action)
+            {
+                case PlotAction.Watered:
+                    feedbackLayer.PlayDrops(from);
+                    break;
+                case PlotAction.Harvested:
+                    feedbackLayer.PlayHarvest(from);
+                    break;
+            }
+        }
+
         private void Update()
         {
             // The growth catch-up and the plot redraw belong to PlotManager;
-            // all this screen still has to time is how long the message shows.
+            // this screen drives the animations that are not owned by a plot,
+            // and times how long the message shows.
+            float delta = Time.unscaledDeltaTime;
+
+            if (feedbackLayer != null) feedbackLayer.Tick(delta);
+            if (butterfly != null) butterfly.Tick(delta);
+
             if (_messageTimer <= 0f) return;
 
-            _messageTimer -= Time.unscaledDeltaTime;
+            _messageTimer -= delta;
             if (_messageTimer <= 0f && messageLabel != null) messageLabel.text = "";
         }
 

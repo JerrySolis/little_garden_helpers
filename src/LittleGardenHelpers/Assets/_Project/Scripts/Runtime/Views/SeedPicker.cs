@@ -134,7 +134,14 @@ namespace LGH.Runtime
             mark.raycastTarget = false;
 
             int captured = index;
-            button.onClick.AddListener(() => Select(captured, notify: true));
+            // The sound belongs to the press, not to Select. Initialise calls
+            // Select to restore the seed the child last chose, and that must
+            // not chirp on every boot.
+            button.onClick.AddListener(() =>
+            {
+                AudioManager.Play(SoundId.UiSeed);
+                Select(captured, notify: true);
+            });
 
             _cells.Add(button);
             _ids.Add(crop.id);

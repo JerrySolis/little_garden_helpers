@@ -62,6 +62,21 @@ namespace LGH.EditorTools
             ("pechay",   "Pechay",   new[] { 20, 45, 70 }),
         };
 
+        // The horizon, in canvas units above the canvas centre. Sky above it,
+        // ground below it, set dressing standing on it.
+        //
+        // It is measured from the CENTRE on purpose. Anchoring the sky to the
+        // top and the ground to the bottom with fixed heights looks right on a
+        // 1080x1920 tablet and opens a bare stripe between them on a tall 20:9
+        // phone. Pinned to the centre, the two layers always meet.
+        private const float HorizonY = 400f;
+
+        // How far the world layers reach past the canvas edge. A tablet wider
+        // than the 1080-unit reference stretches the canvas outward, and this
+        // is the slack that keeps the sky in the corners rather than
+        // letterboxing the scene.
+        private const float Overscan = 80f;
+
         private static readonly Color Sky = new Color(0.63f, 0.84f, 0.96f);
         private static readonly Color Panel = new Color(0.99f, 0.96f, 0.88f, 0.95f);
         private static readonly Color Ink = new Color(0.22f, 0.28f, 0.20f);
@@ -224,10 +239,38 @@ namespace LGH.EditorTools
             button.targetGraphic = soil;
             button.transition = Selectable.Transition.None; // GardenPlotView animates the press
 
+            // Layers are created in draw order, back to front: the watered bed
+            // is the root image, the cracked dry bed fades in over it, then the
+            // planting hole, the weeds, the plant, and the timber frame last so
+            // the bed reads as something the plant sits inside.
+            Image dry = MakeImage("SoilDry", rect, Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero, stretch: true);
+            dry.sprite = ArtPack.Load("soil_dry");
+            dry.raycastTarget = false;
+            dry.enabled = false;
+
+            Image hole = MakeImage("SoilHole", rect, Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero, stretch: true);
+            hole.sprite = ArtPack.Load("soil_hole");
+            hole.raycastTarget = false;
+            hole.enabled = false;
+
+            Image weedImage = MakeImage("Weeds", rect, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0, -10), new Vector2(170, 170), pivotY: 0f);
+            weedImage.sprite = ArtPack.Load("weed");
+            weedImage.raycastTarget = false;
+            weedImage.preserveAspect = true;
+            weedImage.enabled = false;
+
             Image plant = MakeImage("Plant", rect, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
                 new Vector2(0, 12), new Vector2(240, 240), pivotY: 0f);
             plant.raycastTarget = false;
             plant.preserveAspect = true;
+
+            Image frame = MakeImage("Frame", rect, Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero, stretch: true);
+            frame.sprite = ArtPack.Load("plot_frame");
+            frame.raycastTarget = false;
 
             // Water meter: a dark track with a horizontally filled bar inside.
             Image meterBg = MakeImage("WaterMeter", rect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
@@ -259,6 +302,17 @@ namespace LGH.EditorTools
             var so = new SerializedObject(view);
             so.FindProperty("button").objectReferenceValue = button;
             so.FindProperty("soilImage").objectReferenceValue = soil;
+            so.FindProperty("dryOverlay").objectReferenceValue = dry;
+            so.FindProperty("holeImage").objectReferenceValue = hole;
+            so.FindProperty("weedImage").objectReferenceValue = weedImage;
+            so.FindProperty("weedSprite").objectReferenceValue = ArtPack.Load("weed");
+            so.FindProperty("weedPatchSprite").objectReferenceValue = ArtPack.Load("weed_patch");
+
+            // Set here as well as on the rect above, because the view swaps the
+            // rect to these when the plot crosses the patch threshold. The
+            // first must match the rect the Weeds image was built with.
+            so.FindProperty("weedSize").vector2Value = new Vector2(170, 170);
+            so.FindProperty("weedPatchSize").vector2Value = new Vector2(300, 300);
             so.FindProperty("plantImage").objectReferenceValue = plant;
             so.FindProperty("waterFill").objectReferenceValue = meterFill;
             so.FindProperty("hintIcon").objectReferenceValue = hint;
@@ -295,7 +349,14 @@ namespace LGH.EditorTools
             // Every crop the ResourceSystem finds is offered in the seed
             // picker, and each plot is then simulated and drawn with the crop
             // actually growing in it.
-            var cameraGo = new GameObject("Main Camera", typeof(Camera));
+
+            // AudioListener is not optional and it is easy to lose. Unity's
+            // stock Main Camera carries one; a camera built from script does
+            // not, and a scene with no listener plays nothing at all - the
+            // Console says so once and then goes quiet about it.
+            // AudioManager's mute is AudioListener.volume, so without this the
+            // speaker button has nothing to switch either.
+            var cameraGo = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener));
             cameraGo.tag = "MainCamera";
             cameraGo.transform.SetParent(world, false);
             Camera camera = cameraGo.GetComponent<Camera>();
@@ -338,24 +399,26 @@ namespace LGH.EditorTools
             // the scene. The serialized fields remain as a testing override.
             bootstrapGo.AddComponent<GameManager>();
 
+            // The garden the plots stand in. Its own canvas, behind the UI, so
+            // a plot redrawing twice a second cannot drag the scenery into the
+            // rebuild with it.
+            ButterflyDrift butterfly = BuildWorld(world);
+
             var canvasGo = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvasGo.transform.SetParent(ui, false);
             var canvas = canvasGo.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 0;
 
-            var scaler = canvasGo.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1080, 1920); // portrait tablet
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            scaler.matchWidthOrHeight = 0.5f;
+            ApplyScaler(canvasGo.GetComponent<CanvasScaler>());
 
             RectTransform canvasRect = canvasGo.GetComponent<RectTransform>();
 
-            Image background = MakeImage("Background", canvasRect, Vector2.zero, Vector2.one,
-                Vector2.zero, Vector2.zero, stretch: true);
-            background.sprite = ArtPack.Load("white");
-            background.color = Sky;
-            background.raycastTarget = false;
+            // There is deliberately no full-screen Background image here any
+            // more. The world canvas draws the sky, and the camera already
+            // clears to the same colour behind it, so a white quad stretched
+            // over the whole screen was a screen of alpha blending per frame
+            // for nothing - the expensive kind of nothing on a low-end tablet.
 
             // HUD
             Image hud = MakeImage("HUD", canvasRect, new Vector2(0f, 1f), new Vector2(1f, 1f),
@@ -364,10 +427,24 @@ namespace LGH.EditorTools
             hud.color = Panel;
             hud.raycastTarget = false;
 
+            // Narrowed from 520 to make room for the mute button below. "My
+            // Garden" at 46 px is about 230 px wide, so 340 is still generous.
             TMP_Text title = MakeLabel("Title", hud.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                new Vector2(28, 0), new Vector2(520, 110), 46, TextAlignmentOptions.Left);
+                new Vector2(28, 0), new Vector2(340, 110), 46, TextAlignmentOptions.Left);
             title.text = "My Garden";
             title.color = Ink;
+
+            // The HUD is 1040 wide at the 1080x1920 reference. The title now
+            // runs to x 368 and the points column starts at x 650, so a 96 px
+            // disc centred on x 440 sits at 392..488 with room either side.
+            //
+            // The scaler blends width and height (matchWidthOrHeight 0.5), so a
+            // tall phone shrinks the HUD and slides the right-anchored points
+            // column left: on 1080x2400 it lands at 536, still 48 px clear of
+            // the disc. That margin is why the title lost 180 px rather than
+            // 120. Move any of the three and redo this arithmetic rather than
+            // eyeballing it.
+            BuildMuteButton(hud.rectTransform);
 
             TMP_Text points = MakeLabel("Points", hud.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
                 new Vector2(-300, 0), new Vector2(180, 110), 46, TextAlignmentOptions.Right);
@@ -458,6 +535,11 @@ namespace LGH.EditorTools
                 new Vector2(0, 250), new Vector2(560, 110), "button_orange", "My Badges", 40);
 
 
+            // Drops and coins are built after the garden and its buttons so
+            // they fly over them, and before the panels so an open panel still
+            // covers them.
+            FeedbackLayer feedbackLayer = BuildFeedbackLayer(canvasRect, points, coins);
+
             // Panels are built last so they are the final siblings and draw over
             // the garden. Their backdrops also eat taps, or a child would hit a
             // plot through an open panel. The toast comes after both panels so a
@@ -479,6 +561,8 @@ namespace LGH.EditorTools
             screenSo.FindProperty("badgesButton").objectReferenceValue = badgesButton;
             screenSo.FindProperty("achievementsScreen").objectReferenceValue = achievementsScreen;
             screenSo.FindProperty("achievementToast").objectReferenceValue = achievementToast;
+            screenSo.FindProperty("feedbackLayer").objectReferenceValue = feedbackLayer;
+            screenSo.FindProperty("butterfly").objectReferenceValue = butterfly;
 
             screenSo.ApplyModifiedPropertiesWithoutUndo();
 
@@ -486,6 +570,201 @@ namespace LGH.EditorTools
             EditorSceneManager.SaveScene(scene, ScenePath);
 
             AddSceneToBuildSettings(ScenePath);
+        }
+
+        // ---------------------------------------------------------------------
+        // World art
+        // ---------------------------------------------------------------------
+
+        /// <summary>
+        /// Puts the garden the plots stand in on screen: sky, hills, grass,
+        /// then fence, tree, bush and sign along the horizon.
+        ///
+        /// It gets its own canvas for one reason. A canvas rebuilds all of its
+        /// graphics together, and the UI canvas is redrawn every time a plot
+        /// changes - twice a second, plus every tap. Scenery that never changes
+        /// has no business being rebuilt on that beat, and a separate canvas is
+        /// how uGUI is told so. It has no GraphicRaycaster either, so it can
+        /// never swallow a tap meant for a plot.
+        ///
+        /// Every layer is anchor-stretched with overscan rather than set to
+        /// Preserve Aspect: a child's tablet must fill its screen, and a letter-
+        /// boxed garden with grey bars is worse than a slightly stretched hill.
+        /// </summary>
+        private static ButterflyDrift BuildWorld(Transform world)
+        {
+            var canvasGo = new GameObject("WorldCanvas", typeof(Canvas), typeof(CanvasScaler));
+            canvasGo.transform.SetParent(world, false);
+
+            var canvas = canvasGo.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = -10;
+            ApplyScaler(canvasGo.GetComponent<CanvasScaler>());
+
+            RectTransform root = canvasGo.GetComponent<RectTransform>();
+
+            // Back to front. Sky reaches from the horizon to above the top
+            // edge; ground reaches from below the bottom edge up past the
+            // horizon, so the two always overlap and no gap can open up.
+            Image sky = MakeStretched("Sky", root, new Vector2(0f, 0.5f), Vector2.one,
+                new Vector2(-Overscan, HorizonY), new Vector2(Overscan, Overscan));
+            sky.sprite = ArtPack.Load("bg_sky");
+
+            Image hills = MakeImage("Hills", root, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f),
+                new Vector2(0, HorizonY - 40f), new Vector2(Overscan * 2f, 300f), pivotY: 0f);
+            hills.sprite = ArtPack.Load("bg_hills");
+            hills.raycastTarget = false;
+
+            Image ground = MakeStretched("Ground", root, Vector2.zero, new Vector2(1f, 0.5f),
+                new Vector2(-Overscan, -Overscan), new Vector2(Overscan, HorizonY + 20f));
+            ground.sprite = ArtPack.Load("tile_grass");
+            Tile(ground, 250f);
+
+            // A walkway across the front, below the beds and above the buttons,
+            // so the garden has a foreground instead of grass to the bottom
+            // edge.
+            Image walkway = MakeImage("Path", root, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f),
+                new Vector2(0, -560f), new Vector2(Overscan * 2f, 250f), pivotY: 0f);
+            walkway.sprite = ArtPack.Load("tile_soil_path");
+            walkway.raycastTarget = false;
+            Tile(walkway, 250f);
+
+            Image fence = MakeImage("Fence", root, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f),
+                new Vector2(0, HorizonY - 28f), new Vector2(Overscan * 2f, 170f), pivotY: 0f);
+            fence.sprite = ArtPack.Load("fence");
+            fence.raycastTarget = false;
+            Tile(fence, 170f);
+
+            // Placed to make a silhouette along the horizon. The plot grid and
+            // the seed picker sit in front of these, which is what gives the
+            // screen depth - exact positions are a look decision, not a
+            // structural one.
+            MakeProp("Tree", root, "tree", new Vector2(-390f, HorizonY - 20f), new Vector2(380, 380));
+            MakeProp("Bush", root, "bush", new Vector2(400f, HorizonY - 28f), new Vector2(300, 150));
+            MakeProp("Sign", root, "sign", new Vector2(175f, HorizonY - 24f), new Vector2(200, 200));
+
+            return BuildButterfly(root);
+        }
+
+        /// <summary>
+        /// The butterfly, on a nested canvas of its own.
+        ///
+        /// It is the only thing on the world canvas that moves, and moving a
+        /// transform forces the canvas it belongs to to re-batch. Putting it in
+        /// its own canvas keeps that cost to one sprite instead of dragging the
+        /// sky, hills, ground and set dressing along with it every frame.
+        /// </summary>
+        private static ButterflyDrift BuildButterfly(RectTransform worldRect)
+        {
+            var go = new GameObject("WorldFx", typeof(RectTransform), typeof(Canvas), typeof(ButterflyDrift));
+            RectTransform rect = go.GetComponent<RectTransform>();
+            rect.SetParent(worldRect, false);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+
+            // In the open band of sky between the seed picker and the HUD.
+            Image butterfly = MakeImage("Butterfly", rect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0, 730), new Vector2(110, 110));
+            butterfly.sprite = ArtPack.Load("butterfly");
+            butterfly.raycastTarget = false;
+            butterfly.preserveAspect = true;
+
+            var drift = go.GetComponent<ButterflyDrift>();
+            var so = new SerializedObject(drift);
+            so.FindProperty("butterfly").objectReferenceValue = butterfly.rectTransform;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            return drift;
+        }
+
+        /// <summary>
+        /// The pooled drops and flying rewards, on a nested canvas so their
+        /// per-frame movement does not rebuild the HUD and the plot grid.
+        /// </summary>
+        private static FeedbackLayer BuildFeedbackLayer(RectTransform canvasRect, TMP_Text points, TMP_Text coins)
+        {
+            var go = new GameObject("PlotFx", typeof(RectTransform), typeof(Canvas), typeof(FeedbackLayer));
+            RectTransform rect = go.GetComponent<RectTransform>();
+            rect.SetParent(canvasRect, false);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+
+            // Sorting is deliberately NOT overridden: the layer draws in
+            // hierarchy order, which is what keeps an open quiz panel over the
+            // top of a coin still in flight.
+            var layer = go.GetComponent<FeedbackLayer>();
+            var so = new SerializedObject(layer);
+            so.FindProperty("dropSprite").objectReferenceValue = ArtPack.Load("icon_water_drop");
+            so.FindProperty("coinSprite").objectReferenceValue = ArtPack.Load("reward_coin");
+            so.FindProperty("starSprite").objectReferenceValue = ArtPack.Load("reward_star");
+            so.FindProperty("coinTarget").objectReferenceValue = coins.rectTransform;
+            so.FindProperty("pointsTarget").objectReferenceValue = points.rectTransform;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            return layer;
+        }
+
+        /// <summary>
+        /// Makes an image repeat instead of stretch. uGUI tiles at the
+        /// sprite's own pixel size unless told otherwise, so this is what sets
+        /// how big one tuft of grass or one fence panel is on screen.
+        ///
+        /// The sprite must be imported with a Full Rect mesh or the repeat
+        /// renders as torn scraps - see ArtImportSettings, and run
+        /// "Apply Art Import Settings" before building the scene.
+        /// </summary>
+        private static void Tile(Image image, float tileHeight)
+        {
+            if (image.sprite == null) return;
+
+            image.type = Image.Type.Tiled;
+            image.pixelsPerUnitMultiplier = image.sprite.rect.height / tileHeight;
+        }
+
+        private static void ApplyScaler(CanvasScaler scaler)
+        {
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1080, 1920); // portrait tablet
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.matchWidthOrHeight = 0.5f;
+        }
+
+        /// <summary>
+        /// An image stretched between two anchors with explicit edge insets, so
+        /// a layer can be told "from the horizon to past the top of the screen"
+        /// instead of being given a fixed height that only fits one aspect.
+        /// </summary>
+        private static Image MakeStretched(string name, RectTransform parent,
+            Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            RectTransform rect = go.GetComponent<RectTransform>();
+            rect.SetParent(parent, false);
+            rect.anchorMin = anchorMin;
+            rect.anchorMax = anchorMax;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.offsetMin = offsetMin;
+            rect.offsetMax = offsetMax;
+
+            Image image = go.GetComponent<Image>();
+            image.raycastTarget = false;
+            return image;
+        }
+
+        /// <summary>A piece of set dressing standing on the horizon.</summary>
+        private static Image MakeProp(string name, RectTransform parent, string spriteName,
+            Vector2 position, Vector2 size)
+        {
+            Image image = MakeImage(name, parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                position, size, pivotY: 0f);
+            image.sprite = ArtPack.Load(spriteName);
+            image.raycastTarget = false;
+            image.preserveAspect = true;
+            return image;
         }
 
         // ---------------------------------------------------------------------
@@ -802,6 +1081,36 @@ namespace LGH.EditorTools
             }
 
             return button;
+        }
+
+        /// <summary>
+        /// The speaker button in the HUD.
+        ///
+        /// It is built here rather than wired into GardenScreen because it does
+        /// not belong to the garden: it talks to the AudioManager and to
+        /// nothing else, so the screen never has to know it exists.
+        ///
+        /// Image.Type stays Simple. The round icon buttons are discs, not
+        /// stretchable panels, and they carry no slice border - slicing one
+        /// would smear it.
+        /// </summary>
+        private static void BuildMuteButton(RectTransform hud)
+        {
+            Image icon = MakeImage("MuteButton", hud, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                new Vector2(440, 0), new Vector2(96, 96));
+            icon.sprite = ArtPack.Load("btn_sound_on");
+            icon.preserveAspect = true;
+
+            var button = icon.gameObject.AddComponent<Button>();
+            button.targetGraphic = icon;
+
+            var toggle = icon.gameObject.AddComponent<MuteToggle>();
+            var toggleSo = new SerializedObject(toggle);
+            toggleSo.FindProperty("button").objectReferenceValue = button;
+            toggleSo.FindProperty("icon").objectReferenceValue = icon;
+            toggleSo.FindProperty("soundOnSprite").objectReferenceValue = ArtPack.Load("btn_sound_on");
+            toggleSo.FindProperty("soundOffSprite").objectReferenceValue = ArtPack.Load("btn_sound_off");
+            toggleSo.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void AddSceneToBuildSettings(string path)

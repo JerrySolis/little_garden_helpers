@@ -36,6 +36,9 @@ namespace LGH.Runtime
     {
         public static GameManager Instance { get; private set; }
 
+        /// <summary>Frames per second the game asks Android for. See Awake.</summary>
+        private const int TargetFrameRate = 60;
+
         [Tooltip("Optional override. Leave this empty and every Plant Definition " +
                  "under Assets/_Project/Resources/ is used automatically. Fill it " +
                  "only to test the game with a deliberately shorter crop list.")]
@@ -107,6 +110,14 @@ namespace LGH.Runtime
             // for a non-root object. Detach first, keep both.
             transform.SetParent(null, false);
             DontDestroyOnLoad(gameObject);
+
+            // Android defaults to 30 fps when nothing asks for more, so the
+            // garden was running at half its budget without anyone choosing
+            // that. 60 is the target on a mid tablet; the i3 / 4 GB floor is
+            // allowed to fall to 30 and will, because this is a ceiling, not a
+            // promise. It costs battery, which is the trade for animation that
+            // does not judder.
+            Application.targetFrameRate = TargetFrameRate;
 
             BuildCatalogue();
 

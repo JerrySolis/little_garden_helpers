@@ -43,7 +43,11 @@ namespace LGH.Runtime
             if (closeButton != null)
             {
                 closeButton.onClick.RemoveAllListeners();
-                closeButton.onClick.AddListener(Close);
+                closeButton.onClick.AddListener(() =>
+                {
+                    AudioManager.Play(SoundId.UiBack);
+                    Close();
+                });
             }
         }
 

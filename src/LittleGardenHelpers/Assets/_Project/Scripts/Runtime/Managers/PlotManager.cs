@@ -51,6 +51,13 @@ namespace LGH.Runtime
 
         public int PlotCount => plots != null ? plots.Length : 0;
 
+        /// <summary>
+        /// The plot at this index, or null if there is none. GardenScreen uses
+        /// it to play feedback on the plot that was just tapped.
+        /// </summary>
+        public GardenPlotView PlotAt(int index) =>
+            plots != null && index >= 0 && index < plots.Length ? plots[index] : null;
+
         private void Awake()
         {
             // Spawning and wiring need nothing from GameManager, so they happen
