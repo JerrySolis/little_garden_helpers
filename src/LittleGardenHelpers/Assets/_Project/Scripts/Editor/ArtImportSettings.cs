@@ -44,6 +44,16 @@ namespace LGH.EditorTools
             { "speech_bubble", new Vector4(80, 150, 80, 80) },
         };
 
+        /// <summary>
+        /// Sprites drawn to repeat, on top of everything named "tile_*". The
+        /// fence is drawn so two copies meet without a gap, so it tiles across
+        /// the horizon the same way the ground tiles do.
+        /// </summary>
+        private static readonly HashSet<string> AlsoTiled = new() { "fence" };
+
+        private static bool IsTiled(string name) =>
+            name.StartsWith("tile_") || AlsoTiled.Contains(name);
+
         private void OnPreprocessTexture()
         {
             if (!assetPath.StartsWith(ArtRoot)) return;
@@ -105,18 +115,30 @@ namespace LGH.EditorTools
             importer.filterMode = FilterMode.Bilinear;
 
             string name = System.IO.Path.GetFileNameWithoutExtension(assetPath);
+            bool tiled = IsTiled(name);
 
             // Ground tiles are drawn to repeat; everything else clamps, so a
             // stretched sprite never smears its own edge pixels back in.
-            importer.wrapMode = name.StartsWith("tile_") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+            importer.wrapMode = tiled ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
 
-            if (SliceBorders.TryGetValue(name, out Vector4 border))
-            {
-                var settings = new TextureImporterSettings();
-                importer.ReadTextureSettings(settings);
-                settings.spriteBorder = border;
-                importer.SetTextureSettings(settings);
-            }
+            bool sliced = SliceBorders.TryGetValue(name, out Vector4 border);
+            if (!tiled && !sliced) return;
+
+            var settings = new TextureImporterSettings();
+            importer.ReadTextureSettings(settings);
+
+            if (sliced) settings.spriteBorder = border;
+
+            // Unity's default sprite mesh is Tight: the quad is trimmed to the
+            // drawn pixels. A uGUI Image set to Tiled repeats that trimmed
+            // shape, so a seamless ground tile renders as torn scraps. Full
+            // Rect keeps the whole square, which is what repeating needs.
+            //
+            // Only the tiling sprites are switched, so applying this does not
+            // rewrite the .meta of all 72 sprites in the pack.
+            if (tiled) settings.spriteMeshType = SpriteMeshType.FullRect;
+
+            importer.SetTextureSettings(settings);
         }
     }
 }
