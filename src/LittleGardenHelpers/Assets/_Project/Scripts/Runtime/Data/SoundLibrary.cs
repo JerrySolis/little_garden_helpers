@@ -14,6 +14,7 @@ namespace LGH.Runtime
     /// </summary>
     public static class SoundId
     {
+        // --- gardening --------------------------------------------------------
         public const string Plant = "plant";
         public const string Water = "water";
         public const string Weed = "weed";
@@ -22,10 +23,51 @@ namespace LGH.Runtime
         public const string AnswerWrong = "answer-wrong";
         public const string BadgeUnlocked = "badge-unlocked";
 
+        // --- interface --------------------------------------------------------
+        public const string UiTap = "ui-tap";
+        public const string UiBack = "ui-back";
+        public const string UiConfirm = "ui-confirm";
+        public const string UiSeed = "ui-seed";
+        public const string UiPanel = "ui-panel";
+
+        // --- music ------------------------------------------------------------
+        public const string MusicMorning = "music-morning";
+        public const string MusicSunny = "music-sunny";
+        public const string MusicBreeze = "music-breeze";
+        public const string MusicEvening = "music-evening";
+
+        // --- environment ------------------------------------------------------
+        public const string AmbienceGarden = "ambience-garden";
+        public const string AmbienceBirdA = "ambience-bird-a";
+        public const string AmbienceBirdB = "ambience-bird-b";
+        public const string AmbienceBreeze = "ambience-breeze";
+
+        /// <summary>
+        /// The tracks the shuffle draws from. Adding a track is adding a
+        /// constant, adding it here, and building its clip in tools/audio - the
+        /// playlist itself needs no code change.
+        /// </summary>
+        public static readonly string[] MusicPool =
+        {
+            MusicMorning, MusicSunny, MusicBreeze, MusicEvening
+        };
+
+        /// <summary>
+        /// The occasional garden noises, fired at randomised intervals over the
+        /// ambience bed so the outdoors does not tick like a metronome.
+        /// </summary>
+        public static readonly string[] AmbienceOneShots =
+        {
+            AmbienceBirdA, AmbienceBirdB, AmbienceBreeze
+        };
+
         /// <summary>Every id the game plays, for seeding a starter library.</summary>
         public static readonly string[] All =
         {
-            Plant, Water, Weed, Harvest, AnswerCorrect, AnswerWrong, BadgeUnlocked
+            Plant, Water, Weed, Harvest, AnswerCorrect, AnswerWrong, BadgeUnlocked,
+            UiTap, UiBack, UiConfirm, UiSeed, UiPanel,
+            MusicMorning, MusicSunny, MusicBreeze, MusicEvening,
+            AmbienceGarden, AmbienceBirdA, AmbienceBirdB, AmbienceBreeze
         };
     }
 
@@ -49,11 +91,15 @@ namespace LGH.Runtime
         public float volume = 1f;
 
         [Tooltip("Randomly shifts the pitch by up to this much each time, so a " +
-                 "sound tapped ten times in a row does not grate. 0 disables it.")]
+                 "sound tapped ten times in a row does not grate. 0 disables it. " +
+                 "Leave it at 0 for music and ambience: those play on shared " +
+                 "sources, and shifting the pitch would shift the bed with them.")]
         [Range(0f, 0.5f)]
         public float pitchJitter = 0.05f;
 
-        [Tooltip("Music and ambience loop; one-off effects do not.")]
+        [Tooltip("Only the ambience bed uses this. Music tracks do not loop " +
+                 "individually - the AudioManager shuffles to the next one when " +
+                 "each finishes.")]
         public bool loop;
     }
 

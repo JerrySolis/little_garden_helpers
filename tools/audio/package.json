@@ -1,0 +1,10 @@
+{
+  "name": "lgh-sound-pack",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Builds the Little Garden Helpers sound pack: synthesis code in, 16-bit PCM WAVs out. No dependencies - the WAV encoder is lib/wav.mjs.",
+  "scripts": {
+    "build": "node build-audio.mjs"
+  }
+}

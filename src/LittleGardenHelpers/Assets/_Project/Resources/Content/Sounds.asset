@@ -14,37 +14,102 @@ MonoBehaviour:
   m_EditorClassIdentifier: LGH.Runtime::LGH.Runtime.SoundLibrary
   sounds:
   - id: plant
-    clip: {fileID: 0}
+    clip: {fileID: 8300000, guid: 715af204f0c05864b8c8a3f200a32f1a, type: 3}
     volume: 1
     pitchJitter: 0.05
     loop: 0
   - id: water
-    clip: {fileID: 0}
+    clip: {fileID: 8300000, guid: 456ab6028a8821846b0bca36556267b9, type: 3}
     volume: 1
     pitchJitter: 0.05
     loop: 0
   - id: weed
-    clip: {fileID: 0}
+    clip: {fileID: 8300000, guid: 084cc3bc0cbe484469f4a2711b453763, type: 3}
     volume: 1
     pitchJitter: 0.05
     loop: 0
   - id: harvest
-    clip: {fileID: 0}
+    clip: {fileID: 8300000, guid: e28590f346bda774a8a3837510b79971, type: 3}
     volume: 1
     pitchJitter: 0.05
     loop: 0
   - id: answer-correct
-    clip: {fileID: 0}
+    clip: {fileID: 8300000, guid: bdeaa24ef52821544a073146bc4a4d89, type: 3}
     volume: 1
     pitchJitter: 0.05
     loop: 0
   - id: answer-wrong
-    clip: {fileID: 0}
+    clip: {fileID: 8300000, guid: a912da2e1f34b834c86e3a6efd25b4e5, type: 3}
     volume: 1
     pitchJitter: 0.05
     loop: 0
   - id: badge-unlocked
-    clip: {fileID: 0}
+    clip: {fileID: 8300000, guid: 77ea57c3aee818e4cac0818bb2e02327, type: 3}
+    volume: 1
+    pitchJitter: 0
+    loop: 0
+  - id: ui-tap
+    clip: {fileID: 8300000, guid: 98da6cbad49a3f043ac1d6ab88b9ca0a, type: 3}
+    volume: 1
+    pitchJitter: 0.05
+    loop: 0
+  - id: ui-back
+    clip: {fileID: 8300000, guid: 6f465e4768ea7254c9deb9baaa0c79c3, type: 3}
+    volume: 1
+    pitchJitter: 0.05
+    loop: 0
+  - id: ui-confirm
+    clip: {fileID: 8300000, guid: 8d4716daf38668d4aa06194e80db8734, type: 3}
+    volume: 1
+    pitchJitter: 0.05
+    loop: 0
+  - id: ui-seed
+    clip: {fileID: 8300000, guid: 50a2914cad9a7a64d9f3dfbb4f692ab6, type: 3}
+    volume: 1
+    pitchJitter: 0.05
+    loop: 0
+  - id: ui-panel
+    clip: {fileID: 8300000, guid: 167232273504e5f47a340e7f0e9998e4, type: 3}
+    volume: 1
+    pitchJitter: 0.05
+    loop: 0
+  - id: music-morning
+    clip: {fileID: 8300000, guid: 308f8a313931ff4438f0dd117363a807, type: 3}
+    volume: 1
+    pitchJitter: 0
+    loop: 0
+  - id: music-sunny
+    clip: {fileID: 8300000, guid: bf99b3b63f1dcc24098d09184de71b0a, type: 3}
+    volume: 1
+    pitchJitter: 0
+    loop: 0
+  - id: music-breeze
+    clip: {fileID: 8300000, guid: cceec28046fb8c24c842ebc7e27e1615, type: 3}
+    volume: 1
+    pitchJitter: 0
+    loop: 0
+  - id: music-evening
+    clip: {fileID: 8300000, guid: 15e66e4bfcd590a4abb7436a54297841, type: 3}
+    volume: 1
+    pitchJitter: 0
+    loop: 0
+  - id: ambience-garden
+    clip: {fileID: 8300000, guid: e4eee78cf37218743a931941d067804c, type: 3}
+    volume: 1
+    pitchJitter: 0
+    loop: 1
+  - id: ambience-bird-a
+    clip: {fileID: 8300000, guid: 066b93a8bcdeda74292c2e82830ad3e2, type: 3}
+    volume: 1
+    pitchJitter: 0
+    loop: 0
+  - id: ambience-bird-b
+    clip: {fileID: 8300000, guid: 929c124427ebc624e9f4e2bb8466f4a1, type: 3}
+    volume: 1
+    pitchJitter: 0
+    loop: 0
+  - id: ambience-breeze
+    clip: {fileID: 8300000, guid: dea8e82494a62944687faa5c1bc1e309, type: 3}
     volume: 1
     pitchJitter: 0
     loop: 0
