@@ -135,35 +135,39 @@ namespace LGH.EditorTools
         }
 
         /// <summary>
-        /// Reads the settings back and says so loudly if they did not take.
+        /// Reads the .meta files back off disk and says loudly if the settings
+        /// did not take.
         ///
-        /// This exists because the bug it catches was invisible. The menu item
-        /// logged "applied to 20 clip(s)" while the normalize flag on all 20
-        /// stayed exactly as it was, and nothing anywhere said otherwise - the
-        /// only way to find out was to open a .meta in a text editor. A pass
-        /// that cannot fail out loud is a pass nobody checks.
+        /// Off disk, specifically. The version of this check that asked the
+        /// importer was worthless: it read back the same object the pass above
+        /// had just written to, so it agreed with itself and reported success
+        /// on twenty clips whose .meta files had not been touched at all. The
+        /// file on disk is the only answer that cannot be a rephrasing of the
+        /// question.
         /// </summary>
         private static void Verify(List<string> paths)
         {
-            int stillNormalised = 0;
+            var stillNormalised = new List<string>();
 
             foreach (string path in paths)
             {
-                if (AssetImporter.GetAtPath(path) is not AudioImporter importer) continue;
-
-                var serialized = new SerializedObject(importer);
-                SerializedProperty normalize = serialized.FindProperty("normalize");
-                if (normalize != null && normalize.boolValue) stillNormalised++;
+                string meta = path + ".meta";
+                if (!File.Exists(meta)) continue;
+                if (File.ReadAllText(meta).Contains("normalize: 1"))
+                {
+                    stillNormalised.Add(Path.GetFileNameWithoutExtension(path));
+                }
             }
 
-            if (stillNormalised > 0)
+            if (stillNormalised.Count > 0)
             {
                 Debug.LogError(
                     $"[LGH] Applied audio import settings to {paths.Count} clip(s), but " +
-                    $"{stillNormalised} still have Normalize switched on. Those clips get " +
-                    "peak-normalised on import, which flattens the levels the pack sets on " +
-                    "purpose - the ambience bed is 11 dB under the music because it is meant " +
-                    "to sit there. See docs/AUDIO.md.");
+                    $"{stillNormalised.Count} still have Normalize switched on: " +
+                    string.Join(", ", stillNormalised) + ". Those clips get peak-normalised " +
+                    "on import, which flattens the levels the pack sets on purpose - the " +
+                    "ambience bed is 11 dB under the music because it is meant to sit there. " +
+                    "See docs/AUDIO.md.");
                 return;
             }
 
@@ -207,21 +211,68 @@ namespace LGH.EditorTools
         /// under it - and normalising would flatten every one of those
         /// relationships to the same peak.
         ///
-        /// Unity does not expose it to script, hence the SerializedObject. It
-        /// is done here rather than in Apply because writing serialized fields
-        /// on an importer that is mid-import is not safe; this path runs from
-        /// the menu, outside any import.
-        /// It must also run *after* the settings pass in ApplyToAll, never
-        /// before it - see the comment there for what happens otherwise.
+        /// Unity does not expose it to script, hence the SerializedObject, and
+        /// it is done here rather than in Apply because writing serialized
+        /// fields on an importer that is mid-import is not safe; this path runs
+        /// from the menu, outside any import.
+        ///
+        /// It used to give up silently when the property was not found, which
+        /// is how twenty clips kept a flag this method claimed to clear. If the
+        /// name ever moves again, this now says so and prints what the importer
+        /// does expose.
         /// </summary>
         private static void ClearNormalize(AudioImporter importer)
         {
             var serialized = new SerializedObject(importer);
-            SerializedProperty normalize = serialized.FindProperty("normalize");
-            if (normalize == null) return;
+            SerializedProperty normalize = FindNormalize(serialized);
+
+            if (normalize == null)
+            {
+                Debug.LogError(
+                    $"[LGH] The importer for {importer.assetPath} has no normalize property. " +
+                    "If one of these is the Normalize flag under another name, add that name " +
+                    "to FindNormalize:\n" + PropertyPaths(serialized));
+                return;
+            }
 
             normalize.boolValue = false;
             serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            // Without this the write can sit in the SerializedObject and never
+            // reach the .meta, because WriteImportSettingsIfDirty has no reason
+            // to think the importer changed.
+            EditorUtility.SetDirty(importer);
+        }
+
+        /// <summary>The normalize flag, whatever this Unity version calls it.</summary>
+        private static SerializedProperty FindNormalize(SerializedObject serialized)
+        {
+            SerializedProperty iterator = serialized.GetIterator();
+
+            while (iterator.NextVisible(true))
+            {
+                if (iterator.name.Equals("normalize", System.StringComparison.OrdinalIgnoreCase) ||
+                    iterator.name.Equals("m_Normalize", System.StringComparison.OrdinalIgnoreCase))
+                {
+                    return serialized.FindProperty(iterator.propertyPath);
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Every serialized field on an importer, for the error above.</summary>
+        private static string PropertyPaths(SerializedObject serialized)
+        {
+            var paths = new StringBuilder();
+            SerializedProperty iterator = serialized.GetIterator();
+
+            while (iterator.NextVisible(true))
+            {
+                paths.Append("  ").Append(iterator.propertyPath).Append('\n');
+            }
+
+            return paths.ToString();
         }
 
         /// <summary>
