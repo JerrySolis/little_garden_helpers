@@ -17,3 +17,6 @@ desktop.ini
 
 # Node modules for the art-pack build tool
 tools/art/node_modules/
+
+# Node modules for the sound-pack build tool
+tools/audio/node_modules/
