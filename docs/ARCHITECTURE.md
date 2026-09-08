@@ -70,7 +70,7 @@ Everything here is a MonoBehaviour in `LGH.Runtime`. They are the objects that
 | `GameManager` | `Runtime/Managers/` | The entry point and the state machine. Loads the profile, catches every plant up to the present wall-clock time, owns autosave, holds the plant and badge catalogues, raises `AchievementUnlocked`, and owns `CurrentState` + `GoTo` (§2.2). A singleton via `Instance`. | **Now** |
 | `FileSaveStore` | `Runtime/Systems/` | Atomic JSON save + `.bak` backup. | **Now** |
 | `SystemClock` | `Runtime/Systems/` | The real clock, behind `IClock` so tests can substitute a fake one. | **Now** |
-| `AudioManager` | `Runtime/Managers/` | One `AudioSource` for music and a pool of four for effects. `AudioManager.Play(SoundId.Water)` looks the id up in the `SoundLibrary` asset. Every call no-ops silently when a clip is missing — which is the normal state today, see §2.1. | **Now** |
+| `AudioManager` | `Runtime/Managers/` | Three groups of `AudioSource` that never borrow from each other: one for music, one for ambience, and a pool of four for effects. `AudioManager.Play(SoundId.Water)` looks the id up in the `SoundLibrary` asset. Also owns the music shuffle and session-only mute (§2.3). Every call no-ops silently when a clip is missing. | **Now** |
 | `ResourceSystem` | `Runtime/Systems/` | Loads every ScriptableObject under `Assets/_Project/Resources/` into typed lookups — crops by id, quizzes by id, the badge catalogue, the sound library. **Not** an in-game currency system; points and coins are `LGH.Core`'s `RewardCalculator`. | **Now** |
 | `PlotManager` | `Runtime/Managers/` | Owns the units: creates the plots, redraws them, runs the shared growth catch-up timer, and reports taps as an event. Lives on `GardenGrid`, so the plots are its children. | **Now** |
 
@@ -105,28 +105,31 @@ had closed it, and every later decision built on that lie.
 That is the whole state machine. It owns state and lifecycle, not rules: what a
 tap *does* is still `GardenService` in `LGH.Core`.
 
-### 2.3 The audio system runs with no audio
+### 2.3 The audio system is silent by default and correct anyway
 
-`Assets/_Project/Audio/` is **empty**. No clips ship with the project yet, and
-none were invented for it — placeholder binaries would go into Git LFS without
-anyone choosing them.
+`Assets/_Project/Audio/` now carries a generated sound pack — 20 clips in four
+groups, synthesised from code in `tools/audio/` for the same provenance reason
+the sprites are. See [AUDIO.md](AUDIO.md).
 
-So the audio system is built to be silent by default and correct anyway:
+Nothing about the system depends on those clips being there. `AudioManager.Play`
+still returns quietly when there is no manager, no library, no entry, or no
+clip, and still logs **no** warning: a clone without `git lfs pull` gets a
+silent game rather than a console full of noise on every tap.
 
-- `Resources/Content/Sounds.asset` already lists all seven sound ids with **no
-  clips assigned**.
-- `AudioManager.Play` returns quietly when there is no manager, no library, no
-  entry, or no clip. It does **not** log a warning — with an empty `Audio/`
-  folder that would fire on every tap, and a console full of noise is how a real
-  warning gets missed.
-- All seven calls are **already wired into the game**: planting, watering,
-  weeding, harvesting, a right answer, a wrong answer, a badge unlocking.
+Three pieces sit above `Play`:
 
-Adding sound is therefore drag-and-drop, with no code and no scene edit: put a
-clip in `Audio/`, open `Sounds.asset`, drop the clip beside its id, press Play.
+- **A shuffle playlist.** Four music beds, picked at random, never repeating
+  the track that just played. The next change is booked on
+  `AudioSettings.dspTime` — the audio clock, which stops while Android has the
+  app suspended — so nothing polls `isPlaying`. The per-frame cost is two
+  comparisons, and `Update` disables itself if there is no audio at all.
+- **An ambience source of its own.** The outdoor bed loops on it, with a bird
+  or a breeze mixed over the top every 9–26 seconds. It is separate from the
+  effects pool on purpose: a bird must never steal a voice from a tap.
+- **Session-only mute**, on the HUD speaker button (`MuteToggle`).
 
-Volume is **not saved** — that would need a `SaveData` schema change, which is
-a separate, deliberate piece of work. See §8.
+Mute and volume are **not saved** — that would need a `SaveData` schema change,
+which is a separate, deliberate piece of work. See §8.
 
 ### The "unit" in this game
 
@@ -179,20 +182,28 @@ Garden.unity
 │   ├── ResourceSystem         loads everything under Resources/
 │   └── AudioManager           music source + 4 effect voices
 ├── --- WORLD ---
-│   └── Main Camera            orthographic, solid sky colour
+│   ├── Main Camera            orthographic, solid sky colour
+│   └── WorldCanvas            the garden art, Overlay, sorting order -10
+│       ├── Sky                bg_sky
+│       ├── Hills              bg_hills
+│       ├── Ground             tile_grass, tiled
+│       ├── Path               tile_soil_path, tiled
+│       ├── Fence              fence, tiled
+│       ├── Tree / Bush / Sign set dressing on the horizon
+│       └── WorldFx            nested canvas: Butterfly (ButterflyDrift)
 └── --- UI ---
     └── Canvas                 GardenScreen, Screen Space - Overlay, 1080x1920
-        ├── Background
         ├── HUD                Title, Points, Coins
         ├── SeedPicker
         ├── GardenGrid         PlotManager — the unit parent
-        │   ├── GardenPlot_0    one unit: soil, plant, water meter, weeds
+        │   ├── GardenPlot_0    one unit: soil, dry soil, hole, weeds, plant, frame
         │   ├── GardenPlot_1
         │   ├── GardenPlot_2
         │   └── GardenPlot_3
         ├── Message
         ├── LearnButton
         ├── BadgesButton
+        ├── PlotFx             nested canvas: pooled drops and rewards
         ├── QuizPanel
         ├── BadgesPanel
         └── AchievementToast
@@ -246,7 +257,8 @@ Assets/_Project/
 │   │   ├── Systems/   services with no scene presence     (ResourceSystem, FileSaveStore,
 │   │   │              SystemClock)
 │   │   ├── Views/     one class per screen or per unit    (GardenScreen, GardenPlotView,
-│   │   │              SeedPicker, QuizScreen, AchievementsScreen, AchievementToast)
+│   │   │              SeedPicker, QuizScreen, AchievementsScreen,
+│   │              AchievementToast, MuteToggle)
 │   │   └── Data/      ScriptableObject authoring types    (PlantDefinitionAsset, QuizAsset,
 │   │                  AchievementCatalogueAsset, SoundLibrary)
 │   └── Editor/        LGH.Editor  — tooling; never ships in a build
@@ -254,7 +266,7 @@ Assets/_Project/
 ├── Resources/         everything ResourceSystem loads at boot
 │   └── Content/       crops, quiz, badges, sound library
 ├── Art/Pack/          the 2D sprite pack (Git LFS)
-├── Audio/             sound effects (Git LFS)
+├── Audio/             the generated sound pack (Git LFS)
 ├── Prefabs/           GardenPlot
 └── Scenes/            Garden.unity  (generated — see §4)
 ```
@@ -285,7 +297,7 @@ for no benefit.
 | **A crop** | **Assets → Create → Little Garden Helpers → Plant Definition**, saved under `Resources/Content/` | Nothing else. No code, no scene edit, no list to drag it into — see §6.1. |
 | **A quiz question** | `Content/Quiz_GardenBasics.asset`, in the Inspector | Give it an explanation, and move the correct answer around between questions. |
 | **A badge** | `Content/Achievements.asset`, in the Inspector | If the condition is new, that condition is a *rule* — see row 1. |
-| **A sound** | the clip in `Audio/`, then drop it beside its id in `Resources/Content/Sounds.asset` | Play it with `AudioManager.Play(SoundId.X)`, never a raw `AudioSource` on a view. A *new* kind of sound also needs a constant in `SoundId`. |
+| **A sound** | a clip module in `tools/audio/clips/`, then **Apply Audio Import Settings** → **Create Sound Library** | Play it with `AudioManager.Play(SoundId.X)`, never a raw `AudioSource` on a view. A *new* sound also needs a constant in `SoundId` and a line in `SoundContent.ClipPaths` — see [AUDIO.md](AUDIO.md). Dropping your own recording beside the id in `Sounds.asset` also works, and is never overwritten. |
 | **A number that matters to gameplay** | `Scripts/Core/` or a ScriptableObject | Never as a literal in a MonoBehaviour. A designer must be able to change it without a programmer. |
 | **An editor tool** | `Scripts/Editor/` | It cannot ship, so it can be as blunt as it needs to be. |
 | **A thing that owns other things** | `Scripts/Runtime/Managers/` | If it has no scene presence and just answers questions, it is a `Systems/` service instead. |
@@ -345,12 +357,12 @@ one everyone actually gets.
 
 ## 8. Known follow-ups
 
-- **No audio ships yet.** `Audio/` is empty and every sound is silent. The
-  system is wired and waiting for clips — see §2.1.
-- **Audio volume is not saved.** `AudioManager` deliberately does not touch the
-  save schema, so the setting resets each session. Persisting it is a
+- **Mute and volume are not saved.** `AudioManager` deliberately does not touch
+  the save schema, so the setting resets each session. Persisting it is a
   `schemaVersion` bump plus a migration plus a test that loads the old shape —
-  a separate, deliberate change.
+  a separate, deliberate change. Worth deciding before beta: 25 students and 5
+  teachers, and a teacher who has to mute thirty tablets every morning will say
+  so.
 - **Everything in `Resources/` loads at startup, always.** Unity offers no way
   to exclude part of a `Resources` folder from a build. With eight small assets
   that costs nothing measurable, and it buys the "create the asset, done"
@@ -362,4 +374,5 @@ one everyone actually gets.
 
 See also: [SETUP.md](SETUP.md) for installing and opening the project,
 [TECH_STACK.md](TECH_STACK.md) for why the stack is what it is, and
-[ART.md](ART.md) for the sprite pipeline.
+[ART.md](ART.md) for the sprite pipeline and [AUDIO.md](AUDIO.md) for the sound
+pack.

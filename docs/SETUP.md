@@ -154,8 +154,10 @@ the editor open updates both for you and is the easier route.
 Open Little Garden Helpers.bat   double-click this to open the project
 README.md
 art/                             SVG sprite sources + asset-pack.json
-docs/                            SETUP, ARCHITECTURE, TECH_STACK, ART
+audio/                           sound-pack.json, the generated clip index
+docs/                            SETUP, ARCHITECTURE, TECH_STACK, ART, AUDIO
 tools/art/                       the Node sprite generator
+tools/audio/                     the Node sound generator
 tools/setup-git.ps1              per-machine Git + LFS + merge tool
 src/LittleGardenHelpers/         the Unity project
 ```
@@ -188,7 +190,7 @@ src/LittleGardenHelpers/Assets/_Project/
 │   │   ├── Managers/                — objects that own and coordinate
 │   │   │   ├── GameManager.cs       — entry point, catch-up, autosave, state
 │   │   │   ├── PlotManager.cs       — owns the plots and the refresh timer
-│   │   │   └── AudioManager.cs      — play a sound by id
+│   │   │   └── AudioManager.cs      — sounds by id, music shuffle, ambience, mute
 │   │   ├── Systems/                 — services with no scene presence
 │   │   │   ├── ResourceSystem.cs    — finds everything under Resources/
 │   │   │   ├── FileSaveStore.cs     — atomic JSON saves + backup
@@ -204,22 +206,24 @@ src/LittleGardenHelpers/Assets/_Project/
 │   │       ├── SeedPicker.cs        — choose what to plant
 │   │       ├── QuizScreen.cs        — lesson, questions, score
 │   │       ├── AchievementsScreen.cs — the badge cabinet
-│   │       └── AchievementToast.cs  — the unlock banner
+│   │       ├── AchievementToast.cs  — the unlock banner
+│   │       └── MuteToggle.cs        — the HUD speaker button
 │   └── Editor/        LGH.Editor    — tooling; never ships in a build
 │       ├── SampleGardenBuilder.cs   — generates the whole scene
 │       ├── QuizContent.cs           — seeds the starter quiz
 │       ├── AchievementContent.cs    — seeds the starter badges
-│       ├── SoundContent.cs          — seeds the sound library (no clips)
+│       ├── SoundContent.cs          — seeds the sound library and its clips
 │       ├── ResourceReport.cs        — logs what ResourceSystem can see
 │       ├── ArtPack.cs               — finds pack sprites by name
-│       └── ArtImportSettings.cs     — sprite import defaults + slice borders
+│       ├── ArtImportSettings.cs     — sprite import defaults + slice borders
+│       └── AudioImportSettings.cs   — audio import defaults + memory report
 ├── Tests/EditMode/    LGH.Tests.EditMode
 ├── Resources/         loaded at startup by ResourceSystem
 │   └── Content/       crops, quiz, badges, sound library
 ├── Art/Pack/          the 2D sprite pack (Git LFS)
 ├── Prefabs/           GardenPlot
 ├── Scenes/            Garden.unity
-└── Audio/             sound effects (Git LFS)
+└── Audio/             the generated sound pack (Git LFS) — see AUDIO.md
 ```
 
 ## Building the garden scene
@@ -236,6 +240,20 @@ settings. Press Play and tap a plot.
 The first run may report that **TextMeshPro's essential resources were missing**
 and import them. That triggers a domain reload, so just run the menu item a
 second time — the scene builds on that pass.
+
+> **Run the two import-settings menu items first, then build:**
+> **Little Garden Helpers → Apply Art Import Settings**, then
+> **Little Garden Helpers → Apply Audio Import Settings**, then
+> **Build Sample Garden Scene**. The audio one is what keeps the four music
+> beds streaming instead of decompressed into ~9 MB of RAM — see
+> [AUDIO.md](AUDIO.md). The art one matters on a clone made before September
+> 2026.**
+> The ground, path and fence are drawn with repeating sprites, and a repeating
+> sprite needs a **Full Rect** mesh. Unity's default is Tight — it trims the
+> quad to the drawn pixels — and a tiled Tight sprite renders as torn scraps
+> rather than seamless grass. `ArtImportSettings` only fixes this on a
+> sprite's *first* import, so art already in your project needs the menu item
+> once. Build the scene before applying it and the garden looks broken.
 
 Generating the scene rather than building it by hand means anyone can rebuild it
 identically, and a broken scene is a re-run rather than an archaeology exercise.
@@ -269,7 +287,18 @@ the next number.
 ### How a plot behaves
 
 One tap does the most useful thing available, so a child never has to pick a tool
-first. The hint icon in the corner of each plot shows what the next tap will do:
+first. The hint icon in the corner of each plot shows what the next tap will do,
+and it breathes gently so it is noticed. What the plot itself looks like:
+
+| Plot state | What is drawn |
+|---|---|
+| Empty | `soil_hole` — a bed with a planting hole in it |
+| Thirsty | `soil_dry` fades in over the wet bed as the water meter falls |
+| 1–2 weeds | one `weed` sprite, plus the count |
+| 3+ weeds | the larger `weed_patch`, plus the count |
+
+The count label stays in every case on purpose: children read the sprite,
+teachers read the number.
 
 | Plot state | Tap does | Reward |
 |---|---|---|

@@ -18,9 +18,11 @@ Android tablets and phones, with a Windows build for classroom computers.
 ```
 docs/                       Setup, stack decisions, and the art pack
 art/svg/                    Editable SVG sources for the 2D asset pack
+audio/sound-pack.json       Index of the generated sound pack
 Open Little Garden Helpers.bat   Opens the Unity project at the correct root
 tools/setup-git.ps1         Per-machine Git + LFS + merge-tool setup
 tools/art/                  Generator that builds the 2D asset pack
+tools/audio/                Generator that builds the sound pack
 src/LittleGardenHelpers/    The Unity project
 ```
 
@@ -50,6 +52,15 @@ sprite means rebuilding it from the SVG sources with Node.
 See **[docs/ART.md](docs/ART.md)**, and
 [docs/art/contact-sheet.png](docs/art/contact-sheet.png) for the whole pack on
 one page.
+
+## Audio
+
+The game also makes its own sound — 20 clips covering four shuffled music beds,
+interface sounds, a looping outdoor ambience with occasional birds, and the
+seven gameplay effects. Like the sprites, every clip is generated from code, so
+the pack is reproducible and needs no third-party licence.
+
+See **[docs/AUDIO.md](docs/AUDIO.md)**.
 
 ## Architecture in one paragraph
 
