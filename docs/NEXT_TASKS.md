@@ -54,7 +54,7 @@ references**, and 190 files are sitting uncommitted in one undifferentiated blob
 - [x] **Confirm `git lfs status` shows the 20 WAVs staged through LFS, not as raw binaries.** `[S]`
   `*.wav` is already under the LFS filter in `.gitattributes`; verify before
   committing rather than after, because un-LFS'd binaries are painful to undo.
-- [ ] **Fix `ClearNormalize` in `AudioImportSettings.cs` - it silently does nothing.** *(code fixed; awaiting Editor verification)* `[S]` `[ALPHA]`
+- [x] **Fix `ClearNormalize` in `AudioImportSettings.cs` - it silently does nothing.** *(`cbf1712`: the 20 `.meta` files set directly, and the check now reads disk)* `[S]` `[ALPHA]`
   Verified after running the menu item: all **20 of 20** `.wav.meta` files still read
   `normalize: 1`. Every other setting applied correctly (`loadType: 2` on the
   music beds, `loadType: 0` + `compressionFormat: 2` on the one-shots,
@@ -199,7 +199,7 @@ So, precisely:
   responsibility or consistency is taught - which is what Ch. I, objective 1(d),
   and the Beta table's "Plant Growth" row all claim.
 
-- [ ] **DECISION: what a real growth cycle is for a two-week beta.** `[S]` `[BETA]` **MANUSCRIPT**
+- [x] **DECISION: what a real growth cycle is for a two-week beta.** *(option (c), the spread; `7a804a7`)* `[S]` `[BETA]` **MANUSCRIPT**
   Edit the `Crops` table at `Scripts/Editor/SampleGardenBuilder.cs:57-63`, then
   run `Little Garden Helpers -> Rebuild Crop Assets` (it rewrites the four assets
   without touching the scene).
@@ -214,7 +214,7 @@ So, precisely:
     sorts by `displayOrder`, so the fast crop stays first for a fresh profile.
     This is the only option that makes the two-week beta a genuine test of the
     mechanic.
-- [ ] **Re-tune `secondsToDryOut` and `weedSpawnIntervalSeconds` relative to the new cycle.** `[S]` `[BETA]`
+- [x] **Re-tune `secondsToDryOut` and `weedSpawnIntervalSeconds` relative to the new cycle.** *(now per-crop in the table; `7a804a7`)* `[S]` `[BETA]`
   Both live in `SampleGardenBuilder.CreateCrop` (around line 206). The
   acceptance criterion is not "a weed appears" - one already does. It is that,
   on a plant left alone, **`WaterLevel01` must reach zero at least once and
@@ -222,7 +222,7 @@ So, precisely:
   so an unattended crop visibly fails to ripen on time. Until that holds,
   watering and weeding are decoration and the Alpha table's "Watering" and
   "Weed Removal" rows test nothing.
-- [ ] **Add a Core test that a crop cannot mature without being re-watered.** `[S]` `[DEFENCE]`
+- [x] **Add a Core test that a crop cannot mature without being re-watered.** *(`ShippedCropPacingTests`, 6 tests; `7a804a7`)* `[S]` `[DEFENCE]`
   In `Tests/EditMode/GrowthSimulatorTests.cs`. The rule "a plant left alone for
   its full cycle is *not* harvestable" is the manuscript's claim expressed as a
   test - better defence evidence than any of the current 12 growth tests.
