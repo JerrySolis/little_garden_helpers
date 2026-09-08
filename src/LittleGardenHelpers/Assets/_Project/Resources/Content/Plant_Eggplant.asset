@@ -14,13 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: LGH.Runtime::LGH.Runtime.PlantDefinitionAsset
   id: eggplant
   displayName: Eggplant
-  displayOrder: 1
+  displayOrder: 3
   stageSprites:
   - {fileID: 21300000, guid: 91915a90d3af3e34bac5ef7261da366a, type: 3}
   - {fileID: 21300000, guid: 2b6b443558d9e1348a58ac7ef89b8557, type: 3}
   - {fileID: 21300000, guid: 49a5ed51a73f4ab44874689ba8cd3055, type: 3}
   - {fileID: 21300000, guid: d82303ab3eb71c040afced1f1d42e4c4, type: 3}
-  stageDurationsSeconds: 2d0000004b00000078000000i
-  secondsToDryOut: 300
-  weedSpawnIntervalSeconds: 120
+  stageDurationsSeconds: 403800005046000070620000i
+  secondsToDryOut: 14400
+  weedSpawnIntervalSeconds: 28800
   maxWeedsBeforeStall: 3

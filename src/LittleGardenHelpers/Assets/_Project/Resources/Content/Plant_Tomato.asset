@@ -14,13 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: LGH.Runtime::LGH.Runtime.PlantDefinitionAsset
   id: tomato
   displayName: Tomato
-  displayOrder: 0
+  displayOrder: 1
   stageSprites:
   - {fileID: 21300000, guid: 14d679d1996e7f049835aa45027c80fc, type: 3}
   - {fileID: 21300000, guid: 3231bad02c8739e43a2add519a78a8c0, type: 3}
   - {fileID: 21300000, guid: 7f2660f4e3687fe49876434fbcd0d406, type: 3}
   - {fileID: 21300000, guid: 77d66e907379f614e96e44945cdee688, type: 3}
-  stageDurationsSeconds: 1e0000003c0000005a000000i
-  secondsToDryOut: 300
-  weedSpawnIntervalSeconds: 120
+  stageDurationsSeconds: 201c0000302a0000302a0000i
+  secondsToDryOut: 14400
+  weedSpawnIntervalSeconds: 28800
   maxWeedsBeforeStall: 3

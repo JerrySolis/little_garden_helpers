@@ -20,7 +20,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 14ec83c6b38ab9343b1f8ea3a7f50207, type: 3}
   - {fileID: 21300000, guid: 229bf9333cf60e5498d097b2eb95f86c, type: 3}
   - {fileID: 21300000, guid: 5eb2f64291fbb7b4d8048f92fa8e3aeb, type: 3}
-  stageDurationsSeconds: 280000004600000064000000i
-  secondsToDryOut: 300
-  weedSpawnIntervalSeconds: 120
+  stageDurationsSeconds: 302a00004038000050460000i
+  secondsToDryOut: 14400
+  weedSpawnIntervalSeconds: 28800
   maxWeedsBeforeStall: 3
