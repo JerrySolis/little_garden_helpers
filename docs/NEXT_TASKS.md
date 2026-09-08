@@ -38,7 +38,7 @@ references**, and 190 files are sitting uncommitted in one undifferentiated blob
   `build-art.mjs:81`*,* `art/asset-pack.json` *(72 entries), and the layout trees in*
   `docs/ART.md`*,* `docs/ARCHITECTURE.md` *section 5,* `docs/SETUP.md` *and* `README.md`.
   *Also,* `Assets/_Project/Scenes/Art/` *is not a sensible home for an art pack.*
-- [ ] **Verify the move fixed both breakages.** `[S]` `[ALPHA]`
+- [x] **Verify the move fixed both breakages.** `[S]` `[ALPHA]`
   1. `git status` shows **no** `D` lines under `Assets/_Project/Art/Pack/`.
   2. Run `Little Garden Helpers -> Build Sample Garden Scene` and confirm the
      rebuilt scene has sprites. *(Before the move it would have produced a scene
@@ -70,10 +70,11 @@ references**, and 190 files are sitting uncommitted in one undifferentiated blob
   exact failure `docs/AUDIO.md` warns about, and it is currently live.
   Re-run **Apply Audio Import Settings** after the fix and confirm
   `normalize: 0` on all 20.
-- [ ] **Commit the pending work as four reviewable commits, not one.** `[M]`
-  *Progress: commit 3 (art import fixes) landed as* `8c58058`*. Commits 1, 2 and 4
-  are blocked on the normalize verification - see the task above; 2 and 4 also depend
-  on 1, because HEAD has no* `SoundId.UiTap` *and no* `AudioManager.ToggleMute`*.*
+- [x] **Commit the pending work as four reviewable commits, not one.** `[M]`
+  *Landed as* `8c58058` *(art import fixes),* `01c1625` *(the sound pack),*
+  `bbdfaa2` *(scene and view wiring) and* `9f4d1cb` *(docs), plus* `ae5c387` *for this
+  file. Not pushed. The twenty audio* `.meta` *files in* `01c1625` *still carry*
+  `normalize: 1` *- see the task above; fixing that is a small follow-up commit.*
   190 files in one commit is unreviewable by two teammates.
   1. **Audio pack** - `tools/audio/`, `audio/sound-pack.json`, `docs/AUDIO.md`,
      the 20 WAVs + `.meta`s, `Scripts/Editor/AudioImportSettings.cs`,
@@ -90,7 +91,7 @@ references**, and 190 files are sitting uncommitted in one undifferentiated blob
      sprites now get `FullRect` mesh + `Repeat` wrap; `fence` added to the
      tiled set).
   4. **Docs** - `README.md`, `docs/ARCHITECTURE.md`, `docs/SETUP.md`.
-- [ ] **Add `tools/audio/node_modules/` to `.gitignore`.** `[S]`
+- [x] **Add `tools/audio/node_modules/` to `.gitignore`.** `[S]`
   `tools/art/node_modules/` is ignored; its sibling is not. `tools/audio` is
   dependency-free today, which is exactly when to add the line.
 
@@ -111,7 +112,7 @@ recorded from the Editor alone. Android Build Support **is** installed
 (`AndroidPlayer` is present in `Editor/Data/PlaybackEngines/`), so this group is
 mostly settings.
 
-- [ ] **Lock screen orientation to Portrait.** `[S]` `[ALPHA]`
+- [x] **Lock screen orientation to Portrait.** `[S]` `[ALPHA]`
   `ProjectSettings/ProjectSettings.asset` has `defaultScreenOrientation: 4`
   (AutoRotation) with all four `allowedAutorotateTo*` set to `1`, but the UI
   canvas built by `SampleGardenBuilder` is **1080x1920 portrait**. On a tablet
