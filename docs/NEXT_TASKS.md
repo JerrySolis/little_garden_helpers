@@ -27,6 +27,12 @@ Nothing below can be committed safely until this group is done. The sprite pack
 has been moved in the working tree to a path that **no code and no document
 references**, and 190 files are sitting uncommitted in one undifferentiated blob.
 
+> **Status as of `5e64774`:** five of the six are done. The pack is back at
+> `Assets/_Project/Art/Pack/` and committed, the 190-file blob was split into
+> four commits, and the WAVs went through LFS. **Only the normalize fix is
+> still open** - and because the commits landed ahead of it, the bad flag is now
+> in history rather than in the working tree.
+
 - [x] **Move the sprite pack back to `Assets/_Project/Art/Pack/`.** `[S]` `[ALPHA]`
   In the Unity **Project window** (not Explorer - Unity must move the `.meta`
   files with the PNGs), drag `Assets/_Project/Scenes/Art/Pack/` back to
@@ -38,7 +44,7 @@ references**, and 190 files are sitting uncommitted in one undifferentiated blob
   `build-art.mjs:81`*,* `art/asset-pack.json` *(72 entries), and the layout trees in*
   `docs/ART.md`*,* `docs/ARCHITECTURE.md` *section 5,* `docs/SETUP.md` *and* `README.md`.
   *Also,* `Assets/_Project/Scenes/Art/` *is not a sensible home for an art pack.*
-- [ ] **Verify the move fixed both breakages.** `[S]` `[ALPHA]`
+- [x] **Verify the move fixed both breakages.** `[S]` `[ALPHA]`
   1. `git status` shows **no** `D` lines under `Assets/_Project/Art/Pack/`.
   2. Run `Little Garden Helpers -> Build Sample Garden Scene` and confirm the
      rebuilt scene has sprites. *(Before the move it would have produced a scene
@@ -51,29 +57,48 @@ references**, and 190 files are sitting uncommitted in one undifferentiated blob
      `importSettingsMissing` *(`:63`), so the automatic pass only fires on an
      asset's very first import - reimporting a PNG that already has a `.meta`
      will not fire it, by design. The menu item is the escape hatch.*
+
+  *Confirmed on `5e64774`: the tree is clean with no `D` lines; `Garden.unity`
+  references 27 pack sprite GUIDs, so the rebuilt scene does have its sprites;
+  and the import settings did take -* `tile_grass`*,* `tile_soil_path` *and*
+  `fence` *carry* `wrapU: 0` *(Repeat) with* `spriteMeshType: 0` *(FullRect)
+  while every other sprite is Clamp + Tight,* `panel_wood` *carries its 80 px
+  9-slice border, and PPU is 100 throughout.*
 - [x] **Confirm `git lfs status` shows the 20 WAVs staged through LFS, not as raw binaries.** `[S]`
   `*.wav` is already under the LFS filter in `.gitattributes`; verify before
   committing rather than after, because un-LFS'd binaries are painful to undo.
-- [ ] **Fix `ClearNormalize` in `AudioImportSettings.cs` - it silently does nothing.** *(code fixed; awaiting Editor verification)* `[S]` `[ALPHA]`
-  Verified after running the menu item: all **20 of 20** `.wav.meta` files still read
-  `normalize: 1`. Every other setting applied correctly (`loadType: 2` on the
-  music beds, `loadType: 0` + `compressionFormat: 2` on the one-shots,
-  `forceToMono: 1` throughout) - only the normalize flag failed.
-  *Cause:* `ApplyToAll` calls `ClearNormalize(importer)` and then
-  `importer.SaveAndReimport()`. `SaveAndReimport` re-serialises from the
-  importer's own native state and discards the `SerializedObject` write. Swap
-  the order - `SaveAndReimport()` first, then `ClearNormalize` followed by
-  `AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate)`.
-  *Why it matters:* Normalize peak-normalises each clip on import, which flattens
-  every level relationship the pack sets deliberately - the ambience bed is
-  11 dB under the music **because it is meant to sit under it**. This is the
-  exact failure `docs/AUDIO.md` warns about, and it is currently live.
-  Re-run **Apply Audio Import Settings** after the fix and confirm
-  `normalize: 0` on all 20.
-- [ ] **Commit the pending work as four reviewable commits, not one.** `[M]`
-  *Progress: commit 3 (art import fixes) landed as* `8c58058`*. Commits 1, 2 and 4
-  are blocked on the normalize verification - see the task above; 2 and 4 also depend
-  on 1, because HEAD has no* `SoundId.UiTap` *and no* `AudioManager.ToggleMute`*.*
+- [x] **Fix `ClearNormalize` in `AudioImportSettings.cs` - it silently does nothing.** `[S]` `[ALPHA]`
+  **Fixed and verified on all 20 files.** The real cause was neither of the two
+  readings on the table. The serialized field is **`m_Normalize`**, not
+  `normalize`: the `.meta` writes it as `normalize` because Unity strips the
+  `m_` and lower-cases the first letter when it serialises an importer to YAML,
+  so the name you read in the file is not the name `FindProperty` wants.
+  `FindProperty("normalize")` returned `null`, `ClearNormalize` hit its
+  `if (normalize == null) return;` guard, and nothing was ever written -
+  through two rewrites, because `FindProperty` does not throw on a name that
+  does not exist.
+  The three-pass structure was built on the wrong diagnosis (nothing was
+  overwriting anything) and is gone; one pass of
+  `Apply` + `ClearNormalize` + `SaveAndReimport` inside a single
+  `StartAssetEditing` batch does it, tested from a clean `normalize: 1` state.
+  `Verify` also read the flag back off the **in-memory importer** - the same
+  object the write had just touched - so it would have reported success on a
+  write that never reached disk, and scored a null property as "not
+  normalised". It now reads the `.meta` text.
+  *Evidence:* `git diff` on `Assets/_Project/Audio` is exactly 20 files,
+  one line each, `normalize: 1` -> `normalize: 0`. No regression:
+  `loadType: 2` on the four music beds plus `amb_garden_loop`, `loadType: 0` +
+  `compressionFormat: 2` on the fifteen one-shots, `forceToMono: 1` throughout.
+  *Why it mattered:* Normalize peak-normalises each clip on import, which
+  flattens every level relationship the pack sets deliberately - the ambience
+  bed is 11 dB under the music **because it is meant to sit under it**. This
+  was live in every build since `01c1625`.
+- [x] **Commit the pending work as four reviewable commits, not one.** `[M]`
+  *Done - all four landed:* `01c1625` *(audio pack),* `bbdfaa2` *(scene feel and
+  audio wiring),* `8c58058` *(art import fixes),* `9f4d1cb` *(docs). They landed
+  **ahead of** the normalize verification they were meant to wait for, so*
+  `01c1625` *committed the 20 WAVs with* `normalize: 1` *in every* `.meta`*.
+  That is now a follow-up commit rather than a precondition.*
   190 files in one commit is unreviewable by two teammates.
   1. **Audio pack** - `tools/audio/`, `audio/sound-pack.json`, `docs/AUDIO.md`,
      the 20 WAVs + `.meta`s, `Scripts/Editor/AudioImportSettings.cs`,
@@ -90,7 +115,7 @@ references**, and 190 files are sitting uncommitted in one undifferentiated blob
      sprites now get `FullRect` mesh + `Repeat` wrap; `fence` added to the
      tiled set).
   4. **Docs** - `README.md`, `docs/ARCHITECTURE.md`, `docs/SETUP.md`.
-- [ ] **Add `tools/audio/node_modules/` to `.gitignore`.** `[S]`
+- [x] **Add `tools/audio/node_modules/` to `.gitignore`.** `[S]`
   `tools/art/node_modules/` is ignored; its sibling is not. `tools/audio` is
   dependency-free today, which is exactly when to add the line.
 
@@ -105,31 +130,89 @@ references**, and 190 files are sitting uncommitted in one undifferentiated blob
 
 ## 1. Ship an APK - the real Alpha gate
 
-**No APK has ever been produced.** Every row of the manuscript's Alpha Testing
-table is written past-tense as "Passed", and none of them can be honestly
-recorded from the Editor alone. Android Build Support **is** installed
-(`AndroidPlayer` is present in `Editor/Data/PlaybackEngines/`), so this group is
-mostly settings.
+~~**No APK has ever been produced.**~~ **One has.**
+`Builds/Little-Garden-Helpers-1.0.apk`, 29.5 MB, Mono2x / ARMv7, min SDK 26,
+target SDK 36, debug-signed, with the app icon and splash mark in it. Every
+settings item in this group is closed; what is left is the two things the
+Editor genuinely cannot do for you - putting it on real hardware, and the two
+DECISIONs below, which are a team's to take rather than a build's to default
+into.
 
-- [ ] **Lock screen orientation to Portrait.** `[S]` `[ALPHA]`
-  `ProjectSettings/ProjectSettings.asset` has `defaultScreenOrientation: 4`
-  (AutoRotation) with all four `allowedAutorotateTo*` set to `1`, but the UI
-  canvas built by `SampleGardenBuilder` is **1080x1920 portrait**. On a tablet
-  held sideways the garden is unusable. Set Player Settings -> Resolution and
-  Presentation -> Default Orientation to **Portrait**.
-- [ ] **Add an app icon.** `[S]` `[ALPHA]`
-  `m_BuildTargetIcons: []` and the Android icon slots are all
-  `m_Textures: []` - 30 tablets would show the default Unity logo during a
-  school deployment. Use `reward_badge` or a purpose-drawn sprite from the pack.
-- [ ] **Set the splash screen (or disable it if the licence allows).** `[S]` `[ALPHA]`
-  `m_SplashScreenLogos: []`. Even a single static logo is better than the
-  default "Made with Unity" for a school demo.
+Every row of the manuscript's Alpha Testing table is still written past-tense
+as "Passed", and none of them can be honestly recorded until that APK has been
+driven on a tablet.
+
+- [x] **Lock screen orientation to Portrait.** `[S]` `[ALPHA]`
+  *Done in* `ed46880`*:* `ProjectSettings/ProjectSettings.asset` *now reads*
+  `defaultScreenOrientation: 0` *(Portrait). The four* `allowedAutorotateTo*`
+  *flags are still* `1` *and can stay - Unity reads them only when the default
+  orientation is AutoRotation, so nothing greps as half-done.*
+  The UI canvas built by `SampleGardenBuilder` is **1080x1920 portrait**, so on
+  a tablet held sideways the garden was unusable.
+- [x] **Add an app icon.** `[S]` `[ALPHA]`
+  Done. Three new generated sprites - `app_mark` (the rounded plate),
+  `app_icon_bg` and `app_icon_fg` - and a new menu item
+  **Little Garden Helpers -> Apply Player Settings**
+  (`Scripts/Editor/PlayerSettingsSetup.cs`) that wires them in.
+  `m_BuildTargetPlatformIcons` now has an **Android** entry with all six
+  adaptive slots (432/324/216/162/108/48) carrying background + foreground, and
+  `m_BuildTargetIcons` has the Standalone entry filled at all eight sizes.
+  *One thing the backlog assumed wrongly:* Android does **not** offer Legacy or
+  Round icon kinds here. `AndroidMinSdkVersion` is 26, and at 26+ adaptive is
+  the only kind Unity 6 exposes - which is why one sprite could not close this
+  item and three were needed. See "The app mark" in `docs/ART.md`.
+  *Layer order verified in the built APK,* not just asserted: the generated
+  `mipmap-anydpi-v26/ic_launcher.xml` binds `ic_launcher_background` and
+  `ic_launcher_foreground`, and the two PNGs Unity wrote next to it are flat
+  sky and the sprout respectively. `aapt2 dump badging` reports
+  `application-icon-*: 'res/Qu.xml'` at all seven densities, so the adaptive
+  icon really is in the APK.
+- [x] **Set the splash screen (or disable it if the licence allows).** `[S]` `[ALPHA]`
+  Done by the same menu item: `m_SplashScreenLogos` now carries `app_mark` for
+  2 s. `m_ShowUnitySplashLogo` is deliberately **left on** - whether it can be
+  turned off is a licence question, not a code one, and putting an unverifiable
+  claim into the repo is worse than an extra two seconds. If Unity Hub shows
+  this seat as a tier that allows it, flip it in the Player Settings window.
+
+> **The icon, the splash and the missing wordmark are one problem, not three.**
+> `docs/UI.md` §6 puts the game's name on the Main Menu in type - which the
+> other two cannot use, because an icon at 48 dp cannot carry lettering. The
+> cheapest honest answer is **one new sprite: a mark with no letters in it**
+> (the pack's sprout over a rounded square), generated in
+> `tools/art/sprites/ui.mjs` like everything else, exported at 512 for the icon
+> and reused at 120 beside the wordmark on the menu. `[S]`, and it closes all
+> three items at once. It is deliberately **not** a drawn wordmark: `resvg`
+> renders shapes reproducibly and text only with whatever font the building
+> machine happens to have, which would break the pack's "byte-identical on any
+> machine" guarantee.
+- [ ] **Put `app_mark` beside the wordmark on the Main Menu.** `[S]`
+  The third use the blockquote above asks for. The sprite exists and is
+  imported; what is missing is a `MakeImage` call in
+  `SampleGardenBuilder.BuildMainMenuPanel` at 120x120 next to the title, and a
+  rerun of **Build Sample Garden Scene**. Left undone deliberately: that
+  rewrites `Garden.unity` wholesale, and the Main Menu layout is currently
+  somebody else's uncommitted work.
 - [ ] **Produce the first APK and install it on two real Android devices.** `[M]` `[ALPHA]`
-  *Expect friction:* `docs/TECH_STACK.md` "Known doc inconsistencies" #3 warns
-  that the repo path contains a space (`E:\Capstone - Miles\...`), which has
-  historically broken Gradle/NDK. If the first build fails on a path error,
-  moving the repo to a space-free path is a two-minute fix - try that before
-  anything else.
+  **The APK exists.** `Builds/Little-Garden-Helpers-1.0.apk`, **29.5 MB on
+  disk** (112.7 MB uncompressed), Mono2x / ARMv7, min SDK 26, target SDK 36,
+  debug-signed. Built by **Little Garden Helpers -> Build Android APK**
+  (`Scripts/Editor/BuildAndroid.cs`), which is also the `-executeMethod` target
+  so anyone on the team can produce one - see `docs/SETUP.md` §3.
+  Timings on this machine: the **first** build took about nine minutes wall
+  clock, nearly all of it the one-time switch of the active build target to
+  Android reimporting every asset in the project; the **second** took 36 s.
+  Quote the second figure for iteration and the first for "what it costs a
+  teammate who has never built for Android".
+  *The path-with-a-space warning did not bite.* This repo now sits at
+  `C:\Users\My PC\source\repos\Game development\little_garden_helpers` - **two**
+  spaces - and Gradle 9.1 with the bundled OpenJDK built it without complaint.
+  `docs/TECH_STACK.md` inconsistency #3 is closed; nobody needs to move the
+  repo.
+  **What is left on this item is the part only a person can do:** `adb install`
+  it on two real tablets and drive the loop. Check specifically:
+  the launcher icon shows the sprout and not a flat sky square (see the icon
+  item above), the splash shows the mark, the screen stays portrait, and the
+  garden is legible at the device's real dp.
 - [ ] **DECISION: scripting backend and target architecture for the beta build.** `[M]` `[BETA]`
   Current: `scriptingBackend Android: 0` (**Mono**) and
   `AndroidTargetArchitectures: 1` (**ARMv7 only**).
@@ -144,15 +227,35 @@ mostly settings.
   - **Recommended:** (a) for internal Alpha iteration, (b) as a one-off for the
     build actually handed to the 30 beta participants. Decide *before* you
     borrow the devices, not on the morning.
+  > **Still open - Jerry's call, not the developer's.** The first APK was built
+  > on **(a) as it stands**, unchanged: nothing in Player Settings was touched
+  > except icons, splash and target SDK. Switching to (b) is one line in
+  > `PlayerSettingsSetup` plus an NDK download, and should be done as a
+  > separate, timed build so the 10-20 minute figure above is measured rather
+  > than quoted.
 - [ ] **Set up a release keystore, or accept debug-signed APKs and write that down.** `[S]` `[BETA]`
   `androidUseCustomKeystore: 0`, `AndroidKeystoreName:` empty. Fine for a
   side-loaded capstone; record the choice so the panel is not surprised.
-- [ ] **Set `AndroidTargetSdkVersion` explicitly.** `[S]` `[BETA]`
-  Currently `0` (Automatic / highest installed), which means the APK behaves
-  differently depending on whose machine built it. Pin it.
-- [ ] **Reconcile min SDK: code says 26, `docs/TECH_STACK.md` says 23.** `[S]`
-  `AndroidMinSdkVersion: 26` (Android 8.0). Pick one and make the doc match.
-  26 is the safer choice; just fix the doc.
+  > **Still open - Jerry's call.** The first APK is **debug-signed**, because
+  > that is what the settings already said and defaulting into a signing choice
+  > is exactly what this item exists to prevent. Two consequences to write down
+  > either way: a debug-signed APK cannot be updated in place by a release-signed
+  > one (testers must uninstall first), and it can never go on Google Play.
+- [x] **Set `AndroidTargetSdkVersion` explicitly.** `[S]` `[BETA]`
+  Pinned to **36** (Android 16) by `PlayerSettingsSetup.Apply`. 36 rather than
+  the highest number in the SDK folder: `platforms/` holds `android-34`,
+  `android-36` and `android-37.0`, and 37 is a preview with no entry in Unity's
+  `AndroidSdkVersions` enum. Pinning to a level whose platform is **not**
+  installed fails the Gradle build rather than downloading it, so this number
+  and that folder have to stay in step.
+- [x] **Reconcile min SDK: code says 26, `docs/TECH_STACK.md` says 23.** `[S]`
+  Doc fixed - the Build row now reads min API 26, target API 36. **But this is
+  a manuscript question, not a typo:** the approved manuscript says API 23, and
+  26 drops Android 6.0 and 7.x, which is exactly the vintage of a donated
+  school tablet. Recorded as inconsistency #6 in `docs/TECH_STACK.md`. Either
+  revise the manuscript to 26, or lower `AndroidMinSdkVersion` deliberately and
+  re-test - note that going below 26 also brings back the legacy square icon,
+  which the pack does not currently generate.
 
 ---
 
@@ -198,6 +301,15 @@ So, precisely:
   responsibility or consistency is taught - which is what Ch. I, objective 1(d),
   and the Beta table's "Plant Growth" row all claim.
 
+> **Drift introduced by `5e64774`, still unresolved.** That commit reordered the
+> `Crops` table so Tomato is first, and the comment above it at
+> `Scripts/Editor/SampleGardenBuilder.cs:55` now reads *"Tomato is first because
+> it is the fast crop"*. Tomato is **not** the fast crop - it runs 180 s against
+> Pechay's 135 s - and option (c) below names Pechay as the crop to keep fast.
+> Whichever option is taken, fix the comment and the `displayOrder` alongside
+> the numbers: a fresh profile currently opens on the second-fastest crop, for a
+> stated reason that is false.
+
 - [ ] **DECISION: what a real growth cycle is for a two-week beta.** `[S]` `[BETA]` **MANUSCRIPT**
   Edit the `Crops` table at `Scripts/Editor/SampleGardenBuilder.cs:57-63`, then
   run `Little Garden Helpers -> Rebuild Crop Assets` (it rewrites the four assets
@@ -241,16 +353,47 @@ toasts. That is most of the Functional Decomposition Diagram.
 
 These are the gaps where **building is cheaper than revising the manuscript**.
 
-- [ ] **Add a Main Menu.** `[M]` `[ALPHA]` **MANUSCRIPT**
+- [x] **Add a Main Menu.** *(built to `docs/UI.md` §6; play-tested by Jerry)* `[M]` `[ALPHA]` **MANUSCRIPT**
   Alpha Testing table row 1 reads, verbatim: *"The application should start
-  successfully and display the main menu."* There is no main menu.
-  `GameManager.GameState` is `Boot / Garden / Quiz / Badges` and the game boots
-  straight into the garden. Add `GameState.MainMenu`, build the panel in
-  `SampleGardenBuilder`, and have `GardenScreen.OnStateChanged` show it -
-  the existing pattern already forbids screens opening each other, so this is a
-  new state plus a panel, not a refactor. **If this is not built, that row of
-  the Alpha table must be rewritten before the panel.**
-- [ ] **Add a Progress panel.** `[S]` `[BETA]` **MANUSCRIPT**
+  successfully and display the main menu."* It now can.
+  `GameManager.GameState` gained `MainMenu`, appended after `Progress`;
+  `MainMenuScreen` builds the chips and the caption at runtime;
+  `SampleGardenBuilder.BuildMainMenuPanel` lays the card out between the
+  progress panel and the toast; and `GardenScreen.Start` ends in
+  `GoTo(GameState.MainMenu)` when one is wired. A new state plus a panel, not a
+  refactor - the existing pattern already forbids screens opening each other.
+
+  *Designed in* `docs/UI.md` *§6,* `MainMenuPanel` *- every rect, sprite, string
+  and font size, plus the states, the dp check and the greyscale check. Preview
+  it at true size with* `node preview-ui.mjs menu 0.703` *in* `tools/art`.
+  **What it is:** a 960 x 832 `panel_cream` card over the garden carrying the
+  game's name on a `panel_wood` plate, a one-line caption, up to four
+  `hint_*` chips counting what the garden needs, and a 560 x 200 **Play**
+  button - the largest touch target in the game at 94 dp on the floor device.
+  **What it deliberately is not:** a hub. It does not repeat Learn and Play,
+  Badges or My Work, nothing in §2's garden layout moves, and Play is the only
+  way off it.
+  **Zero new art** - `panel_wood`, `btn_play` and the four `hint_*` are already
+  in the pack. **No `LGH.Core` change**, so no EditMode test change: the chip
+  counts are `GardenService.NextAction` read four times, the same call the plot
+  hints already make.
+  **Three open items handed back to the team**, all costed in UI.md §6:
+  1. The menu is **launch-only** - nothing leads back to it. Alternatives are
+     Android hardware Back (~10 lines, but nothing in the game handles Back
+     today and children-and-Back is a playtest question) or a `btn_home` disc
+     in the HUD (does not fit; the HUD has 24 units of slack).
+  2. The **Settings** button (§5 below) belongs on this card; its geometry is
+     already specified. Do not build the button before the panel behind it.
+  3. **The manuscript could not be read from the machine this was designed on**
+     (`E:\Capstone - Miles\...` was not mounted). If the Functional
+     Decomposition Diagram or a Ch. III screen list enumerates menu items,
+     check the no-duplication decision against it. A Quit button belongs to
+     §4's "computers" decision, not to this screen.
+  *Also note: the chip row inherits §2 of this document. Until the growth cycle
+  is re-tuned,* `NextAction` *reports "thirsty" within a second of planting, so
+  the menu will say so on nearly every launch. That is the plot hints' truth,
+  not a menu bug - do not paper over it with a second threshold.*
+- [x] **Add a Progress panel.** *(built, in the scene, play-tested by Jerry)* `[S]` `[BETA]` **MANUSCRIPT**
   Functional Requirements #14 and #16 and the whole "Progress Tracking Module"
   of the Functional Decomposition Diagram; the Beta table claims *"Participants
   were able to view their recorded progress."* Today the HUD shows only Points
@@ -259,6 +402,19 @@ These are the gaps where **building is cheaper than revising the manuscript**.
   `QuizHistory` holds every attempt - **all of it is already saved and none of
   it is ever shown.** This is a read-only panel over data that exists, modelled
   on `AchievementsScreen.cs`. Highest value per hour on this list.
+
+  *Built as* `Scripts/Runtime/Views/ProgressScreen.cs` *plus* `GameState.Progress`*,
+  a* `BuildProgressPanel` *in the builder, and the badges row split into two
+  272-wide halves so the panel gets a button without a fourth row - the vertical
+  budget has none to give (see* `docs/UI.md` *§6). Both assemblies compile clean,
+  and* **Build Sample Garden Scene** *has been run, so* `Garden.unity` *carries
+  ProgressPanel, ProgressButton, StatGrid, CropMeter, CropShelf and QuizList.
+  The crop assets and the plot prefab regenerated byte-identically, so that
+  rebuild touched only the scene.*
+  *Play-tested and confirmed working. Alpha Testing row 1 - "the application
+  should start successfully and display the main menu" - is now deliverable
+  rather than fiction, and Functional Requirements #14 and #16 are met by a
+  panel rather than by an argument.*
 - [ ] **Add daily gardening challenges.** `[M]` `[BETA]` **MANUSCRIPT**
   Functional Requirement #9 ("interactive mini-games and gardening challenges"),
   objective 1(d) ("time-based gardening challenges, missions, and tasks that
@@ -330,8 +486,10 @@ is not realistic for three students. Each needs an explicit decision, and every
     it removes a contradiction the panel can find without your help.
 - [ ] **Reconcile the pre-filled Alpha and Beta testing tables with reality.** `[S]` `[DEFENCE]` **MANUSCRIPT**
   Both tables in Ch. III are already written in past tense with every row marked
-  **Passed** - before the software could pass them. At minimum, row 1 ("display
-  the main menu") cannot pass today. Either every row becomes deliverable, or
+  **Passed** - before the software could pass them. Row 1 ("display the main
+  menu") is deliverable now that §3's menu is built, but it has not been
+  *tested*, which is the same problem one row further down. Either every row
+  becomes deliverable and is then actually run, or
   the Actual Result / Status columns revert to blank until testing is genuinely
   performed. **A panelist who plays the build for five minutes can falsify this
   table.** Treat it as the highest-risk item in the manuscript.
@@ -375,6 +533,15 @@ is not realistic for three students. Each needs an explicit decision, and every
   Today the only setting in the game is the HUD mute button. Even a small panel
   (mute, and a "start a new garden" reset) makes the app teacher-operable and
   gives the mute decision above somewhere to live.
+  **Its button belongs on the Main Menu** (§3), and `docs/UI.md` §6 already
+  specifies the row: `SettingsButton`, 560 x 140 `button_blue` at
+  `anchoredPosition (0, -902)`, with the card growing from 832 to 1012. That is
+  the only place it fits - §3 of UI.md shows the HUD has 24 units of horizontal
+  slack and §2 shows the garden column has no vertical room for a fourth row.
+  It is also the right place on its own merits: launch is when a teacher sets
+  up thirty tablets. **Build the button in the same change as the panel**, never
+  before it. The reset is the one destructive control in the game and is the
+  one place in this design that owes the child a confirmation.
 - [ ] **Write the orientation script and consent/assent materials.** `[S]` `[BETA]`
   Ch. III Implementation Plan budgets one day for "Orientation" of 25 children.
   Minors in a school setting need teacher and parent permissions arranged well
@@ -401,10 +568,12 @@ from touching `UnityEngine` - verified, and the reference graph
 `Tests -> Core <- Runtime <- Editor` is exactly as `docs/ARCHITECTURE.md`
 describes. *Performance efficiency* has no evidence at all.
 
-- [ ] **Capture a test-run artifact for the manuscript.** `[S]` `[DEFENCE]`
-  Run the editor headless with `-runTests -testPlatform EditMode -testResults`
-  and keep the XML/HTML plus a Test Runner screenshot in `docs/`. Concrete
-  evidence beats "the system was tested".
+- [x] **Capture a test-run artifact for the manuscript.** `[S]` `[DEFENCE]`
+  `docs/test-results/editmode-results.xml` - NUnit 3 XML from
+  `-runTests -testPlatform EditMode`, **70 of 70 passed, 0 failed, 0 skipped**
+  in 0.097 s. Regenerate with the command in `docs/SETUP.md`. A Test Runner
+  screenshot is still worth taking for the appendix; the XML is the citable
+  artefact.
 - [ ] **Measure and record performance on the lowest device you can borrow.** `[M]` `[DEFENCE]`
   Cold-start time to the garden, sustained FPS during play, memory, APK size,
   and battery over a 20-minute session. Record the device model and Android
@@ -467,10 +636,12 @@ disagree, the code is right and this document is a bug". Several are bugs now.
 
 ## Suggested order of attack
 
-1. **Section 0 in full** - nothing is safe to commit until the art pack is back
-   and the 190-file blob is split. Half a day.
-2. **Section 1 through "first APK on two devices"** - until an APK exists, the
-   Alpha Testing table is fiction.
+1. ~~**Section 0 in full**~~ **Done.** The pack is back, the blob is split, and
+   the normalize flag is off on all 20 clips.
+2. **Section 1** - settings and the APK itself are done; what remains is
+   `adb install` on two real tablets, and the backend and keystore DECISIONs.
+   Until the APK has been *driven on hardware*, the Alpha Testing table is
+   still fiction.
 3. **Section 2** - the growth-cycle re-tune is one table edit plus one menu
    item, and it is what makes the project's headline claim true.
 4. **Section 3: Progress panel, then Main Menu** - the two cheapest ways to

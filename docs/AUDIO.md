@@ -169,7 +169,17 @@ the pack and skip the menu item, and it costs about 9 MB of RAM.
 Like the sprite postprocessor, the automatic pass only fires on an asset's
 **first** import, so your own Inspector tweaks survive a reimport.
 **Little Garden Helpers → Apply Audio Import Settings** is the manual escape
-hatch that forces the defaults back onto everything.
+hatch that forces the defaults back onto everything. It now reads every
+`.meta` back off disk afterwards and logs an error naming the files if any of
+them still says `normalize: 1`, so you do not have to take its word for it.
+
+> **If you ever need to reach another importer setting Unity does not expose
+> to script:** the name in the `.meta` is not the name `SerializedObject`
+> wants. Unity strips the `m_` prefix and lower-cases the first letter when it
+> writes a `.meta`, so the field the file calls `normalize` is `m_Normalize` to
+> `FindProperty` — which returns `null` rather than throwing on a name that
+> does not exist. That silently did nothing here for two rewrites. Print
+> `new SerializedObject(importer).GetIterator()` once and read the real names.
 
 ### What it costs
 

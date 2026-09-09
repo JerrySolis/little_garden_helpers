@@ -9,7 +9,7 @@
  */
 
 import { C, INK } from '../lib/palette.mjs';
-import { at, circle, drop, ellipse, leaf, line, path, poly, rect, stack, star, OUTLINE } from '../lib/svg.mjs';
+import { at, circle, drop, ellipse, leaf, line, path, poly, rect, stack, star, veinedLeaf, OUTLINE } from '../lib/svg.mjs';
 
 const S = 512;
 const M = S / 2;
@@ -141,6 +141,58 @@ const discButton = (fill, dark, glyph) => stack(
 );
 
 // ---------------------------------------------------------------------------
+// The app's mark
+// ---------------------------------------------------------------------------
+
+/**
+ * The launcher icon and the splash logo: sky, soil and a sprout on a rounded
+ * square.
+ *
+ * Deliberately carries no lettering. An icon is read at 48 dp on a launcher,
+ * where a word is a grey smear - and resvg only renders text with whatever
+ * font the building machine happens to have installed, which would break the
+ * pack's "byte-identical on any machine" guarantee. The game's name goes on
+ * the Main Menu in TextMeshPro type instead, where it is legible and where
+ * Unity owns the font.
+ *
+ * Three shapes, three colours: that is all that survives the shrink. The
+ * sprout is the same stalk-and-two-leaves silhouette as the crops' stage-1
+ * sprite, drawn larger, so the icon and the game are recognisably the same
+ * drawing.
+ */
+const MARK_PAD = 16;      // keeps the plate's outline off the raster's edge
+const MARK_RADIUS = 100;  // ~20% of the square, the Android launcher feel
+const MARK_GROUND = 372;  // where the sprout meets the soil
+const MARK_STALK = 'M0 0 C-8 -74 12 -150 3 -226';
+
+/** The soil mound and the sprout standing in it, without any backing. */
+const markSubject = (ground = MARK_GROUND) => stack(
+  // The soil is an ellipse, not a rect: it never reaches the plate's rounded
+  // corners, so the mark needs no clip path to stay inside them.
+  ellipse(M, ground + 30, 172, 66, { fill: C.soil }),
+  ellipse(M, ground + 12, 138, 38, { fill: C.soilLight, stroke: null }),
+
+  at(M, ground, 0, 1, stack(
+    path(MARK_STALK, { fill: 'none', stroke: INK, sw: 26 + OUTLINE }),
+    path(MARK_STALK, { fill: 'none', stroke: C.stem, sw: 26 }),
+  )),
+
+  at(M - 6, ground - 172, -34, 1, veinedLeaf(168, 72, { fill: C.leaf }, C.leafDark)),
+  at(M + 6, ground - 142, 214, 1, veinedLeaf(156, 66, { fill: C.leaf }, C.leafDark)),
+  circle(M + 3, ground - 232, 19, { fill: C.leafLight }),
+);
+
+/** The sky plate the subject stands on, with the pack's top gloss. */
+const markPlate = () => stack(
+  // One plate, not the pack's usual dark-plate-under-a-proud-face: at 48 dp on
+  // a launcher the lip is a single muddy pixel row, and losing it buys the
+  // sprout the height instead.
+  rect(MARK_PAD, MARK_PAD, S - MARK_PAD * 2, S - MARK_PAD * 2, MARK_RADIUS, { fill: C.sky }),
+  rect(MARK_PAD + 46, MARK_PAD + 28, S - MARK_PAD * 2 - 92, 40, 20,
+    { fill: C.white, stroke: null, opacity: 0.35 }),
+);
+
+// ---------------------------------------------------------------------------
 
 export function uiSprites() {
   return [
@@ -221,6 +273,38 @@ export function uiSprites() {
         star(150, { fill: C.creamDark }),
         star(150, { fill: 'none', stroke: C.white, sw: OUTLINE * 0.8, opacity: 0.5 }),
       )) },
+    // --- identity --------------------------------------------------------
+    // Exported at 512 rather than the UI group's usual 256: these are icon and
+    // splash art, and Unity would rather downscale than have Android upscale.
+    //
+    // Three files rather than one, because Android decides how an icon is
+    // shaped and it needs the pieces separately:
+    //
+    //   app_mark      the whole thing on its rounded plate. The splash logo,
+    //                 the Windows standalone icon, and the mark that sits
+    //                 beside the wordmark on the Main Menu.
+    //   app_icon_bg   flat sky, full bleed, no corners.
+    //   app_icon_fg   the sprout alone, on transparency.
+    //
+    // The last two are the two layers of an Android adaptive icon. The launcher
+    // owns the silhouette - circle, squircle, teardrop, whatever the phone's
+    // skin uses - masks both layers to it, and slides the foreground against
+    // the background when the icon is touched. Drawing our own rounded square
+    // into that gets it masked a second time and comes out as a smaller square
+    // inside a circle. Since minSdk is 26, adaptive is the *only* icon kind
+    // Unity 6 offers for Android, so this is not optional.
+    { name: 'app_mark', group: 'UI', note: 'App icon and splash mark - no lettering', w: S, h: S, out: 512,
+      body: stack(markPlate(), markSubject()) },
+
+    { name: 'app_icon_bg', group: 'UI', note: 'Android adaptive icon, background layer', w: S, h: S, out: 512,
+      body: rect(0, 0, S, S, 0, { fill: C.sky, stroke: null }) },
+
+    // Scaled to 0.88 about the centre so the whole sprout sits inside the
+    // central 66% that every launcher mask is guaranteed to show. Anything
+    // outside that band is decoration the phone is allowed to crop.
+    { name: 'app_icon_fg', group: 'UI', note: 'Android adaptive icon, foreground layer', w: S, h: S, out: 512,
+      body: at(M, M, 0, 0.88, at(-M, -M, 0, 1, markSubject(MARK_GROUND - 24))) },
+
     { name: 'speech_bubble', group: 'UI', note: 'Tip bubble, sliceable body', w: S, h: 384, out: 512,
       // The tail is filled after the panel so the panel's bottom outline does
       // not run across its mouth, then only its two sides are stroked back in.

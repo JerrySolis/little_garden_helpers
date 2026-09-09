@@ -1,6 +1,8 @@
 # The interface
 
-How the garden screen is laid out, why, and the numbers to build it with.
+How the game's screens are laid out, why, and the numbers to build them with.
+Sections 2 to 5 are the garden; section 6 is every panel over it, including the
+main menu.
 
 [ART.md](ART.md) is the *pipeline* — how a sprite gets made. This is the
 *surface* — how those sprites are arranged into something a seven-year-old can
@@ -18,7 +20,8 @@ generated** — change the builder and re-run
 
 > Rebuild that image with `node preview-ui.mjs 0.703` in `tools/art` — 0.703 is
 > the pixel scale an 800x1280 tablet gets. `node preview-ui.mjs 1` for the
-> reference size, `node preview-ui.mjs 0.703 grey` for the colour-blind check.
+> reference size, `node preview-ui.mjs 0.703 grey` for the colour-blind check,
+> and `node preview-ui.mjs menu 0.703` for the main menu (§6).
 
 ---
 
@@ -48,7 +51,7 @@ applied outward.
 |---|---|---|
 | **A disc is `Image.Type.Simple` with `preserveAspect`, never Sliced** | Slicing a circle smears its border | every `btn_*` sprite, every hint |
 | **State changes by swapping the sprite, not by tinting** | A tint is one channel and it is colour; a swapped glyph is shape *and* colour | mute, seed packets, badge cells, quiz answers |
-| **Icon-only where the icon is unambiguous; icon *and* word where it is not** | A six-year-old reads a speaker instantly and "My Badges" slowly | HUD, buttons, plot hints |
+| **Icon-only where the icon is unambiguous; icon *and* word where it is not** | A six-year-old reads a speaker instantly and "Badges" slowly | HUD, buttons, plot hints |
 | **The control owns nothing** | `MuteToggle` asks `AudioManager` for state instead of caching it, so `GardenScreen` never has to know it exists | every new control below |
 | **One size for one role** | 96 means "secondary, always there"; there is no third disc size | see the size ladder |
 
@@ -60,11 +63,23 @@ applied outward.
 | Secondary disc | **96 x 96** | Simple | HUD mute, plot hint |
 | In-button glyph | **84 x 84** | Simple | `icon_book`, `reward_badge` |
 | Chip icon | **64 x 64** | Simple | HUD points and coins |
+| Hero button | **560 x 200** | Sliced | Play — the one action a screen exists for |
 | Primary wide button | **560 x 140** | Sliced | Learn and Play, Next |
-| Secondary wide button | **560 x 132** | Sliced | My Badges |
+| Secondary wide button | **560 x 132** | Sliced | *(unused since the badges row split)* |
+| Split wide button | **272 x 132** | Sliced | Badges, My Work |
 | List / answer row | **800-860 x 120-132** | Sliced | quiz choices, badge rows |
 | Cell | **180 x 200** | Sliced | seed packets |
 | Unit | **320 x 320** | Simple | a garden plot |
+
+**Hero is a role, not a size someone liked.** It exists because the main menu
+has exactly one thing to do, and a 140-tall button among nothing else reads as
+one option out of several that were left out. It is used **once**, on
+`PlayButton` (§6); a second hero button anywhere would mean two primary
+actions on one screen, which is the thing the role is for ruling out. Its
+in-button glyph is the 120 disc rather than the 84, for the same reason the
+272-wide split buttons take the 64 — the glyph is sized to the button, and all
+three pairings (64 on 132, 84 on 140, 120 on 200) leave the label well its
+room.
 
 ### The type scale
 
@@ -156,13 +171,28 @@ centre**, as the builder's own comment does.
 | ` └ Row` | (0.5,1) / (0.5,1) | (0.5,0.5) | (0, -178) | (1000, 224) | **+474 .. +698** |
 | `GardenGrid` | (0.5,0.5) | (0.5,0.5) | (0, 40) | (720, 720) | rect +400..-320; **cells +380 .. -300** |
 | `LearnButton` | (0.5,0) | (0.5,0.5) | (0, 446) | (560, 140) | **-584 .. -444** |
-| `BadgesButton` | (0.5,0) | (0.5,0.5) | (0, 278) | (560, 132) | **-748 .. -616** |
+| `BadgesButton` | (0.5,0) | (0.5,0.5) | **(-144, 278)** | **(272, 132)** | **-748 .. -616** |
+| `ProgressButton` | (0.5,0) | (0.5,0.5) | **(144, 278)** | **(272, 132)** | **-748 .. -616** |
 | `MessagePanel` | (0.5,0) | (0.5,0.5) | (0, 110) | (760, 140) | **-920 .. -780** |
 
-`PlotFx`, `QuizPanel`, `BadgesPanel` and `AchievementToast` are full-screen
-stretches and take no position. **Build order is unchanged and is load-bearing**
-(ARCHITECTURE.md §3): HUD, SeedPicker, GardenGrid, MessagePanel, LearnButton,
-BadgesButton, PlotFx, QuizPanel, BadgesPanel, AchievementToast.
+**Badges and Progress share the one band.** The split is horizontal — 272 + 16
++ 272 is the same 560 the Learn button above occupies — so every band and every
+gap on this page is the same number it was before the Progress panel existed.
+That is the whole reason the row was split rather than a fourth one added: the
+envelope arithmetic below has no 164 units to give. See §6 for the two buttons'
+own geometry.
+
+`PlotFx`, `QuizPanel`, `BadgesPanel`, `ProgressPanel`, `MainMenuPanel` and
+`AchievementToast` are full-screen stretches and take no position. **Build
+order is load-bearing** (ARCHITECTURE.md §3): HUD, SeedPicker, GardenGrid,
+MessagePanel, LearnButton, BadgesButton, ProgressButton, PlotFx, QuizPanel,
+BadgesPanel, ProgressPanel, **MainMenuPanel**, AchievementToast.
+
+**The menu goes after the other three panels and before the toast**, and that
+is not arbitrary. `GardenScreen.Start` calls `CheckAchievements()` *before* it
+leaves Boot, so a badge the profile already qualified for can be announced
+while the menu is the thing on screen. The toast has to be the last sibling or
+it drops in behind the menu card.
 
 ### What changed and why
 
@@ -194,8 +224,8 @@ Vertical gaps that the layout produces, in reference units:
 | caption bottom → packet row top | 16 | 16 | 16 |
 | packet row bottom → grid cells top | 94 | 207.3 | **44.7** |
 | grid cells bottom → Learn top | 144 | 257.3 | 94.7 |
-| Learn → Badges | 32 | 32 | 32 |
-| Badges → Message | 32 | 32 | 32 |
+| Learn → button row | 32 | 32 | 32 |
+| button row → Message | 32 | 32 | 32 |
 | Message → screen bottom | 40 | 40 | 40 |
 
 **44.7 is the tightest gap in the design** (the current build's equivalent is 39
@@ -485,20 +515,40 @@ TMP 40 that is about 690 units against 696 available, so it just fits on one
 line, and the 108 units of vertical room hold two 48-unit lines if a future
 string is longer.
 
-### LearnButton and BadgesButton
+### LearnButton, BadgesButton and ProgressButton
 
-Text-only buttons for children who are still learning to read. Both get a
-glyph. `reward_badge` already exists; `icon_book` is new (§9).
+Text-only buttons for children who are still learning to read. All three get a
+glyph. `reward_badge` already exists; `icon_book` is new (§9); `tool_glove` is
+already in the pack and unused until now.
 
-| | LearnButton | BadgesButton |
-|---|---|---|
-| sprite | `button_green`, Sliced | `button_orange`, Sliced |
-| anchor / pivot | (0.5,0) / (0.5,0.5) | (0.5,0) / (0.5,0.5) |
-| anchoredPosition | (0, 446) | (0, 278) |
-| sizeDelta | (560, 140) | (560, 132) |
-| icon | `icon_book`, anchor (0,0.5), pos (86,0), size (84,84), Simple, `preserveAspect`, raycast off | `reward_badge`, same geometry |
-| label rect | offsetMin (148, 16), offsetMax (-32, -16) | offsetMin (148, 14), offsetMax (-32, -14) |
-| label | TMP **48**, Center, Ink, **"Learn and Play"** | TMP **48**, Center, Ink, "My Badges" |
+**Badges and Progress share one row.** A third full-width button plus its 32
+gap costs 164 units, and the only place that can come from is the
+grid-to-Learn gap — which §2 shows is already the binding constraint on the
+supported aspect envelope, so a fourth row would narrow the envelope rather
+than cost nothing. 272 + 16 + 272 is the same 560 the row above occupies, so
+the bottom of the screen still reads as one column.
+
+| | LearnButton | BadgesButton | ProgressButton |
+|---|---|---|---|
+| sprite | `button_green`, Sliced | `button_orange`, Sliced | `button_blue`, Sliced |
+| anchor / pivot | (0.5,0) / (0.5,0.5) | (0.5,0) / (0.5,0.5) | (0.5,0) / (0.5,0.5) |
+| anchoredPosition | (0, 446) | **(-144, 278)** | **(144, 278)** |
+| sizeDelta | (560, 140) | **(272, 132)** | **(272, 132)** |
+| icon | `icon_book`, anchor (0,0.5), pos (86,0), size (84,84), Simple, `preserveAspect`, raycast off | `reward_badge`, pos **(44,0)**, size **(64,64)** | `tool_glove`, pos **(44,0)**, size **(64,64)** |
+| label rect | offsetMin (148, 16), offsetMax (-32, -16) | offsetMin **(88, 14)**, offsetMax **(-16, -14)** | offsetMin **(88, 14)**, offsetMax **(-16, -14)** |
+| label | TMP **48**, Center, Ink, **"Learn and Play"** | TMP **40**, Center, Ink, **"Badges"** | TMP **40**, Center, Ink, **"My Work"** |
+
+The two split buttons drop to **Reading 40** and to the **64 chip-icon glyph**
+because the label well is 168 units instead of 380. At Heading 48 with an 84
+glyph the well is 148 units and neither word fits. 40 is still at or above 18
+sp on every device in §7, so nothing crosses the readability floor.
+
+**"My Work", not "Progress".** Progress fails the same Grade 3 test that spells
+the ampersand out as "and", and at Reading 40 it is also wider than the well.
+The panel carries the same two words as the button, so a child never has to
+work out that what opened is what they tapped. If the panel needs the
+manuscript's own word for the defence, "My Progress" fits the card title at
+Display 56 — change both together, never one.
 
 `MakeButton` currently hard-codes the label insets to `(28,12)/(-28,-12)`. It
 needs one optional `leftInset` parameter (default 28) so the label can be
@@ -588,6 +638,342 @@ which defeats the whole point of showing locked badges. Locked/earned is now
 carried by the cell sprite, the icon, and the `(3 / 10)` progress: three
 channels, no contrast risk.
 
+### ProgressPanel
+
+Same card as BadgesPanel — 960 x 1540 `panel_cream`, Display 56 title, Label 32
+summary, the 120 close disc — because it is the same kind of object: a
+read-only cabinet the child opens, reads and closes. What differs is the
+question it answers. Badges say *what you have won*; this says *what you have
+done*, including the work that never won anything.
+
+Everything on it was already in the save file and none of it was ever on
+screen. `ProgressScreen` fills all three sections at runtime from
+`PlayerStats` and `QuizHistory`; the builder lays out empty frames only.
+
+| Child | anchor | anchoredPosition | sizeDelta | Spec |
+|---|---|---|---|---|
+| `Card` | centre | (0,0) | (960, 1540) | `panel_cream`, Sliced |
+| `Title` | (0.5,1) | (0, -74) | (620, 80) | TMP **56**, Center, Ink, "My Work" |
+| `Summary` | (0.5,1) | (0, -156) | (720, 48) | TMP 32, Center, Ink 0.80 |
+| `CloseButton` | (1,1) | (-72,-72) | (120,120) | `btn_close`, Simple |
+| `StatGrid` | (0.5,1), pivot (0.5,1) | (0, -228) | (880, 284) | cell **(280, 132)**, spacing (20, 20), **3 columns** |
+| `CropMeterLabel` | (0.5,1) | (0, -580) | (880, 40) | TMP 32, Center, Ink |
+| `CropMeter` | (0.5,1) | (0, -676) | **(480, 120)** | `meter_frame` Simple + `meter_fill_growth` Filled, Horizontal, from Left |
+| `CropShelf` | (0.5,1), pivot (0.5,1) | (0, -760) | (880, 200) | cell **(208, 200)**, spacing (16, 0), **4 columns** |
+| `QuizCaption` | (0.5,1) | (0, -1028) | (880, 40) | TMP 32, Center, Ink, "My last quizzes" |
+| `QuizList` | (0.5,1), pivot (0.5,1) | (0, -1064) | (860, 420) | cell **(860, 132)**, spacing (0, 12), 1 column |
+
+The list ends 1484 below the card's top edge, leaving **56 of bottom margin**.
+As on BadgesPanel there is **no ScrollRect**: a fourth quiz row or a fifth crop
+would be invisible rather than clipped, so both are a backlog item before they
+are a content edit.
+
+**The crop meter is 480 x 120 because both meter sprites are 512 x 128 and
+`Image.Type.Filled` does not slice** — the fill is drawn whole and then
+revealed, so any rect that is not 4:1 squashes the rounded caps. Same
+constraint that fixes the plot's meter at 192 x 48 (§5). This is the one place
+`meter_fill_growth` is used: §5 rejects it on the plot, where it would cover the
+crown of the plant and duplicate what the sprite already says, and reserves it
+for here, where it is wide enough to read and answers a question the garden
+screen never asks.
+
+Inside a stat cell (`ProgressScreen.BuildStatCell`), 280 x 132:
+
+| Element | Spec |
+|---|---|
+| background | `button_cream`, Sliced, white |
+| `Icon` | anchor (0,0.5), pos (54,0), size (84,84), `preserveAspect` |
+| `Value` | offsetMin (108, 2), offsetMax (-16, 54); TMP **48**, Left, Ink |
+| `Caption` | offsetMin (108, -54), offsetMax (-16, -2); TMP **32**, Left, Ink |
+
+The six counters, in order, are **Planted, Watered, Weeded, Picked, Quizzes,
+Perfect** — read left to right they are the life of one plant, then the two
+learning counts. Their glyphs are `hint_plant`, `hint_water`, `hint_weed`,
+`hint_harvest`, `icon_book`, `reward_star`: the first four are the same hints
+the plots use, so the picture a child learns on a plot is the picture that
+counts it here.
+
+**Every caption is at most seven characters**, because the cell is 280 wide and
+108 of that belongs to the icon, leaving 156 units of well. "Picked", not
+"Harvested" — it is shorter, and it is the word a seven-year-old already owns.
+
+A crop the child has never harvested shows its **seed sprite**, not a greyed
+ripe one. That is a sprite swap rather than a tint, so it survives greyscale
+and colour-blindness (§8) — and it says something truer: the eggplant is not
+locked, it is not grown yet.
+
+### MainMenuPanel
+
+![The main menu at the size a child sees it](art/menu-preview.png)
+
+> `node preview-ui.mjs menu 0.703` in `tools/art`. Add `chips=` for the
+> all-growing state, `chips=harvest:1,water:1,weed:1,plant:1` for the full row,
+> `grey` for the colour-blind check.
+
+The manuscript's Alpha Testing table opens with *"The application should start
+successfully and display the main menu."* There is no main menu, so that row
+is falsifiable by anyone who plays the build for five minutes
+([NEXT_TASKS.md](NEXT_TASKS.md) §3). This is the screen that makes it true.
+
+**A state and a panel, not a scene.** `GameState.MainMenu` is appended after
+`Progress`, `GardenScreen.Start` ends in `GoTo(GameState.MainMenu)` instead of
+`GoTo(GameState.Garden)`, and `OnStateChanged` shows and hides this panel
+exactly as it does the other three. A second scene would need its own camera,
+`EventSystem`, canvas and builder function, and would cost a scene load — a
+visible hitch on the i3 / 4 GB floor — to reach a garden that is already built
+and already caught up. The panel costs one `SetActive`.
+
+**It is a launch screen, not a hub.** Play is the only way off it, and nothing
+in the game leads back to it. That is a deliberate limit and it has a price;
+see *Getting back to it* below.
+
+**It does not duplicate the garden's buttons.** Learn and Play, Badges and My
+Work stay exactly where they are, on the garden, and nothing in §2 moves. Three
+reasons: a second route to each panel is a second thing to keep in step; a
+badge panel opened from the menu has no honest answer to "close to where?"; and
+a child who wants their badges should pass their garden on the way, because the
+garden is the app. **Learnability, one route to each thing.**
+
+#### What a returning child actually gets for the tap
+
+The menu costs a tap on every launch. It has to pay for it, and the thing it
+pays with is the one mechanic this game has that nothing on screen has ever
+shown: **plants grow while the app is closed.** `GameManager.Awake` loads the
+profile and runs `CatchUpAllPlants()`; `GardenScreen.Start` wires the garden and
+only then leaves Boot. So by the time this panel opens, the whole absence has
+already been integrated — and the row of chips on it is the first place in the
+build where a child sees what that absence did.
+
+The counts come straight from `GardenService.NextAction(profile, i, catalogue)`
+over plots `0 … plotCount-1`. **That is the same call the plot hints use**, so
+the menu and the plots can never tell a child two different stories. It is a
+pure read of the profile: **no `LGH.Core` change, so no EditMode test change.**
+
+> **It inherits §2 of [NEXT_TASKS.md](NEXT_TASKS.md), and that is the point.**
+> `NextAction` returns `Watered` as soon as `WaterLevel01 < 1f`, which is within
+> a second of planting, so until the growth cycle is re-tuned this row will read
+> "3 plants are thirsty" on nearly every launch. **Do not invent a second
+> threshold here to make it look better** — that would make the menu and the
+> plot hints disagree, which is worse than either being wrong. The row is
+> honest about the rules the game currently has, and it makes the case for
+> fixing them visible on the first screen.
+
+#### The card
+
+| Child | anchor | anchoredPosition | sizeDelta | Spec |
+|---|---|---|---|---|
+| `MainMenuPanel` | stretch | offsets 0 | — | `white`, colour (0.10, 0.16, 0.12, 0.55), `raycastTarget = true`, **starts inactive** |
+| `Card` | centre | (0, 0) | **(960, 832)** | `panel_cream`, Sliced |
+| `TitlePlate` | (0.5,1) | (0, -170) | (800, 260) | `panel_wood`, Sliced, raycast off |
+| ` └ Title` | stretch of plate | offsetMin (40, 40), offsetMax (-40, -40) | — | TMP **56**, Center, wrap, Ink, `"Little Garden\nHelpers"` |
+| `Caption` | (0.5,1) | (0, -368) | (800, 56) | TMP **40**, Center, Ink |
+| `StatusRow` | (0.5,1), pivot (0.5,1) | (0, -420) | (880, 132) | cell **(208, 132)**, spacing (16, 0), **4 columns** |
+| `PlayButton` | (0.5,1) | (0, -692) | **(560, 200)** | `button_green`, Sliced |
+| ` └ Glyph` | (0,0.5) | (100, 0) | **(120, 120)** | `btn_play`, Simple, `preserveAspect`, raycast off |
+| ` └ Label` | stretch | offsetMin (192, 24), offsetMax (-32, -24) | — | TMP **48**, Center, Ink, **"Play"** |
+
+**No close button.** Every other panel has one because it was opened over
+something; this one was not opened over anything a child asked for, and a
+close disc on it would be a control whose only honest behaviour is to do what
+Play already does. Play is the single exit, which is also why it cannot be a
+dead end.
+
+**The card is sized from its content, not matched to the cabinets.** Quiz,
+Badges and Progress are 1540 tall because they have 1540 units of content; this
+has 832 and the difference is not decoration a menu wants. Every gap is the
+40 from §1's spacing table except the 24 between the caption and the row it
+titles:
+
+```
+   0 …  40   card margin
+  40 … 300   TitlePlate           260
+ 300 … 340   gap                   40
+ 340 … 396   Caption               56
+ 396 … 420   gap                   24   (a title and the thing it titles)
+ 420 … 552   StatusRow            132
+ 552 … 592   gap                   40
+ 592 … 792   PlayButton           200
+ 792 … 832   card margin           40
+```
+
+Card-local bands, measured from the card's centre: TitlePlate +376..+116,
+Caption +76..+20, StatusRow -4..-136, Play -176..-376.
+
+**Where Settings goes when it exists.** [NEXT_TASKS.md](NEXT_TASKS.md) §5 wants
+a Settings panel (mute, and a "start a new garden" reset). It belongs here and
+nowhere else: the HUD has **no horizontal room** for another disc — §3's
+arithmetic leaves 24 units between the title and the mute button and 46 units
+of clearance on a tall phone — and §2's vertical budget has no room for another
+row. Launch is also when a teacher setting up thirty tablets does this work.
+The drop-in is one more row at the bottom of the card:
+
+| Child | anchor | anchoredPosition | sizeDelta | Spec |
+|---|---|---|---|---|
+| `SettingsButton` | (0.5,1) | (0, -902) | (560, 140) | `button_blue`, Sliced; glyph `btn_settings` 84 at x 86; label offsetMin (148,16)/(-32,-16), TMP **48**, "Settings" |
+
+`Card.sizeDelta` becomes **(960, 1012)** — 792 + 40 + 140 + 40. Every child is
+top-anchored, so nothing above it moves relative to the card; the card
+re-centres and the whole thing rises 90 units on screen. **Do not build this
+button before the panel behind it exists** — a button that opens nothing is the
+one thing §10 has no state for.
+
+#### A chip
+
+Built at runtime by `MainMenuScreen`, one per non-zero count, 208 x 132:
+
+| Element | Spec |
+|---|---|
+| root | an empty `RectTransform`. **No background image** |
+| `Glyph` | anchor (0,0.5), pivot (0.5,0.5), pos (82, 0), size (84, 84), Simple, `preserveAspect`, raycast off |
+| `Count` | stretch, offsetMin (124, 14), offsetMax (-16, -14); TMP **48**, Center, Ink |
+
+**The chips have no plate on purpose.** The first draft gave each one a
+`panel_cream` background and at true size they read as a row of buttons — four
+targets that do nothing when a six-year-old taps them. A false affordance is
+worse than a weak grouping, the card is already the cream surface (Ink on it is
+11.72:1), and dropping the plate saves four quads. The 84 glyph and the 48
+number sit 8 apart and centre as a pair inside the cell, which is grouping
+enough.
+
+Four kinds, in this order, non-zero only:
+
+| Order | `NextAction` | Glyph | Caption when it is the first one |
+|---|---|---|---|
+| 1 | `Harvested` | `hint_harvest` | "1 plant is ready to pick!" / "2 plants are ready to pick!" |
+| 2 | `Watered` | `hint_water` | "1 plant is thirsty." / "3 plants are thirsty." |
+| 3 | `Weeded` | `hint_weed` | "1 plant has weeds." / "2 plants have weeds." |
+| 4 | `Planted` (an empty plot) | `hint_plant` | "Let's plant a seed!" |
+| — | `StillGrowing` | **none** | "Everything is growing well." |
+
+**`StillGrowing` gets no chip**, which is the same decision §10 already made on
+the plot: growing is the one silent state, and it is silent so that "nothing to
+do here" is legible without reading. It follows that the chips are a list of
+what the garden needs, not a census — the counts do not add up to four, and
+should not.
+
+**The caption names the first chip**, so the sentence and the row are the same
+statement twice, once in words and once in pictures. That is rule 3 of §1
+applied to a band rather than to a button: the glyphs are unambiguous only to a
+child who has already used the plots, and the sentence is what teaches them.
+On a fresh profile (`PlayerStats.Planted == 0`) the caption is **"Welcome!
+Let's plant a seed."** instead.
+
+**With no chips the caption re-centres** over the whole 340..552 band:
+`anchoredPosition` (0, **-446**). One line in `MainMenuScreen`, and it is what
+keeps the all-growing state from reading as a layout bug.
+
+**Longest string:** "Welcome! Let's plant a seed." — 28 characters, about 538
+units at TMP 40 against 800 available. Every caption fits on one line with
+room to spare, and the 56-unit rect holds exactly one.
+
+**Why the row cannot overflow.** There are four kinds of chip and only four,
+so however many plots the game grows to, the row is at most 4 x 208 + 3 x 16 =
+880, which is exactly the grid. More plots only make the numbers bigger, and
+the count well is 124..192 — 68 units, against 54 for two digits at TMP 48. So
+this is the one grid in the document that needs no "if a fifth one is ever
+added" note; §4's seed row and §6's badge and quiz lists all do.
+
+#### The wordmark
+
+The game has no logo, and this is the only screen with room for its name. The
+name goes on `panel_wood` — a signboard, which is what a garden puts its name
+on — at **Display 56 on two lines**, split with an explicit `\n` because
+"Little Garden Helpers" is about 588 units at 56 and would otherwise sit on one
+line inside the 720-wide rect.
+
+**The title does not get a sixth type step.** §1 says there are five and there
+is no sixth, and a main menu is exactly the place that argument gets tested. The
+lockup gets its presence from the wood plate, the two lines and the 800 x 260
+it occupies, not from a bigger number — which is worth more to the panel than a
+72 would have been.
+
+`panel_wood`'s 9-slice border is 80, so at `pixelsPerUnitMultiplier` 1 the two
+vertical borders take 160 of the plate's 260 and nothing overlaps. Ink on wood
+is **5.00 : 1** (§8) — AA, and this is large text, so it clears the 3:1 bar
+twice over. The plate's drawn highlight bar sits about 20..60 units down; the
+two 67-unit lines centre at 63..197, so the first line starts just clear of it.
+
+**This is also the app icon and the splash screen.** All three items in
+[NEXT_TASKS.md](NEXT_TASKS.md) §1 — icon, splash, and the fact that nothing
+carries the game's name — are one identity problem, and two of them cannot use
+type at all. The cheapest honest answer is **one new sprite, a mark with no
+lettering**: the pack's own sprout over a rounded square, generated in
+`tools/art/sprites/ui.mjs` like everything else, exported at 512 for the icon
+and reused at 120 beside the wordmark here. It is an `[S]`, it is not needed for
+this screen to ship, and it is not specified in this pass — `resvg` renders
+shapes reliably and lettering only with whatever font the machine happens to
+have, so a drawn wordmark is the wrong tool for this pipeline.
+
+#### Getting back to it
+
+There is no way back to the menu once Play is tapped. Restarting the app is the
+only route, which is fine for a teacher configuring a tablet and useless mid-
+session. Two alternatives, both **a decision for the team, not a design call**:
+
+- **Android hardware Back on the Garden state → `GoTo(MainMenu)`.** Zero UI, no
+  layout cost, about ten lines. But nothing in this game handles Back anywhere
+  today, and whether children use it at all is a playtest question, not a
+  design one. Not recommended without observing it first.
+- **A `btn_home` disc in the HUD.** The art exists and is unused. It does not
+  fit: §3 leaves 24 units between the title and the mute disc and 46 units of
+  clearance on a tall phone, so a second disc means re-deriving the HUD's whole
+  horizontal arithmetic. Cost: half a day and a re-check of every device row.
+
+#### Wiring
+
+Six edits, in this order. Nothing else in the project is touched.
+
+1. **`GameManager.GameState`** — append `MainMenu` after `Progress`. Appended,
+   never reordered, for the reason the enum's own comment gives.
+2. **`Runtime/Views/MainMenuScreen.cs`** — new, modelled on
+   `AchievementsScreen`. Serialized fields: `panel` (GameObject),
+   `playButton` (Button), `captionLabel` (TMP_Text), `statusRow`
+   (RectTransform), `needGlyphs` (Sprite[4], in chip order harvest / water /
+   weed / plant), `plotCount` (int, 4).
+   - It builds its labels at runtime, so it needs its **own `Ink` constant** —
+     `new Color(0.227f, 0.196f, 0.149f)`, the pack's `#3A3226`. That makes
+     **five** holders of that value (`SampleGardenBuilder`, `SeedPicker`,
+     `AchievementsScreen`, `ProgressScreen`, and this one); the comment at
+     `SampleGardenBuilder.cs:83` still says three, so fix it in the same
+     change. Do **not** copy `#384733` from an older file — it fails AA on
+     `button_green` and `button_blue` (§1).
+   - `Awake`: `panel.SetActive(false)`; `playButton.onClick` →
+     `AudioManager.Play(SoundId.UiConfirm)` then
+     `GameManager.Instance.GoTo(GameState.Garden)`. **`UiConfirm`, not
+     `UiPanel`** — every other button in the game opens something and gets the
+     panel sound; this one is the child saying yes and leaving.
+   - `Open()`: destroy the previous chips, count
+     `GardenService.NextAction(profile, i, GameManager.Instance)` over
+     `i = 0 … plotCount-1`, build one chip per non-zero count in the table
+     order, set the caption and its `anchoredPosition` (-368 with chips, -446
+     without), `panel.SetActive(true)`.
+   - `Hide()`: `panel.SetActive(false)`. Same shape as `ProgressScreen`: the
+     panel is read-only and is rebuilt from scratch on every open, so there is
+     nothing to keep in step.
+3. **`GardenScreen`** — three lines: a `[SerializeField] MainMenuScreen
+   mainMenuScreen` under a `[Header("Main menu")]`; `if (previous ==
+   GameState.MainMenu && mainMenuScreen != null) mainMenuScreen.Hide();` in
+   `OnStateChanged`; and `case GameState.MainMenu: OpenMainMenu(); break;` with
+   an `OpenMainMenu()` that mirrors `OpenProgress()` exactly, null check
+   included.
+4. **`GardenScreen.Start`**, last line — `_game.GoTo(mainMenuScreen != null ?
+   GameState.MainMenu : GameState.Garden);`. It stays last for the reason the
+   comment there already gives: the `AchievementUnlocked` subscription has to
+   exist before the first transition.
+5. **`SampleGardenBuilder`** — `BuildMainMenuPanel(canvasRect)` called after
+   `BuildProgressPanel` and **before** `BuildToast`, plus
+   `screenSo.FindProperty("mainMenuScreen")`. Pass `PlotCount` into the
+   screen's `plotCount` so the two never drift.
+6. **Run `Little Garden Helpers > Build Sample Garden Scene`.** The scene is
+   generated; never hand-edit `Garden.unity`.
+
+#### States
+
+Covered in §10. The one worth naming here: this panel is the **first thing a
+new install shows**, and it shows four empty plots' worth of `hint_plant`
+behind a sentence that says what to do about them. Nothing to dismiss, nothing
+to read before playing, one green button.
+
 ### AchievementToast
 
 `panel_wood` with cream text measures **2.34:1** for the title and **2.01:1**
@@ -608,8 +994,8 @@ signboard.
 
 ### PlotFx
 
-No change. It must stay between `BadgesButton` and `QuizPanel` in sibling order
-so drops and coins fly over the garden and under an open panel.
+No change. It must stay between `ProgressButton` and `QuizPanel` in sibling
+order so drops and coins fly over the garden and under an open panel.
 
 ---
 
@@ -632,7 +1018,9 @@ still, so anything that passes on the phone passes everywhere.
 |---|---|---|---|---|---|
 | Garden plot (whole button) | 320 | 225 dp | 150 dp | 143 dp | far above any minimum |
 | Seed packet | 180 x 200 | 127 x 141 | 84 x 94 | 80 x 89 | above 64 dp |
-| Learn / Badges | 560 x 140 | 394 x 98 | 262 x 66 | 250 x 63 | above 64 dp |
+| **Play (menu)** | **560 x 200** | 394 x 141 | **262 x 94** | **250 x 89** | the largest target in the game |
+| Learn | 560 x 140 | 394 x 98 | 262 x 66 | 250 x 63 | above 64 dp |
+| Badges / My Work | 272 x 132 | 191 x 93 | **128 x 62** | **122 x 59** | above 48 dp |
 | Quiz choice | 800 x 132 | 562 x 93 | 375 x 62 | 358 x 59 | above 48, just under 64 |
 | Panel close disc | **120** | 84 dp | 56 dp | **54 dp** | above 48 dp |
 | HUD mute disc | **96** | 67 dp | 45 dp | **43 dp** | **under 48 dp** — see below |
@@ -711,12 +1099,21 @@ an icon, not for a sentence.
 | Answer right / wrong | green → orange tint | `mark_correct` tick → `mark_wrong` cross | explanation text |
 | Plot watered / dry | — | cracked `soil_dry` overlay fades in | the meter's fill length |
 | Plot needs X | — | four distinct hint glyphs | — |
+| Menu chip, one need vs another | — | the same four hint glyphs | the count, and the caption naming the first |
 
 **Deuteranopia:** the only genuinely converging pair in the build is
 green-vs-orange — Learn vs Badges, and `mark_correct` vs `mark_wrong`. Both
 carry a distinct glyph and distinct words, so neither depends on the hue. Water
 blue survives deuteranopia intact, which is why the water meter is safe as a
 single-hue magnitude bar.
+
+**The main menu adds no pair at all.** Its chips are magnitudes, not states, and
+they are told apart by glyph; its one button is told apart from the card by
+size, position and a play triangle. `btn_play` is `C.action` orange on
+`button_green`, which is the same green/orange convergence §8 names elsewhere —
+and as elsewhere the triangle and the word "Play" carry it without the hue.
+Checked at `node preview-ui.mjs menu 0.703 grey`: everything on the card stays
+legible and the four hint glyphs stay distinct from one another.
 
 **Greyscale** (`node preview-ui.mjs 0.703 grey`): the chosen packet stays
 obvious (darker fill, tick, larger). The four hint glyphs stay distinct. The
@@ -765,6 +1162,14 @@ from `tools/art`.
 
 | Screen | State | What it shows |
 |---|---|---|
+| Menu | **First run** | Wordmark, "Welcome! Let's plant a seed.", one `hint_plant` chip reading 4, and Play. Nothing to dismiss, nothing to close, one green button. |
+| Menu | **Returning, work waiting** | Up to four chips in need order, the caption naming the first. This is the only place in the build that shows what the closed app did. |
+| Menu | **Returning, all growing** | No chips; the caption re-centres over the whole band and reads "Everything is growing well." Growing is silent here for the same reason it is silent on a plot. |
+| Menu | **Longest string** | "Welcome! Let's plant a seed." — 28 characters, ~538 units at TMP 40 against 800. |
+| Menu | **Resume from background** | **Not shown.** Android keeps the app in memory for hours; `OnApplicationPause(false)` catches the plants up and the child lands back in whatever they were doing. The menu is a *launch* screen and a resume is not a launch — so the chip row's "what your absence did" fires on a cold start, not on every return. |
+| Menu | **Offline** | Identical. Nothing on this screen asks the network anything. |
+| Menu | **Badge earned at boot** | `GardenScreen.Start` calls `CheckAchievements()` before leaving Boot, so the toast can drop in over the menu. It is built after the menu, so it does. |
+| Menu | **No `MainMenuScreen` wired** | `GardenScreen.Start` goes straight to Garden, exactly as the other three panels' null checks do. A hand-built scene still plays. |
 | Garden | **First run** | Four empty plots, each with `hint_plant` pulsing in its corner; Tomato pre-selected (`displayOrder 0`); no message. Nothing to dismiss and nothing to read before playing. |
 | Garden | **Empty plot** | Soil + `soil_hole` + `hint_plant`. No water meter — an empty bar a child could try to fill would be a lie. |
 | Garden | **Waiting (growing)** | No hint at all. This is the only silent state, and it is silent on purpose: "nothing to do here" must be legible without reading. The Learn button is the something-else-to-tap. |
@@ -799,6 +1204,10 @@ Unchanged, and already correct. Recorded here so nobody adds to it.
 | Toast hold | 2.5 s | — | readable, then gone |
 | Message | 2.0 s | — | matches the toast's rhythm |
 
+**The main menu adds none.** It appears with the app and leaves on a tap, and a
+tween on either end would put 200 ms between a child and the first thing they
+want. Panels in this game do not animate; the menu is a panel.
+
 Everything is inside the 150-300 ms band except the deliberate holds, and all
 of it is driven by `PlotManager`'s shared tick or a coroutine, so no view
 registers its own `Update`. **Do not add idle animation to anything that is
@@ -818,11 +1227,37 @@ also a target** — an animated thing competes with the hint for attention.
 | `MakeButton` `leftInset` parameter | 10 minutes | none |
 | `icon_book` | done | one more texture |
 
-**No C# in `LGH.Core` changes, so no EditMode test changes.** Everything here is
-presentation. The one runtime rule anywhere near it — that growth accrues only
-while a plant is watered and weeds are below the stall threshold — is untouched;
-this pass makes that rule *more* visible, not less, by making the water meter
-legible for the first time.
+**No C# in `LGH.Core` changes anywhere in this document, so no EditMode test
+changes.** Everything here is presentation. The one runtime rule anywhere near
+it — that growth accrues only while a plant is watered and weeds are below the
+stall threshold — is untouched; this pass makes that rule *more* visible, not
+less, by making the water meter legible for the first time.
+
+### The main menu, priced separately
+
+| Item | Build cost | Runtime cost |
+|---|---|---|
+| `GameState.MainMenu` + 3 lines in `GardenScreen` (field, hide-on-leave, `case`) | 15 min | none |
+| `MainMenuScreen.cs`, modelled on `AchievementsScreen` — `Open` counts `NextAction` over four plots and builds up to four chips | ~1.5 h | one loop of four on a screen that opens once per launch |
+| `BuildMainMenuPanel` in `SampleGardenBuilder` | ~1 h | +1 backdrop quad, +1 card, +1 wood plate, +1 button, +1 glyph, ≤ 8 chip graphics, ≤ 2 labels — **about 15 quads, active only at launch** |
+| Preview mode in `preview-ui.mjs` | done | none |
+| New art | **none** — `panel_wood`, `btn_play` and the four `hint_*` are all in the pack already | none |
+
+**No new helper in the builder.** `MakeImage`, `MakeLabel`, `MakeButton`,
+`AddButtonGlyph` and `MakeGrid` cover every row of the table above;
+`AddButtonGlyph`'s `glyphSize` and `glyphX` parameters — added for the split
+badges row — are what make the 120 play disc a one-liner. Contrast this with
+the `leftInset` parameter §6 previously had to ask for.
+
+**The garden keeps drawing behind the menu**, exactly as it does behind the
+other three panels. That is a full-screen alpha layer on a canvas this document
+otherwise bans — but it is the same one, it is alive only while a panel is
+open, and it is what stops a child hitting a plot through the menu.
+
+**The menu is not an exception to that rule.** Its chip counts are
+`GardenService.NextAction` called four times — a pure read of the profile
+through a function `LGH.Core` already exposes and already has tests for. No new
+rule, no new state, no schema change, no migration.
 
 ### One performance item worth doing at the same time
 
@@ -884,6 +1319,45 @@ a measurable improvement.
 cosmetic: growth in this game accrues only while a plant is watered, so a
 3.1 mm bar was hiding the mechanic the manuscript's central claim rests on.
 
+### What the main menu adds to each claim
+
+**Learnability.** The app now opens on a screen with exactly one action on it,
+and the four glyphs a child will spend the whole game tapping are introduced
+there with a sentence next to them — before they have to recognise one on a
+plot. One route to each panel, not two.
+
+**Operability.** Play is 560 x 200, the largest target in the game: **94 dp on
+the floor device** against Material's 48 (§7), and it sits at the bottom of the
+card, in the thumb zone of a tablet held in two hands.
+
+**User-error protection.** There is nothing on the menu that can lose anything,
+and no close button whose only honest behaviour would duplicate Play. The
+backdrop absorbs taps, so the menu cannot be played through. When the Settings
+panel lands, its reset is the one destructive control in the game and the one
+place a confirmation is owed.
+
+**User interface aesthetics.** No new colours, no sixth type step for the
+title, the same card sprite, the same spacing step, and one addition to the size
+ladder that is stated as a role rather than smuggled in as a number.
+
+**Accessibility.** Ink on `panel_wood` 5.00:1 for the wordmark, Ink on
+`panel_cream` 11.72:1 for the caption and the counts, Ink on `button_green`
+5.09:1 for "Play" (§8). No state on the screen is carried by colour, and the
+greyscale render is committed and re-runnable.
+
+**Performance efficiency.** ~15 quads, built once at scene-build time, shown
+once per launch, with no `Update` and no tween. A second scene would have cost
+a scene load on the i3 / 4 GB floor for a garden that is already loaded.
+
+**Functional appropriateness.** This is the important one. The manuscript's
+central claim is time-based growth that continues while the app is closed, and
+until now **nothing in the build ever said so out loud** — the catch-up ran in
+`Awake` and the child saw a garden that had silently changed. The chip row is
+the game telling a child what their absence did, on the first screen, in the
+same glyphs the plots use. It is also why [NEXT_TASKS.md](NEXT_TASKS.md) §2's
+growth re-tune matters more now, not less: this screen reports whatever the
+crop numbers make true.
+
 ### How to measure it, with 25 students and 5 teachers
 
 - **Task completion and time on task**, observed: *plant a seed*, *water a
@@ -910,6 +1384,24 @@ the project's own tool from SVG, one screen, offline, no new dependency, no
 change to the growth model, no change to the crops, and no third-party asset.
 Canva remains the sanctioned tool for anyone who wants to redraw a sprite by
 hand — `ArtImportSettings` already imports a Canva export correctly.
+
+**The main menu is a revision that goes the other way.** Alpha Testing row 1
+("The application should start successfully and display the main menu") is
+currently false and is written past-tense as Passed. Building this screen makes
+the sentence true and removes the need to edit it — which is the cheapest
+outcome available on [NEXT_TASKS.md](NEXT_TASKS.md) §4's list of
+manuscript-versus-code gaps.
+
+> **One check this document could not make.** The manuscript is at
+> `E:\Capstone - Miles\Documentation\...`, which is not present on the machine
+> this pass was written on. If the **Functional Decomposition Diagram or any
+> screen list in Ch. III enumerates main-menu items** — Start / Learn /
+> Achievements / Exit, or similar — then the "no duplication" decision above
+> has to be checked against it before the panel. Adding the duplicate buttons
+> later is a `[S]`; the geometry is the same 272 x 132 split row §2 already
+> uses. **A Quit button is a separate question** and belongs to §4's
+> "computers" decision, not to this design: Android does not want one and
+> Google Play Families discourages it, a Windows standalone does.
 
 Two things worth telling the panel anyway, because they are honest and they help:
 
@@ -958,14 +1450,45 @@ the next rebuild; the rest are notes.
    is specified above for consistency and 11.72 : 1, but wood-plus-Ink is the
    defensible alternative if the toast stops reading as a separate thing.
 
-5. **The quiz and badge cards are nearly full-bleed on a tall phone.** At 940
-   and 960 wide on a 966-unit canvas they leave 13 and 3 units of margin. This
-   is pre-existing and nothing overflows, but if it looks wrong on a device,
-   both cards can drop to 900 without touching any of the vertical arithmetic.
+5. **The quiz, badge and progress cards are nearly full-bleed on a tall
+   phone.** At 940 and 960 wide on a 966-unit canvas they leave 13 and 3 units
+   of margin. This is pre-existing and nothing overflows, but if it looks wrong
+   on a device, all three can drop to 900 without touching any of the vertical
+   arithmetic.
+
+6. **The stale-comment note at the top of §2 has itself gone stale.** It warns
+   that `SampleGardenBuilder`'s band map "predates `BadgesButton`" and gives
+   figures that are no longer in the file — the builder has carried a correct,
+   maintained map since `5e64774`, and it now covers the split row too. Delete
+   that blockquote.
+
+7. **`preview-ui.mjs` had gone stale and has been fixed in this pass.** It still
+   drew the pre-split badges row — one 560 x 132 `button_orange` reading "My
+   Badges" at Heading 48 — so `docs/art/ui-preview.png` had been showing a
+   layout the builder stopped producing at `5e64774`. It now draws the two
+   272 x 132 halves. **This is the failure mode [ART.md](ART.md) warns about:**
+   a preview that copies its geometry from the spec silently lies the moment
+   the spec moves, and nothing fails when it does. When you change a band in
+   §2, change it there in the same sitting.
+
+8. **There is a raw hex code outside `palette.mjs`.**
+   `tools/art/sprites/ui.mjs:192` builds `btn_settings` from
+   `discButton(C.metalDark, '#6E7B84', gearGlyph())`. [ART.md](ART.md)'s first
+   style rule is that `palette.mjs` is the only file allowed to hold a hex, and
+   a sprite needing a new colour gets a *named* one there first. One line to
+   fix, and worth fixing before `btn_settings` is used for real by the Settings
+   row above. Every other sprite in the file takes named colours.
+
+9. **The five cards are worth deciding together, not one at a time.** Note 5
+   above wants quiz / badges / progress dropped from 940-960 to 900 on a tall
+   phone; the menu card is 960 and inherits exactly the same 3 units of margin.
+   If that change is ever made, make it to all four — a menu 60 units narrower
+   than the panel it hands over to would be more obviously wrong than either
+   width is on its own.
 
 ---
 
 See also: [ART.md](ART.md) for how a sprite is made,
 [ARCHITECTURE.md](ARCHITECTURE.md) §3 for the scene hierarchy and why panels are
-built last, and [NEXT_TASKS.md](NEXT_TASKS.md) for the Progress panel and Main
-Menu this document's language should be extended to when they are built.
+built last, and [NEXT_TASKS.md](NEXT_TASKS.md) for what is still owed. The Main
+Menu that footer used to point forward to is specified in §6.

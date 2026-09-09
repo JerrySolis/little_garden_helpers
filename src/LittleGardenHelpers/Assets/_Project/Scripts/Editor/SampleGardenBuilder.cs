@@ -86,9 +86,10 @@ namespace LGH.EditorTools
         // under WCAG AA. This value lifts every text pair by about 1.3x:
         // 5.09:1 on green, 4.87:1 on blue, 11.72:1 on panel_cream.
         //
-        // Two runtime views hold the same colour for labels they build
-        // themselves - SeedPicker and AchievementsScreen. Change all three
-        // together or the scene grows a second ink again. See docs/UI.md §1.
+        // Four runtime views hold the same colour for labels they build
+        // themselves - SeedPicker, AchievementsScreen, ProgressScreen and
+        // MainMenuScreen. Change all five together or the scene grows a second
+        // ink again. See docs/UI.md §1.
         private static readonly Color Ink = new Color(0.227f, 0.196f, 0.149f);
 
         // Text that is present but secondary: a progress line, a badge summary.
@@ -567,9 +568,19 @@ namespace LGH.EditorTools
             //     Caption                                ->  +714 .. +758
             //     Row                                    ->  +474 .. +698
             //   GardenGrid   centre, (0,40)   (720,720)  ->  cells +380 .. -300
-            //   LearnButton  bottom, (0,446)  (560,140)  ->  -584 .. -444
-            //   BadgesButton bottom, (0,278)  (560,132)  ->  -748 .. -616
-            //   MessagePanel bottom, (0,110)  (760,140)  ->  -920 .. -780
+            //   LearnButton  bottom, (0,446)   (560,140) ->  -584 .. -444
+            //   BadgesButton bottom, (-144,278) (272,132) ->  -748 .. -616
+            //   ProgressBtn  bottom, ( 144,278) (272,132) ->  -748 .. -616
+            //   MessagePanel bottom, (0,110)    (760,140) ->  -920 .. -780
+            //
+            // Progress SHARES the badges row rather than adding a fourth one.
+            // A third 132 button plus its 32 gap costs 164 units, and the only
+            // place that can come from is the grid-to-Learn gap - which is
+            // already the binding constraint on the aspect envelope below, so
+            // a fourth row would narrow the supported envelope instead of
+            // costing nothing. Two 272-wide halves keep every number on this
+            // map unchanged. See docs/UI.md section 1 for the split-button
+            // role and section 7 for its dp check.
             //
             // The picker is top-anchored rather than centred: centred, its
             // distance below the HUD swung by 170 units across the devices we
@@ -672,11 +683,33 @@ namespace LGH.EditorTools
                 new Vector2(0, 446), new Vector2(560, 140), "button_green", "Learn and Play", 48);
             AddButtonGlyph(learnButton, "icon_book", new Vector2(148, 16), new Vector2(-32, -16));
 
-            // "My Badges" sits below Learn and Play, both within thumb reach at
-            // the bottom of a tablet held in two hands.
+            // Badges and Progress share one row below Learn and Play, both
+            // within thumb reach at the bottom of a tablet held in two hands.
+            //
+            // 272 + 16 + 272 is the same 560 the row above occupies, so the
+            // bottom of the screen still reads as one column. The labels drop
+            // from Heading 48 to Reading 40 because the label well is 168 units
+            // wide instead of 380: "My Badges" at 48 does not fit, and making
+            // the buttons wider than the row above them is not an option.
+            //
+            // Both keep a glyph. A child who cannot yet read either word can
+            // still learn that the badge shape is the badges and the glove is
+            // the work they have done - that is the whole of rule 3 in
+            // docs/UI.md section 1.
             Button badgesButton = MakeButton("BadgesButton", canvasRect, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0, 278), new Vector2(560, 132), "button_orange", "My Badges", 48);
-            AddButtonGlyph(badgesButton, "reward_badge", new Vector2(148, 14), new Vector2(-32, -14));
+                new Vector2(-144, 278), new Vector2(272, 132), "button_orange", "Badges", 40);
+            AddButtonGlyph(badgesButton, "reward_badge", new Vector2(88, 14), new Vector2(-16, -14),
+                glyphSize: 64, glyphX: 44);
+
+            // "My Work", not "Progress". Progress is not a Grade 3 word - the
+            // same test that spells the ampersand out as "and" - and at Reading
+            // 40 it is also wider than the well. The panel behind this button
+            // carries the same two words, so a child never has to work out that
+            // what opened is what they tapped.
+            Button progressButton = MakeButton("ProgressButton", canvasRect, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(144, 278), new Vector2(272, 132), "button_blue", "My Work", 40);
+            AddButtonGlyph(progressButton, "tool_glove", new Vector2(88, 14), new Vector2(-16, -14),
+                glyphSize: 64, glyphX: 44);
 
 
             // Drops and coins are built after the garden and its buttons so
@@ -686,10 +719,18 @@ namespace LGH.EditorTools
 
             // Panels are built last so they are the final siblings and draw over
             // the garden. Their backdrops also eat taps, or a child would hit a
-            // plot through an open panel. The toast comes after both panels so a
-            // badge earned inside the quiz is still visible.
+            // plot through an open panel.
+            //
+            // The menu goes after the other three and the toast after all four,
+            // and neither is arbitrary: GardenScreen.Start calls
+            // CheckAchievements before it leaves Boot, so a badge the profile
+            // already qualified for is announced while the menu is what is on
+            // screen. The toast has to be the last sibling or it drops in
+            // behind the menu card.
             QuizScreen quizScreen = BuildQuizPanel(canvasRect);
             AchievementsScreen achievementsScreen = BuildBadgesPanel(canvasRect);
+            ProgressScreen progressScreen = BuildProgressPanel(canvasRect);
+            MainMenuScreen mainMenuScreen = BuildMainMenuPanel(canvasRect);
             AchievementToast achievementToast = BuildToast(canvasRect);
 
             var screen = canvasGo.AddComponent<GardenScreen>();
@@ -706,6 +747,9 @@ namespace LGH.EditorTools
             screenSo.FindProperty("badgesButton").objectReferenceValue = badgesButton;
             screenSo.FindProperty("achievementsScreen").objectReferenceValue = achievementsScreen;
             screenSo.FindProperty("achievementToast").objectReferenceValue = achievementToast;
+            screenSo.FindProperty("progressButton").objectReferenceValue = progressButton;
+            screenSo.FindProperty("progressScreen").objectReferenceValue = progressScreen;
+            screenSo.FindProperty("mainMenuScreen").objectReferenceValue = mainMenuScreen;
             screenSo.FindProperty("feedbackLayer").objectReferenceValue = feedbackLayer;
             screenSo.FindProperty("butterfly").objectReferenceValue = butterfly;
 
@@ -1054,6 +1098,326 @@ namespace LGH.EditorTools
         }
 
         // ---------------------------------------------------------------------
+        // Progress
+        // ---------------------------------------------------------------------
+
+        /// <summary>
+        /// "My Work": what the child has done, read back to them.
+        ///
+        /// Every number on this panel was already in the save file and none of
+        /// it was ever on screen. The panel adds no data - it is a window, so
+        /// ProgressScreen fills all three sections at runtime from the profile
+        /// and this method only lays out the empty frames.
+        ///
+        /// Card-local vertical budget, card 960 x 1540, measured down from the
+        /// card's top edge. Move any of these and redo the arithmetic:
+        ///
+        ///   Title            74 .. 114     (Display 56)
+        ///   Summary         156 .. 180     (Label 32)
+        ///   Stat grid       228 .. 512     3 x 2 of 280 x 132, spacing 20
+        ///   Crop meter cap  560 .. 600     (Label 32, filled at runtime)
+        ///   Crop meter      616 .. 736     480 x 120
+        ///   Crop shelf      760 .. 960     4 of 208 x 200, spacing 16
+        ///   Quiz caption   1008 .. 1048    (Label 32)
+        ///   Quiz list      1064 .. 1484    3 of 860 x 132, spacing 12
+        ///   card bottom    1540            -> 56 of margin
+        ///
+        /// There is no ScrollRect, exactly as on the badges panel: a fourth
+        /// quiz row or a fifth crop would be invisible rather than clipped, so
+        /// both are a backlog item before they are a content edit.
+        /// </summary>
+        private static ProgressScreen BuildProgressPanel(RectTransform canvasRect)
+        {
+            Image backdrop = MakeImage("ProgressPanel", canvasRect, Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero, stretch: true);
+            backdrop.sprite = ArtPack.Load("white");
+            backdrop.color = new Color(0.10f, 0.16f, 0.12f, 0.55f);
+            backdrop.raycastTarget = true;
+
+            Image card = MakeImage("Card", backdrop.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(960, 1540));
+            card.sprite = ArtPack.Load("panel_cream");
+            card.type = Image.Type.Sliced;
+
+            RectTransform cardRect = card.rectTransform;
+
+            TMP_Text title = MakeLabel("Title", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, -74), new Vector2(620, 80), 56, TextAlignmentOptions.Center);
+            title.text = "My Work";
+            title.color = Ink;
+
+            TMP_Text summary = MakeLabel("Summary", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, -156), new Vector2(720, 48), 32, TextAlignmentOptions.Center);
+            summary.color = MutedInk;
+
+            // 120, like every other panel close disc and for the same reason:
+            // a child who cannot get out of a panel is stuck.
+            Button close = MakeButton("CloseButton", cardRect, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-72, -72), new Vector2(120, 120), "btn_close", null, 0);
+            close.image.type = Image.Type.Simple;
+            close.image.preserveAspect = true;
+
+            // Six counters, three across. Read left to right they are the life
+            // of one plant - planted, watered, weeded, picked - and then the
+            // two learning counts. Each cell is an icon, the number at Heading
+            // 48, and one word at Label 32 under it.
+            RectTransform statGrid = MakeGrid("StatGrid", cardRect, new Vector2(0, -228),
+                new Vector2(880, 284), new Vector2(280, 132), new Vector2(20, 20), 3);
+
+            // The one place meter_fill_growth is used. docs/UI.md section 5
+            // rejects it on the plot - it would cover the crown of the plant
+            // and duplicate what the sprite already says - and reserves it for
+            // here, where it is wide enough to read and answers a question the
+            // garden screen never asks: how much of the whole garden have you
+            // grown?
+            //
+            // 480 x 120 is 4:1 because both meter sprites are 512 x 128 and
+            // Image.Type.Filled does not slice: any other ratio squashes the
+            // rounded caps. Same constraint as the plot's 192 x 48 meter.
+            TMP_Text meterLabel = MakeLabel("CropMeterLabel", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, -580), new Vector2(880, 40), 32, TextAlignmentOptions.Center);
+            meterLabel.color = Ink;
+
+            Image meterFrame = MakeImage("CropMeter", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, -676), new Vector2(480, 120));
+            meterFrame.sprite = ArtPack.Load("meter_frame");
+            meterFrame.type = Image.Type.Simple;
+            meterFrame.preserveAspect = false;
+            meterFrame.raycastTarget = false;
+
+            Image meterFill = MakeImage("Fill", meterFrame.rectTransform, Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero, stretch: true);
+            meterFill.sprite = ArtPack.Load("meter_fill_growth");
+            meterFill.type = Image.Type.Filled;
+            meterFill.fillMethod = Image.FillMethod.Horizontal;
+            meterFill.fillOrigin = (int)Image.OriginHorizontal.Left;
+            meterFill.fillAmount = 0f;
+            meterFill.raycastTarget = false;
+
+            // One cell per crop in the catalogue. A crop never harvested shows
+            // its seed sprite rather than a greyed ripe one - a sprite swap
+            // instead of a tint, and truer: the eggplant is not locked, it is
+            // not grown yet.
+            RectTransform cropGrid = MakeGrid("CropShelf", cardRect, new Vector2(0, -760),
+                new Vector2(880, 200), new Vector2(208, 200), new Vector2(16, 0), 4);
+
+            TMP_Text quizCaption = MakeLabel("QuizCaption", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, -1028), new Vector2(880, 40), 32, TextAlignmentOptions.Center);
+            quizCaption.text = "My last quizzes";
+            quizCaption.color = Ink;
+
+            RectTransform quizList = MakeGrid("QuizList", cardRect, new Vector2(0, -1064),
+                new Vector2(860, 420), new Vector2(860, 132), new Vector2(0, 12), 1);
+
+            var screen = backdrop.gameObject.AddComponent<ProgressScreen>();
+            var so = new SerializedObject(screen);
+            so.FindProperty("panel").objectReferenceValue = backdrop.gameObject;
+            so.FindProperty("closeButton").objectReferenceValue = close;
+            so.FindProperty("summaryLabel").objectReferenceValue = summary;
+            so.FindProperty("statGrid").objectReferenceValue = statGrid;
+            so.FindProperty("statCellSprite").objectReferenceValue = ArtPack.Load("button_cream");
+            FillStatIcons(so.FindProperty("statIcons"));
+            so.FindProperty("cropMeterFill").objectReferenceValue = meterFill;
+            so.FindProperty("cropMeterLabel").objectReferenceValue = meterLabel;
+            so.FindProperty("cropGrid").objectReferenceValue = cropGrid;
+            so.FindProperty("cropCellSprite").objectReferenceValue = ArtPack.Load("button_cream");
+            so.FindProperty("cropGrownCellSprite").objectReferenceValue = ArtPack.Load("button_green");
+            so.FindProperty("quizList").objectReferenceValue = quizList;
+            so.FindProperty("quizRowSprite").objectReferenceValue = ArtPack.Load("button_cream");
+            so.FindProperty("quizPerfectSprite").objectReferenceValue = ArtPack.Load("mark_correct");
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            backdrop.gameObject.SetActive(false);
+            return screen;
+        }
+
+        /// <summary>
+        /// Indexed by ProgressScreen.StatCaptions: planted, watered, weeded,
+        /// picked, quizzes, perfect. The first four are the same hint glyphs
+        /// the plots use, so the picture a child learns on a plot is the
+        /// picture that counts it here.
+        /// </summary>
+        private static void FillStatIcons(SerializedProperty property)
+        {
+            string[] names =
+            {
+                "hint_plant", "hint_water", "hint_weed", "hint_harvest", "icon_book", "reward_star"
+            };
+
+            property.arraySize = names.Length;
+            for (int i = 0; i < names.Length; i++)
+            {
+                property.GetArrayElementAtIndex(i).objectReferenceValue = ArtPack.Load(names[i]);
+            }
+        }
+
+        /// <summary>
+        /// A top-anchored grid whose cells a screen fills at runtime. Pivot and
+        /// anchor are both (0.5, 1) so the position given is the grid's top
+        /// edge measured down from its parent's - which is how the vertical
+        /// budgets in this file are written.
+        /// </summary>
+        private static RectTransform MakeGrid(string name, RectTransform parent, Vector2 position,
+            Vector2 size, Vector2 cellSize, Vector2 spacing, int columns)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(GridLayoutGroup));
+            RectTransform rect = go.GetComponent<RectTransform>();
+            rect.SetParent(parent, false);
+            rect.anchorMin = new Vector2(0.5f, 1f);
+            rect.anchorMax = new Vector2(0.5f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.anchoredPosition = position;
+            rect.sizeDelta = size;
+
+            var grid = go.GetComponent<GridLayoutGroup>();
+            grid.cellSize = cellSize;
+            grid.spacing = spacing;
+            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            grid.constraintCount = columns;
+            grid.childAlignment = TextAnchor.UpperCenter;
+
+            return rect;
+        }
+
+        // ---------------------------------------------------------------------
+        // Main menu
+        // ---------------------------------------------------------------------
+
+        /// <summary>
+        /// The screen the app opens on. The manuscript's Alpha Testing table
+        /// opens with "The application should start successfully and display
+        /// the main menu"; this is the screen that makes that row true.
+        ///
+        /// A panel over the garden, not a scene of its own: a second scene
+        /// would need its own camera, EventSystem and canvas, and would cost a
+        /// scene load - a visible hitch on the i3 / 4 GB floor - to reach a
+        /// garden that is already built. This costs one SetActive.
+        ///
+        /// The card is sized from its content rather than matched to the other
+        /// three cabinets, which are 1540 tall because they hold 1540 units of
+        /// content. Card-local vertical budget, card 960 x 832, measured down
+        /// from the card's top edge:
+        ///
+        ///     0 ..  40   card margin
+        ///    40 .. 300   TitlePlate       260
+        ///   300 .. 340   gap               40
+        ///   340 .. 396   Caption           56   (filled at runtime)
+        ///   396 .. 420   gap               24   (a title and the thing it titles)
+        ///   420 .. 552   StatusRow        132   (chips built at runtime)
+        ///   552 .. 592   gap               40
+        ///   592 .. 792   PlayButton       200
+        ///   792 .. 832   card margin       40
+        ///
+        /// No close button. Every other panel has one because it was opened
+        /// over something a child asked for; this was not, and a close disc
+        /// here could only do what Play already does. Play is the single exit.
+        ///
+        /// docs/UI.md §6 has the whole spec, including where a Settings button
+        /// goes when NEXT_TASKS.md §5 exists - one more row at the bottom and
+        /// the card grows to 960 x 1012.
+        /// </summary>
+        private static MainMenuScreen BuildMainMenuPanel(RectTransform canvasRect)
+        {
+            Image backdrop = MakeImage("MainMenuPanel", canvasRect, Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero, stretch: true);
+            backdrop.sprite = ArtPack.Load("white");
+            backdrop.color = new Color(0.10f, 0.16f, 0.12f, 0.55f);
+            backdrop.raycastTarget = true;
+
+            Image card = MakeImage("Card", backdrop.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(960, 832));
+            card.sprite = ArtPack.Load("panel_cream");
+            card.type = Image.Type.Sliced;
+
+            RectTransform cardRect = card.rectTransform;
+
+            // The game has no logo and this is the only screen with room for
+            // its name, so the name goes on a signboard - which is what a
+            // garden puts its name on. panel_wood's 9-slice border is 80, so
+            // at pixelsPerUnitMultiplier 1 the two vertical borders take 160
+            // of the plate's 260 and nothing overlaps.
+            Image plate = MakeImage("TitlePlate", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, -170), new Vector2(800, 260));
+            plate.sprite = ArtPack.Load("panel_wood");
+            plate.type = Image.Type.Sliced;
+            plate.raycastTarget = false;
+
+            // Display 56 on two lines, split with an explicit newline:
+            // "Little Garden Helpers" is about 588 units at 56 and would
+            // otherwise sit on one line inside the 720-wide well. It does not
+            // get a sixth type step - the lockup takes its presence from the
+            // plate and the two lines, not from a bigger number.
+            TMP_Text title = MakeLabel("Title", plate.rectTransform, Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero, 56, TextAlignmentOptions.Center, wrap: true);
+            title.rectTransform.offsetMin = new Vector2(40, 40);
+            title.rectTransform.offsetMax = new Vector2(-40, -40);
+            title.text = "Little Garden\nHelpers";
+            title.color = Ink;
+
+            // The caption names the first chip, so the sentence and the row
+            // below say the same thing twice - once in words and once in
+            // pictures. MainMenuScreen fills it and moves it: with no chips it
+            // re-centres over the whole band at -446.
+            //
+            // The longest string, "Welcome! Let's plant a seed.", is about 538
+            // units at TMP 40 against 800 available.
+            TMP_Text caption = MakeLabel("Caption", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, -368), new Vector2(800, 56), 40, TextAlignmentOptions.Center);
+            caption.color = Ink;
+
+            // Up to four chips, one per kind of job the garden needs doing,
+            // built at runtime from GardenService.NextAction - the same call
+            // the plot hints use, so the two can never disagree. There are
+            // four kinds and only four, so the row is at most
+            // 4 x 208 + 3 x 16 = 880, which is exactly the grid: this is the
+            // one grid in the build that cannot overflow.
+            RectTransform statusRow = MakeGrid("StatusRow", cardRect, new Vector2(0, -420),
+                new Vector2(880, 132), new Vector2(208, 132), new Vector2(16, 0), 4);
+
+            // Hero, 560 x 200 - used once, here. A 140-tall button among
+            // nothing else reads as one option out of several that were left
+            // out, and this screen has exactly one thing to do. Its glyph is
+            // the 120 disc rather than the 84 for the same reason: the glyph
+            // is sized to the button.
+            Button play = MakeButton("PlayButton", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, -692), new Vector2(560, 200), "button_green", "Play", 48);
+            AddButtonGlyph(play, "btn_play", new Vector2(192, 24), new Vector2(-32, -24),
+                glyphSize: 120, glyphX: 100);
+
+            var screen = backdrop.gameObject.AddComponent<MainMenuScreen>();
+            var so = new SerializedObject(screen);
+            so.FindProperty("panel").objectReferenceValue = backdrop.gameObject;
+            so.FindProperty("playButton").objectReferenceValue = play;
+            so.FindProperty("captionLabel").objectReferenceValue = caption;
+            so.FindProperty("statusRow").objectReferenceValue = statusRow;
+            FillNeedGlyphs(so.FindProperty("needGlyphs"));
+
+            // Passed in rather than left at its default so the menu's count of
+            // plots and PlotManager's can never drift.
+            so.FindProperty("plotCount").intValue = PlotCount;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            backdrop.gameObject.SetActive(false);
+            return screen;
+        }
+
+        /// <summary>
+        /// Indexed the way MainMenuScreen counts: harvest, water, weed, plant.
+        /// The same four hint glyphs the plots use, so the picture a child
+        /// learns on a plot is the picture that counts it on the menu.
+        /// </summary>
+        private static void FillNeedGlyphs(SerializedProperty property)
+        {
+            string[] names = { "hint_harvest", "hint_water", "hint_weed", "hint_plant" };
+
+            property.arraySize = names.Length;
+            for (int i = 0; i < names.Length; i++)
+            {
+                property.GetArrayElementAtIndex(i).objectReferenceValue = ArtPack.Load(names[i]);
+            }
+        }
+
+        // ---------------------------------------------------------------------
         // Seed picker
         // ---------------------------------------------------------------------
 
@@ -1283,18 +1647,25 @@ namespace LGH.EditorTools
         }
 
         /// <summary>
-        /// Puts an 84-unit glyph on the left of a wide button and pushes the
-        /// label clear of it.
+        /// Puts a glyph on the left of a button and pushes the label clear of
+        /// it.
         ///
-        /// Both wide buttons carry a word AND a picture: a child who cannot yet
-        /// read "My Badges" can still learn that the badge shape is where the
-        /// badges are. The insets are passed in because the two buttons are 140
-        /// and 132 tall, so their labels are not inset by the same amount.
+        /// Every wide button carries a word AND a picture: a child who cannot
+        /// yet read "Badges" can still learn that the badge shape is where the
+        /// badges are. The insets are passed in because the buttons are not all
+        /// the same height, so their labels are not inset by the same amount.
+        ///
+        /// The defaults are the size ladder's in-button glyph, 84 at x 86, which
+        /// is what a 560-wide button takes. The two 272-wide halves of the
+        /// badges row pass the 64 chip-icon size at x 44 instead: an 84 glyph
+        /// there would leave 148 units of label well, and "My Work" at Reading
+        /// 40 needs about 140 of it.
         /// </summary>
-        private static void AddButtonGlyph(Button button, string spriteName, Vector2 labelMin, Vector2 labelMax)
+        private static void AddButtonGlyph(Button button, string spriteName, Vector2 labelMin, Vector2 labelMax,
+            float glyphSize = 84f, float glyphX = 86f)
         {
             Image glyph = MakeImage("Glyph", button.image.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                new Vector2(86, 0), new Vector2(84, 84));
+                new Vector2(glyphX, 0), new Vector2(glyphSize, glyphSize));
             glyph.sprite = ArtPack.Load(spriteName);
             glyph.preserveAspect = true;
             glyph.raycastTarget = false;

@@ -39,6 +39,13 @@ namespace LGH.Runtime
         [SerializeField] private AchievementsScreen achievementsScreen;
         [SerializeField] private AchievementToast achievementToast;
 
+        [Header("Progress")]
+        [SerializeField] private Button progressButton;
+        [SerializeField] private ProgressScreen progressScreen;
+
+        [Header("Main menu")]
+        [SerializeField] private MainMenuScreen mainMenuScreen;
+
         [Header("Feedback")]
         [Tooltip("Pooled water drops and flying rewards. Optional: without it " +
                  "the garden still plays, just more quietly.")]
@@ -117,6 +124,16 @@ namespace LGH.Runtime
                 });
             }
 
+            if (progressButton != null)
+            {
+                progressButton.onClick.RemoveAllListeners();
+                progressButton.onClick.AddListener(() =>
+                {
+                    AudioManager.Play(SoundId.UiPanel);
+                    _game.GoTo(GameState.Progress);
+                });
+            }
+
             _game.StateChanged += OnStateChanged;
 
             // One subscription for the whole game: whatever earns a badge -
@@ -131,8 +148,13 @@ namespace LGH.Runtime
 
             // Everything is wired, so leave Boot. Done last on purpose: the
             // subscription above has to exist before the first transition, or
-            // nothing would be listening to it.
-            _game.GoTo(GameState.Garden);
+            // nothing would be listening to it - which is also why a badge the
+            // profile already qualified for can be announced over the menu.
+            //
+            // A scene without a menu wired goes straight to the garden, the
+            // same null check every other panel gets. A hand-built scene still
+            // plays.
+            _game.GoTo(mainMenuScreen != null ? GameState.MainMenu : GameState.Garden);
         }
 
         /// <summary>
@@ -143,6 +165,8 @@ namespace LGH.Runtime
         {
             if (previous == GameState.Quiz && quizScreen != null) quizScreen.Hide();
             if (previous == GameState.Badges && achievementsScreen != null) achievementsScreen.Hide();
+            if (previous == GameState.Progress && progressScreen != null) progressScreen.Hide();
+            if (previous == GameState.MainMenu && mainMenuScreen != null) mainMenuScreen.Hide();
 
             switch (next)
             {
@@ -151,6 +175,12 @@ namespace LGH.Runtime
                     break;
                 case GameState.Badges:
                     OpenBadges();
+                    break;
+                case GameState.Progress:
+                    OpenProgress();
+                    break;
+                case GameState.MainMenu:
+                    OpenMainMenu();
                     break;
             }
         }
@@ -193,6 +223,39 @@ namespace LGH.Runtime
             }
 
             achievementsScreen.Open();
+        }
+
+        /// <summary>
+        /// The progress panel reads the profile and writes nothing, so unlike
+        /// the quiz there is no state to hand it - it takes what GameManager
+        /// already holds.
+        /// </summary>
+        private void OpenProgress()
+        {
+            if (progressScreen == null)
+            {
+                Debug.LogError("[GardenScreen] Progress requested but no progress screen is assigned.");
+                _game.GoTo(GameState.Garden);
+                return;
+            }
+
+            progressScreen.Open();
+        }
+
+        /// <summary>
+        /// The launch screen. Like the progress panel it reads the profile and
+        /// writes nothing, so there is no state to hand it.
+        /// </summary>
+        private void OpenMainMenu()
+        {
+            if (mainMenuScreen == null)
+            {
+                Debug.LogError("[GardenScreen] Main menu requested but no main menu screen is assigned.");
+                _game.GoTo(GameState.Garden);
+                return;
+            }
+
+            mainMenuScreen.Open();
         }
 
         private void OnDestroy()

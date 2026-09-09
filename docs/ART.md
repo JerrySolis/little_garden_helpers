@@ -22,6 +22,7 @@ output.
 | Contact sheet | `docs/art/contact-sheet.png` |
 | Plot preview at true size | `docs/art/plot-preview.png` |
 | Garden screen preview at true size | `docs/art/ui-preview.png` |
+| Main menu preview at true size | `docs/art/menu-preview.png` |
 | How the sprites are laid out on screen | [UI.md](UI.md) |
 | The generator | `tools/art/` |
 
@@ -32,7 +33,7 @@ page — they need `git lfs pull` and nothing else. Node is only needed to
 
 ## What is in it
 
-73 sprites, in seven groups:
+76 sprites, in seven groups:
 
 - **Plot** (7) — the soil bed watered, dry and with a planting hole; the timber
   raised-bed frame; a weed and a weed patch; a clay pot.
@@ -42,8 +43,10 @@ page — they need `git lfs pull` and nothing else. Node is only needed to
   harvest.
 - **Tools** (5) — watering can, trowel, glove, basket, seed packet.
 - **Rewards** (6) — coin, star, badge, heart, sun, water drop.
-- **UI** (26) — buttons, panels, meters, round icon buttons, quiz marks, a
-  speech bubble, the lesson book glyph, and the 1×1 white fill.
+- **UI** (29) — buttons, panels, meters, round icon buttons, quiz marks, a
+  speech bubble, the lesson book glyph, the 1×1 white fill, and the app mark
+  (`app_mark` plus the two Android adaptive-icon layers `app_icon_bg` and
+  `app_icon_fg` — see "The app mark" below).
 - **World** (9) — sky, hills, seamless grass and earth tiles, fence, tree, bush,
   signboard, butterfly.
 
@@ -64,6 +67,9 @@ node preview-plot.mjs 2      # ...at 2x, to inspect detail
 node preview-ui.mjs          # render the whole garden screen at reference size
 node preview-ui.mjs 0.703    # ...at an 800x1280 tablet's real pixel scale
 node preview-ui.mjs 1 grey   # ...in greyscale, for the colour-blind check
+
+node preview-ui.mjs menu 0.703          # the main menu instead of the garden
+node preview-ui.mjs menu 0.703 chips=   # ...in its all-growing state
 ```
 
 ![The plot at true size](art/plot-preview.png)
@@ -78,8 +84,11 @@ ones. It happened again to `icon_book`'s ruled page lines, which is why that
 sprite is three shapes.
 
 `preview-plot.mjs` shows one plot; `preview-ui.mjs` shows the whole garden
-screen laid out to [UI.md](UI.md). Both copy their geometry from the code, so
-when a layout moves, move it there too or they stop telling the truth.
+screen, or the main menu with `menu`, laid out to [UI.md](UI.md). Both copy
+their geometry from the code, so when a layout moves, move it there too or they
+stop telling the truth. **That is not hypothetical:** `preview-ui.mjs` went on
+drawing the pre-split badges row after the builder stopped producing it, and
+nothing failed — see [UI.md](UI.md) §15.
 
 Then let Unity reimport. `ArtPack.Refresh()` clears the editor-side name index
 if you are calling it from a script in the same session.
@@ -134,6 +143,34 @@ The earlier code-drawn placeholder sprites and their generator have been
 removed: the pack covers everything the game draws, and a menu item that
 regenerated ten unused binaries was just clutter. It is in the git history if
 anyone wants it back.
+
+## The app mark
+
+Three sprites in the UI group are the game's identity rather than furniture,
+and they are wired into Player Settings by
+**Little Garden Helpers → Apply Player Settings**, not by hand:
+
+| Sprite | Where it goes |
+|---|---|
+| `app_mark` | Splash-screen logo, Windows standalone icon, and the mark beside the wordmark on the Main Menu |
+| `app_icon_bg` | Android adaptive icon, background layer |
+| `app_icon_fg` | Android adaptive icon, foreground layer |
+
+**No lettering, on purpose.** An icon is read at 48 dp, where a word is a grey
+smear — and `resvg` renders text with whatever font the building machine
+happens to have installed, which would break the pack's "byte-identical on any
+machine" guarantee. The game's name goes on the Main Menu in TextMeshPro type,
+where Unity owns the font.
+
+**Two layers, on purpose.** `AndroidMinSdkVersion` is 26, and at 26+ adaptive
+is the *only* icon kind Unity 6 offers for Android. The launcher owns the
+silhouette — circle, squircle or teardrop, depending on the phone's skin —
+masks both layers to it, and parallaxes the foreground against the background
+when the icon is touched. So the two layers are drawn full-bleed with no
+rounded corners of their own, and everything that must survive the mask sits
+inside the middle 66% of the square. `app_mark`'s rounded plate is for the
+places that are *not* masked; putting it into an adaptive layer would come out
+as a small square inside a circle.
 
 ## Sliced sprites
 

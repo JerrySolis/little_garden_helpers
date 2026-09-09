@@ -80,15 +80,33 @@ Everything here is a MonoBehaviour in `LGH.Runtime`. They are the objects that
 the child looking at?".
 
 ```
-Boot ──► Garden ◄──► Quiz
-            ▲
-            └──────► Badges
+Boot ──► MainMenu ──► Garden ◄──► Quiz
+                         ▲
+                         ├──────► Badges
+                         └──────► Progress
 ```
 
 - **Boot** — from `Awake` until the garden has finished wiring itself up.
+- **MainMenu** — the first thing the app shows. A panel over the already-built
+  garden, not a scene: see [UI.md](UI.md) §6. It is entered once, from Boot, and
+  **nothing leads back to it** — Play is the only edge out, and there is no
+  route in from Garden. That is deliberate and its cost is written down in
+  UI.md; if the team ever wants it re-enterable, the two options are the Android
+  hardware Back button or a HUD disc the HUD has no room for.
 - **Garden** — the normal state; the plots, the seed picker and the HUD.
-- **Quiz** / **Badges** — panels laid *over* the garden in the same scene. The
-  garden is never unloaded, so the profile and the growing plants survive.
+- **Quiz** / **Badges** / **Progress** — panels laid *over* the garden in the
+  same scene. The garden is never unloaded, so the profile and the growing
+  plants survive. **Progress** is read-only: it draws `PlayerStats` and
+  `QuizHistory` and writes nothing back, so it can be rebuilt from scratch on
+  every open with no state to keep in step.
+
+`GardenScreen.Start` ends in `GoTo(GameState.MainMenu)` — or
+`GoTo(GameState.Garden)` if no `MainMenuScreen` is wired, the same null-check
+the other three panels get, so a hand-built scene still plays.
+
+`GameState` values are **appended, never reordered.** Nothing serializes one
+today, but they appear in logs and in anything that reads them by number, and
+renumbering silently rewrites that history.
 
 `GameManager.GoTo(GameState.Quiz)` is the only way to move. It raises
 `StateChanging(from, to)` **before** `CurrentState` changes and
@@ -200,12 +218,15 @@ Garden.unity
         │   ├── GardenPlot_1
         │   ├── GardenPlot_2
         │   └── GardenPlot_3
-        ├── Message
+        ├── MessagePanel       cream card, shown with the text and hidden with it
         ├── LearnButton
-        ├── BadgesButton
+        ├── BadgesButton       left half of the shared row
+        ├── ProgressButton     right half of the shared row
         ├── PlotFx             nested canvas: pooled drops and rewards
         ├── QuizPanel
         ├── BadgesPanel
+        ├── ProgressPanel
+        ├── MainMenuPanel      the launch screen (UI.md §6)
         └── AchievementToast
 ```
 
@@ -218,6 +239,10 @@ Two notes that are easy to trip over:
 - **Panels are built last** so they are the final siblings and therefore draw
   over the garden. Their backdrops also absorb taps, or a child could hit a plot
   through an open panel. If you reorder them, that is what you are changing.
+  **`MainMenuPanel` goes after the other three and before the toast:**
+  `GardenScreen.Start` calls `CheckAchievements()` before it leaves Boot, so a
+  badge can be announced while the menu is on screen, and the toast has to
+  outrank it.
 
 ---
 
@@ -258,7 +283,8 @@ Assets/_Project/
 │   │   │              SystemClock)
 │   │   ├── Views/     one class per screen or per unit    (GardenScreen, GardenPlotView,
 │   │   │              SeedPicker, QuizScreen, AchievementsScreen,
-│   │              AchievementToast, MuteToggle)
+│   │              ProgressScreen, MainMenuScreen, AchievementToast,
+│   │              MuteToggle)
 │   │   └── Data/      ScriptableObject authoring types    (PlantDefinitionAsset, QuizAsset,
 │   │                  AchievementCatalogueAsset, SoundLibrary)
 │   └── Editor/        LGH.Editor  — tooling; never ships in a build

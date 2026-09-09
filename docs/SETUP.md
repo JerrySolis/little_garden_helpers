@@ -84,6 +84,52 @@ the build settings, so pressing Play from a fresh open loads it.
 The `LGH.Tests.EditMode` suite should pass. If the assembly does not appear, the
 Test Framework package is missing from `Packages/manifest.json`.
 
+### Running them without the editor
+
+Unity will run the same suite from the command line, which is how
+`docs/test-results/editmode-results.xml` — the artefact the manuscript cites —
+is produced. **Close the editor first:** a second Unity cannot open a project
+that already has `Temp/UnityLockfile` in it.
+
+```powershell
+& "C:\Program Files\Unity\Hub\Editor\6000.6.0f1\Editor\Unity.exe" `
+  -batchmode -nographics `
+  -projectPath "src\LittleGardenHelpers" `
+  -runTests -testPlatform EditMode `
+  -testResults "docs\test-results\editmode-results.xml" `
+  -logFile "$env:TEMP\lgh-tests.log"
+```
+
+No `-quit` on a test run — it kills the run before the results are written.
+Exit code 0 means every test passed, 2 means some failed, 3 means the run
+itself broke. **Do not trust the exit code for compile errors**: a `-quit` run
+has returned 0 on a project that would not compile, so grep the log for
+`error CS` as well.
+
+The same mechanism runs a menu item headlessly, which is how the three
+settings-and-build tools below are meant to be driven:
+
+```powershell
+-executeMethod LGH.EditorTools.AudioImportSettings.ApplyToAll
+-executeMethod LGH.EditorTools.PlayerSettingsSetup.Apply
+-executeMethod LGH.EditorTools.BuildAndroid.Apk     # add -buildTarget Android
+```
+
+> **Trap: an Android build dirties files you did not edit.** Switching the
+> active build target rewrites `Assets/Settings/UniversalRP.asset` (URP's
+> shader-prefilter flags) and populates `m_RuntimeSettings` in
+> `UniversalRenderPipelineGlobalSettings.asset`. Both are derived state, both
+> will flip again the next time somebody switches platform, and both belong in
+> their own commit rather than smuggled into a feature one — otherwise two
+> people who last built for different platforms will conflict on them
+> endlessly. The build also leaves `src/LittleGardenHelpers/.utmp/` and
+> `build/outputs/`; both are gitignored.
+>
+> The switch is **sticky** — it lives in `Library/`, so the editor stays in
+> Android mode until somebody changes it. Leave it there. Switching back to
+> Windows costs another full reimport, which is where nearly all of the first
+> build's nine minutes went.
+
 ## 4. Wire up Git
 
 ```powershell
@@ -340,7 +386,7 @@ so change it in `RewardCalculator.ForQuizRepeat` if the panel prefers otherwise.
 
 ### Badges
 
-**My Badges** shows the badge cabinet. Ten badges ship, ordered so the first one
+**Badges** shows the badge cabinet. Ten badges ship, ordered so the first one
 lands within a minute of starting — a child who sees nothing happen for ten
 minutes has no reason to believe badges exist.
 
@@ -349,6 +395,19 @@ child is ("7 / 10"). A badge nobody can see is not a goal.
 
 When one is earned, a banner drops in from the top. Unlocks are queued, because
 harvesting the tenth crop can earn two at once and both deserve to be seen.
+
+### Progress
+
+**My Work**, beside Badges, shows what the child has *done* rather than what
+they have won: the six lifetime counters (planted, watered, weeded, picked,
+quizzes, perfect quizzes), a shelf of every crop with the ones grown at least
+once shown ripe and the rest still as seeds, and the last three quiz attempts.
+
+All of it was already in the save file. `SaveData.PlayerStats` has counted
+since schema v2 and `QuizHistory` keeps every attempt; the panel reads them and
+writes nothing, so it is safe to open at any time and there is no state to keep
+in step. It is the per-child record the beta needs and the "Progress Tracking
+Module" the manuscript commits to.
 
 Badges are measured against **lifetime counts** in `SaveData.Stats`, not against
 what is in the garden right now — harvesting empties a plot, and progress a child

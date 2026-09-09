@@ -1,7 +1,7 @@
 {
   "pack": "Little Garden Helpers 2D asset pack",
   "generatedBy": "tools/art/build-art.mjs",
-  "spriteCount": 73,
+  "spriteCount": 76,
   "sprites": [
     {
       "name": "soil",
@@ -695,6 +695,39 @@
       ],
       "png": "Assets/_Project/Art/Pack/UI/star_empty.png",
       "svg": "art/svg/ui/star_empty.svg"
+    },
+    {
+      "name": "app_mark",
+      "group": "UI",
+      "note": "App icon and splash mark - no lettering",
+      "pixels": [
+        512,
+        512
+      ],
+      "png": "Assets/_Project/Art/Pack/UI/app_mark.png",
+      "svg": "art/svg/ui/app_mark.svg"
+    },
+    {
+      "name": "app_icon_bg",
+      "group": "UI",
+      "note": "Android adaptive icon, background layer",
+      "pixels": [
+        512,
+        512
+      ],
+      "png": "Assets/_Project/Art/Pack/UI/app_icon_bg.png",
+      "svg": "art/svg/ui/app_icon_bg.svg"
+    },
+    {
+      "name": "app_icon_fg",
+      "group": "UI",
+      "note": "Android adaptive icon, foreground layer",
+      "pixels": [
+        512,
+        512
+      ],
+      "png": "Assets/_Project/Art/Pack/UI/app_icon_fg.png",
+      "svg": "art/svg/ui/app_icon_fg.svg"
     },
     {
       "name": "speech_bubble",

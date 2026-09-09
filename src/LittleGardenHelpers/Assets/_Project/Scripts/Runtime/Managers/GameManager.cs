@@ -7,16 +7,23 @@ namespace LGH.Runtime
     /// <summary>
     /// Which screen the child is looking at.
     ///
-    /// Boot lasts only until the garden has finished wiring itself up; the
-    /// game is in Garden for almost all of its life, with Quiz and Badges as
-    /// panels laid over it.
+    /// Boot lasts only until the garden has finished wiring itself up, and
+    /// leads into MainMenu, which is what a launch shows. The game is in
+    /// Garden for almost all of its life after that, with Quiz, Badges,
+    /// Progress and the menu as panels laid over it.
+    ///
+    /// Append new states; never reorder. Nothing serializes a GameState today,
+    /// but the values show up in logs and in anything that reads them by
+    /// number, and renumbering them silently rewrites that history.
     /// </summary>
     public enum GameState
     {
         Boot,
         Garden,
         Quiz,
-        Badges
+        Badges,
+        Progress,
+        MainMenu
     }
 
     /// <summary>

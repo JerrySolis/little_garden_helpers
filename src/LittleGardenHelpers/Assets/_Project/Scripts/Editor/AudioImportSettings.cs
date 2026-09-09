@@ -93,36 +93,21 @@ namespace LGH.EditorTools
                 if (AssetImporter.GetAtPath(path) is AudioImporter) paths.Add(path);
             }
 
-            // Three passes, because the normalize flag and every other setting
-            // are written through two different mechanisms that silently
-            // overwrite each other when they are interleaved.
-
-            // Pass 1: everything the AudioImporter exposes to script.
-            foreach (string path in paths)
-            {
-                Apply((AudioImporter)AssetImporter.GetAtPath(path));
-                AssetDatabase.WriteImportSettingsIfDirty(path);
-            }
-
-            // Pass 2: normalize, which Unity exposes only through
-            // SerializedObject. It has to come after pass 1: writing the
-            // importer's own properties re-serialises it from native state and
-            // throws a pending SerializedObject write away. That is exactly
-            // what made the first version of this menu item report success on
-            // 20 clips while changing the flag on none of them.
-            foreach (string path in paths)
-            {
-                ClearNormalize((AudioImporter)AssetImporter.GetAtPath(path));
-                AssetDatabase.WriteImportSettingsIfDirty(path);
-            }
-
-            // Pass 3: one forced import each, batched into a single refresh.
+            // One pass, batched into a single refresh. An earlier version did
+            // this in three, on the theory that writing the importer's own
+            // properties threw away a pending SerializedObject write - so the
+            // normalize pass had to be separated out and forced. That theory
+            // was wrong: nothing was overwriting anything, the normalize write
+            // was simply never happening. See ClearNormalize.
             try
             {
                 AssetDatabase.StartAssetEditing();
                 foreach (string path in paths)
                 {
-                    AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+                    var importer = (AudioImporter)AssetImporter.GetAtPath(path);
+                    Apply(importer);
+                    ClearNormalize(importer);
+                    importer.SaveAndReimport();
                 }
             }
             finally
@@ -135,40 +120,82 @@ namespace LGH.EditorTools
         }
 
         /// <summary>
-        /// Reads the settings back and says so loudly if they did not take.
+        /// Reads the settings back off disk and says so loudly if they did not
+        /// take.
         ///
         /// This exists because the bug it catches was invisible. The menu item
         /// logged "applied to 20 clip(s)" while the normalize flag on all 20
         /// stayed exactly as it was, and nothing anywhere said otherwise - the
         /// only way to find out was to open a .meta in a text editor. A pass
         /// that cannot fail out loud is a pass nobody checks.
+        ///
+        /// It reads the .meta text, not the importer. An earlier version asked
+        /// the importer, which answers with whatever is in memory - which is
+        /// exactly what the write it is meant to be checking just put there.
+        /// It would have reported success on a write that never reached disk,
+        /// and on a misspelt property name (FindProperty returning null read
+        /// as "not normalised"). The .meta is the only witness that is not
+        /// also the suspect.
         /// </summary>
         private static void Verify(List<string> paths)
         {
-            int stillNormalised = 0;
+            var stillNormalised = new List<string>();
+            var unreadable = new List<string>();
 
             foreach (string path in paths)
             {
-                if (AssetImporter.GetAtPath(path) is not AudioImporter importer) continue;
+                string flag = ReadMetaFlag(path, "normalize");
 
-                var serialized = new SerializedObject(importer);
-                SerializedProperty normalize = serialized.FindProperty("normalize");
-                if (normalize != null && normalize.boolValue) stillNormalised++;
+                if (flag == null) unreadable.Add(Path.GetFileName(path));
+                else if (flag != "0") stillNormalised.Add(Path.GetFileName(path));
             }
 
-            if (stillNormalised > 0)
+            if (stillNormalised.Count > 0)
             {
                 Debug.LogError(
                     $"[LGH] Applied audio import settings to {paths.Count} clip(s), but " +
-                    $"{stillNormalised} still have Normalize switched on. Those clips get " +
-                    "peak-normalised on import, which flattens the levels the pack sets on " +
-                    "purpose - the ambience bed is 11 dB under the music because it is meant " +
-                    "to sit there. See docs/AUDIO.md.");
-                return;
+                    $"{stillNormalised.Count} still read 'normalize: 1' in their .meta after " +
+                    "the forced reimport. Those clips get peak-normalised on import, which " +
+                    "flattens the levels the pack sets on purpose - the ambience bed is 11 dB " +
+                    "under the music because it is meant to sit there. See docs/AUDIO.md.\n" +
+                    string.Join(", ", stillNormalised));
             }
 
-            Debug.Log($"[LGH] Applied audio import settings to {paths.Count} clip(s) under " +
-                      $"{AudioRoot}. Normalize is off on all of them.");
+            if (unreadable.Count > 0)
+            {
+                Debug.LogError(
+                    $"[LGH] {unreadable.Count} clip(s) have no 'normalize' line in their .meta, " +
+                    "so this pass cannot say whether the flag was cleared. Either the .meta is " +
+                    "missing or the AudioImporter's serialised field has been renamed - in " +
+                    "which case ClearNormalize is writing to a property that no longer exists.\n" +
+                    string.Join(", ", unreadable));
+            }
+
+            if (stillNormalised.Count == 0 && unreadable.Count == 0)
+            {
+                Debug.Log($"[LGH] Applied audio import settings to {paths.Count} clip(s) under " +
+                          $"{AudioRoot}. Every .meta on disk reads 'normalize: 0'.");
+            }
+        }
+
+        /// <summary>
+        /// The value of a top-level scalar in an asset's .meta, or null if the
+        /// file or the key is not there.
+        /// </summary>
+        private static string ReadMetaFlag(string assetPath, string key)
+        {
+            string meta = assetPath + ".meta";
+            if (!File.Exists(meta)) return null;
+
+            foreach (string line in File.ReadLines(meta))
+            {
+                string trimmed = line.TrimStart();
+                if (!trimmed.StartsWith(key + ":")) continue;
+
+                return trimmed.Substring(key.Length + 1).Trim();
+            }
+
+            return null;
         }
 
         private static void Apply(AudioImporter importer)
@@ -211,13 +238,20 @@ namespace LGH.EditorTools
         /// is done here rather than in Apply because writing serialized fields
         /// on an importer that is mid-import is not safe; this path runs from
         /// the menu, outside any import.
-        /// It must also run *after* the settings pass in ApplyToAll, never
-        /// before it - see the comment there for what happens otherwise.
+        ///
+        /// The property is "m_Normalize", not "normalize". The .meta writes it
+        /// as "normalize", because Unity strips the m_ prefix and lower-cases
+        /// the first letter when it serialises an importer to YAML - so the
+        /// name you read in the file is not the name FindProperty wants. Every
+        /// earlier version of this method asked for "normalize", got null back,
+        /// and returned without writing anything. FindProperty does not throw
+        /// on a name that does not exist, which is why that was invisible for
+        /// two rewrites.
         /// </summary>
         private static void ClearNormalize(AudioImporter importer)
         {
             var serialized = new SerializedObject(importer);
-            SerializedProperty normalize = serialized.FindProperty("normalize");
+            SerializedProperty normalize = serialized.FindProperty("m_Normalize");
             if (normalize == null) return;
 
             normalize.boolValue = false;

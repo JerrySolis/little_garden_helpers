@@ -18,7 +18,7 @@ row marked **locked** means revising the manuscript before the defense.
 | Content authoring | ScriptableObjects (`PlantDefinitionAsset`, quiz banks, lessons, achievements) | Teammates add crops and quiz items in the Inspector — no code, no database. |
 | Data Tier | JSON via `JsonUtility` → `Application.persistentDataPath`, with `schemaVersion` | Satisfies the Data Tier in the Ch. III three-tier diagram. Not PlayerPrefs. |
 | Testing | Unity Test Framework **1.8.0**, EditMode tests against `LGH.Core` | Makes the Alpha Testing table and the ISO 25010 *maintainability* claim defensible with evidence. |
-| Build | Android APK, **Mono** backend for dev builds, min API 23; Windows standalone for the "computers" claim | IL2CPP is painful on 4 GB RAM and is only required for Play Store distribution. |
+| Build | Android APK, **Mono** backend for dev builds, **min API 26**, target API 36; Windows standalone for the "computers" claim | IL2CPP is painful on 4 GB RAM and is only required for Play Store distribution. |
 | Version control | Git + GitHub, Git LFS for art/audio, UnityYAMLMerge | Three people sharing a Unity project without version control is the single largest project risk. |
 | Assets | Kenney.nl / OpenGameArt (CC0) sprites and SFX; plain Unity `AudioSource` | No middleware, no licensing questions at the defense. |
 
@@ -79,17 +79,26 @@ live file — a tablet losing power mid-save costs at most one session.
 2. **Ch. III lists Android Studio as required.** It isn't — Unity Hub's Android
    Build Support module bundles the JDK, SDK, and NDK. Keep the listing if it
    helps the manuscript, but know it is optional.
-3. **The repository path contains a space** (`Capstone - Miles`). This has
-   historically tripped Gradle/NDK during Android builds. If the first APK build
-   fails on a path error, that is the first suspect; moving the repo is a
-   two-minute fix at that point.
+3. ~~**The repository path contains a space.**~~ **Closed - it does not matter
+   here.** The repo now lives at
+   `C:\Users\My PC\source\repos\Game development\little_garden_helpers`, with
+   **two** spaces, and the first Android APK built cleanly through the bundled
+   Gradle 9.1 and OpenJDK. The warning came from older Gradle/NDK versions.
+   Nobody needs to move the repo; doing so would invalidate every path in these
+   docs for no gain.
 4. **Unity 6.6 is what is installed, and it may not carry the LTS badge.** The
    recommendation was "Unity 6 LTS." Check Unity Hub: if 6000.6 is not marked
    LTS, its support window is shorter than the two years assumed above. That is
    acceptable for a capstone that ships once, but do not claim "LTS" in the
    manuscript unless Hub actually says so.
-5. **Android Build Support is not installed yet.** The editor currently has only
-   WebGL and Windows Standalone playback engines, so the manuscript's primary
-   deployment target cannot be built. Add it via Unity Hub → Installs → ⚙ on
-   6000.6.0f1 → Add modules → Android Build Support + OpenJDK + Android SDK &
-   NDK Tools.
+5. ~~**Android Build Support is not installed yet.**~~ **Resolved.**
+   `Editor/Data/PlaybackEngines/` now holds `AndroidPlayer` alongside
+   `WebGLSupport`, `iOSSupport` and `windowsstandalonesupport`, and the bundled
+   SDK carries `platforms/android-34`, `android-36` and `android-37.0`.
+6. **The manuscript says min API 23; the project builds min API 26.** The code
+   is the one that is enforced, so this row now reads 26 — but it is a real
+   narrowing, not a typo: it drops Android 6.0 and 7.x, which is the vintage of
+   a donated school tablet. Either the manuscript is revised to 26, or somebody
+   deliberately lowers `AndroidMinSdkVersion` and re-tests. Note that dropping
+   below 26 also changes the launcher icon: adaptive icons are the only kind
+   Unity offers at 26+, and below that Android wants the legacy square as well.

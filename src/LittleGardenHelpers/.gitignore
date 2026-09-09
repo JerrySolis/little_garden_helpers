@@ -3,6 +3,8 @@
 
 /[Ll]ibrary/
 /[Tt]emp/
+# Unity 6 writes native build intermediates here during a player build.
+/.utmp/
 /[Oo]bj/
 /[Bb]uild/
 /[Bb]uilds/
