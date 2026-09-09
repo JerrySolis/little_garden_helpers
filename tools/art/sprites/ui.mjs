@@ -107,6 +107,31 @@ const lockGlyph = (colour = C.white) => stack(
   circle(0, 46, 26, { fill: C.actionDark, stroke: null }),
 );
 
+/**
+ * An open book with a shoot rising out of the spine: the "learn about growing"
+ * mark that goes on the Learn button.
+ *
+ * Three big shapes and nothing else. It is shown at 84 units on a 560-wide
+ * button, which is about 59 real pixels on the floor tablet, and the first
+ * draft's ruled text lines vanished at that size - the same lesson the sowing
+ * hint taught. See docs/ART.md.
+ */
+const bookGlyph = stack(
+  // Boards, drawn first so the pages sit proud of them.
+  path('M-14 -70 Q-104 -110 -182 -86 L-182 104 Q-104 80 -14 116 Z', { fill: C.correctDark }),
+  path('M14 -70 Q104 -110 182 -86 L182 104 Q104 80 14 116 Z', { fill: C.correctDark }),
+
+  // Pages.
+  path('M-14 -88 Q-98 -124 -166 -100 L-166 74 Q-98 50 -14 90 Z', { fill: C.cream }),
+  path('M14 -88 Q98 -124 166 -100 L166 74 Q98 50 14 90 Z', { fill: C.cream }),
+
+  // The shoot. Deliberately as heavy as the book itself, or it reads as a
+  // bookmark rather than a plant.
+  line(0, 96, 0, -56, { stroke: C.stem, sw: OUTLINE * 3.2 }),
+  at(-8, -78, -34, 1, leaf(120, 54, { fill: C.leaf, sw: OUTLINE * 1.4 })),
+  at(8, -44, 214, 1, leaf(104, 46, { fill: C.leafDark, sw: OUTLINE * 1.4 })),
+);
+
 /** A round icon button: coloured disc, glyph on top. */
 const discButton = (fill, dark, glyph) => stack(
   circle(M, M + 12, 224, { fill: dark }),
@@ -171,6 +196,12 @@ export function uiSprites() {
       body: discButton(C.metalDark, '#6E7B84', soundOff()) },
     { name: 'btn_locked', group: 'UI', note: 'Locked level or crop', w: S, h: S, out: 256,
       body: discButton(C.metalDark, '#6E7B84', lockGlyph()) },
+
+    // --- button glyphs ---------------------------------------------------
+    // No disc: this one is stamped inside a wide coloured button, which is
+    // already the plate. icon_water_drop is drawn bare for the same reason.
+    { name: 'icon_book', group: 'UI', note: 'Lesson / learn - open book with a shoot', w: S, h: S, out: 256,
+      body: at(M, M, 0, 1.12, bookGlyph) },
 
     // --- quiz feedback ---------------------------------------------------
     { name: 'mark_correct', group: 'UI', note: 'Right answer stamp', w: S, h: S, out: 256,

@@ -1,7 +1,7 @@
 {
   "pack": "Little Garden Helpers 2D asset pack",
   "generatedBy": "tools/art/build-art.mjs",
-  "spriteCount": 72,
+  "spriteCount": 73,
   "sprites": [
     {
       "name": "soil",
@@ -651,6 +651,17 @@
       ],
       "png": "Assets/_Project/Art/Pack/UI/btn_locked.png",
       "svg": "art/svg/ui/btn_locked.svg"
+    },
+    {
+      "name": "icon_book",
+      "group": "UI",
+      "note": "Lesson / learn - open book with a shoot",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/UI/icon_book.png",
+      "svg": "art/svg/ui/icon_book.svg"
     },
     {
       "name": "mark_correct",

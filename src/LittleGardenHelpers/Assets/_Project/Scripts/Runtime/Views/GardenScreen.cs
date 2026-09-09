@@ -20,6 +20,13 @@ namespace LGH.Runtime
         [SerializeField] private PlotManager plotManager;
         [SerializeField] private TMP_Text pointsLabel;
         [SerializeField] private TMP_Text coinsLabel;
+
+        // The card and the line inside it are wired separately rather than
+        // reaching from the label up to transform.parent: in a scene built
+        // before the card existed, that parent is the UI Canvas, and hiding it
+        // two seconds after the first tap would take the whole interface with
+        // it - silently, with nothing in the Console.
+        [SerializeField] private GameObject messagePanel;
         [SerializeField] private TMP_Text messageLabel;
 
         [Header("Learning")]
@@ -260,7 +267,10 @@ namespace LGH.Runtime
             if (_messageTimer <= 0f) return;
 
             _messageTimer -= delta;
-            if (_messageTimer <= 0f && messageLabel != null) messageLabel.text = "";
+            if (_messageTimer > 0f) return;
+
+            if (messageLabel != null) messageLabel.text = "";
+            if (messagePanel != null) messagePanel.SetActive(false);
         }
 
         /// <summary>
@@ -286,6 +296,9 @@ namespace LGH.Runtime
             if (messageLabel == null) return;
 
             messageLabel.text = MessageFor(action);
+            // The card appearing is itself the feedback; an empty cream bar
+            // sitting under the garden permanently would just be clutter.
+            if (messagePanel != null) messagePanel.SetActive(true);
             _messageTimer = messageSeconds;
         }
 

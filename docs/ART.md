@@ -21,6 +21,8 @@ output.
 | Machine-readable index | `art/asset-pack.json` |
 | Contact sheet | `docs/art/contact-sheet.png` |
 | Plot preview at true size | `docs/art/plot-preview.png` |
+| Garden screen preview at true size | `docs/art/ui-preview.png` |
+| How the sprites are laid out on screen | [UI.md](UI.md) |
 | The generator | `tools/art/` |
 
 The PNGs are **committed** (through Git LFS, like all the project's binaries).
@@ -30,7 +32,7 @@ page — they need `git lfs pull` and nothing else. Node is only needed to
 
 ## What is in it
 
-72 sprites, in seven groups:
+73 sprites, in seven groups:
 
 - **Plot** (7) — the soil bed watered, dry and with a planting hole; the timber
   raised-bed frame; a weed and a weed patch; a clay pot.
@@ -40,8 +42,8 @@ page — they need `git lfs pull` and nothing else. Node is only needed to
   harvest.
 - **Tools** (5) — watering can, trowel, glove, basket, seed packet.
 - **Rewards** (6) — coin, star, badge, heart, sun, water drop.
-- **UI** (25) — buttons, panels, meters, round icon buttons, quiz marks, a
-  speech bubble, and the 1×1 white fill.
+- **UI** (26) — buttons, panels, meters, round icon buttons, quiz marks, a
+  speech bubble, the lesson book glyph, and the 1×1 white fill.
 - **World** (9) — sky, hills, seamless grass and earth tiles, fence, tree, bush,
   signboard, butterfly.
 
@@ -58,15 +60,26 @@ node build-art.mjs tomato    # rebuild only sprites matching "tomato"
 
 node preview-plot.mjs        # render the plot at the size the game shows it
 node preview-plot.mjs 2      # ...at 2x, to inspect detail
+
+node preview-ui.mjs          # render the whole garden screen at reference size
+node preview-ui.mjs 0.703    # ...at an 800x1280 tablet's real pixel scale
+node preview-ui.mjs 1 grey   # ...in greyscale, for the colour-blind check
 ```
 
 ![The plot at true size](art/plot-preview.png)
 
-**Check `preview-plot.mjs`, not just the contact sheet.** The sheet shows every
+**Check the previews, not just the contact sheet.** The sheet shows every
 sprite at ~240 px; the plot's hint icon is 84 px and its water meter is 26 px
-tall. A hint that reads perfectly on the sheet can be mush on an actual plot —
-that is exactly what happened to the first sowing and weeding hints, and why
-both are now two big shapes rather than six small ones.
+tall (UI.md moves them to 96 and 48), and the HUD's score icons are 64. A hint
+that reads perfectly on the sheet can be mush on an actual plot — that is
+exactly what happened to the first sowing
+and weeding hints, and why both are now two big shapes rather than six small
+ones. It happened again to `icon_book`'s ruled page lines, which is why that
+sprite is three shapes.
+
+`preview-plot.mjs` shows one plot; `preview-ui.mjs` shows the whole garden
+screen laid out to [UI.md](UI.md). Both copy their geometry from the code, so
+when a layout moves, move it there too or they stop telling the truth.
 
 Then let Unity reimport. `ArtPack.Refresh()` clears the editor-side name index
 if you are calling it from a script in the same session.

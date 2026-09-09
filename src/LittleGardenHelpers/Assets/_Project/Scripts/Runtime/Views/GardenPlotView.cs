@@ -30,8 +30,17 @@ namespace LGH.Runtime
         [SerializeField] private Image holeImage;
         [SerializeField] private Image weedImage;
         [SerializeField] private Image plantImage;
-        [SerializeField] private Image waterFill;
         [SerializeField] private Image hintIcon;
+
+        // The meter and the weed chip are each a wrapper with a child that
+        // carries the value. Both the wrapper and the child are wired here,
+        // rather than reaching from the child up to transform.parent, so this
+        // view never depends on a hierarchy shape only the scene generator
+        // knows about. Hiding the wrong level is silent and looks like the
+        // whole plot - or the whole canvas - disappearing.
+        [SerializeField] private GameObject waterMeter;
+        [SerializeField] private Image waterFill;
+        [SerializeField] private GameObject weedBadge;
         [SerializeField] private TMP_Text weedLabel;
 
         [Header("Hints")]
@@ -138,13 +147,10 @@ namespace LGH.Runtime
             // shows exactly when the next tap will plant something.
             if (holeImage != null) holeImage.enabled = !hasPlant && nextAction == PlotAction.Planted;
 
-            if (waterFill != null)
-            {
-                // The meter is meaningless on bare soil, so hide it entirely
-                // rather than showing an empty bar the child might try to fill.
-                waterFill.transform.parent.gameObject.SetActive(hasPlant);
-                if (hasPlant) waterFill.fillAmount = Mathf.Clamp01(plant.WaterLevel01);
-            }
+            // The meter is meaningless on bare soil, so hide it entirely rather
+            // than showing an empty bar the child might try to fill.
+            if (waterMeter != null) waterMeter.SetActive(hasPlant);
+            if (waterFill != null && hasPlant) waterFill.fillAmount = Mathf.Clamp01(plant.WaterLevel01);
 
             RefreshWeeds(plant, hasPlant);
             RefreshHint(nextAction);
@@ -161,11 +167,10 @@ namespace LGH.Runtime
             int weeds = hasPlant ? plant.WeedCount : 0;
             bool weedy = weeds > 0;
 
-            if (weedLabel != null)
-            {
-                weedLabel.gameObject.SetActive(weedy);
-                if (weedy) weedLabel.text = weeds.ToString();
-            }
+            // The label lives inside a cream chip - a green number on bare soil
+            // is 1.28:1 - so the chip is what goes away, not the text inside it.
+            if (weedBadge != null) weedBadge.SetActive(weedy);
+            if (weedLabel != null && weedy) weedLabel.text = weeds.ToString();
 
             if (weedImage == null) return;
 

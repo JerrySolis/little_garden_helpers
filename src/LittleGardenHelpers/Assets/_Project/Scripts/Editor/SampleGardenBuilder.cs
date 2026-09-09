@@ -78,8 +78,23 @@ namespace LGH.EditorTools
         private const float Overscan = 80f;
 
         private static readonly Color Sky = new Color(0.63f, 0.84f, 0.96f);
-        private static readonly Color Panel = new Color(0.99f, 0.96f, 0.88f, 0.95f);
-        private static readonly Color Ink = new Color(0.22f, 0.28f, 0.20f);
+
+        // The art pack's own ink, #3A3226 - the colour every sprite in the pack
+        // is outlined in. The scene used to carry a second, lighter ink
+        // (#384733), which put text a shade off every outline beside it and
+        // measured 3.98:1 on button_green and 3.81:1 on button_blue - both
+        // under WCAG AA. This value lifts every text pair by about 1.3x:
+        // 5.09:1 on green, 4.87:1 on blue, 11.72:1 on panel_cream.
+        //
+        // Two runtime views hold the same colour for labels they build
+        // themselves - SeedPicker and AchievementsScreen. Change all three
+        // together or the scene grows a second ink again. See docs/UI.md §1.
+        private static readonly Color Ink = new Color(0.227f, 0.196f, 0.149f);
+
+        // Text that is present but secondary: a progress line, a badge summary.
+        // 0.80 measures 6.40:1 on cream and passes AA; the 0.45-0.65 alphas
+        // this replaced measured 2.27:1 and 3.58:1 and did not.
+        private static readonly Color MutedInk = new Color(0.227f, 0.196f, 0.149f, 0.80f);
 
         [MenuItem("Little Garden Helpers/Build Sample Garden Scene", priority = 0)]
         public static void Build()
@@ -272,31 +287,59 @@ namespace LGH.EditorTools
             frame.sprite = ArtPack.Load("plot_frame");
             frame.raycastTarget = false;
 
-            // Water meter: a dark track with a horizontally filled bar inside.
+            // Water meter: the pack's own track art with the water fill
+            // revealed inside it.
+            //
+            // 192 x 48 is not a taste decision. Both sprites are 512 x 128, and
+            // Image.Type.Filled does NOT slice - the fill is drawn whole and
+            // then revealed, so any rect that is not 4:1 squashes its rounded
+            // caps. 192 x 48 is exactly 4:1, which is also 6.5 mm tall on the
+            // 800x1280 floor tablet; the 26-unit bar this replaced was 3.1 mm,
+            // too small for a child to read the mechanic growth depends on.
             Image meterBg = MakeImage("WaterMeter", rect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0, -18), new Vector2(220, 26), pivotY: 1f);
-            meterBg.sprite = ArtPack.Load("white");
-            meterBg.color = new Color(0.20f, 0.24f, 0.28f, 0.55f);
+                new Vector2(0, -14), new Vector2(192, 48), pivotY: 1f);
+            meterBg.sprite = ArtPack.Load("meter_frame");
+            meterBg.type = Image.Type.Simple;
+            meterBg.preserveAspect = false;
             meterBg.raycastTarget = false;
 
+            // The fill is authored inset inside the same 512 x 128 space as the
+            // frame, so stretching both to the same rect stacks them with no
+            // offsets of their own.
             Image meterFill = MakeImage("Fill", meterBg.rectTransform, Vector2.zero, Vector2.one,
                 Vector2.zero, Vector2.zero, stretch: true);
-            meterFill.sprite = ArtPack.Load("white");
-            meterFill.color = new Color(0.35f, 0.68f, 0.95f);
+            meterFill.sprite = ArtPack.Load("meter_fill_water");
             meterFill.type = Image.Type.Filled;
             meterFill.fillMethod = Image.FillMethod.Horizontal;
             meterFill.fillOrigin = (int)Image.OriginHorizontal.Left;
             meterFill.fillAmount = 1f;
             meterFill.raycastTarget = false;
 
-            Image hint = MakeImage("Hint", rect, new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-14, -52), new Vector2(84, 84), pivotX: 1f, pivotY: 1f);
+            // Bottom right, on bare soil. At the top right the disc collided
+            // with the taller meter and covered the crop at every stage past
+            // sprout - which is the one thing on screen the game is teaching.
+            // 96 is the secondary-disc size, shared with the mute button.
+            Image hint = MakeImage("Hint", rect, new Vector2(1f, 0f), new Vector2(1f, 0f),
+                new Vector2(-14, 14), new Vector2(96, 96), pivotX: 1f, pivotY: 0f);
             hint.raycastTarget = false;
             hint.preserveAspect = true;
 
-            TMP_Text weeds = MakeLabel("WeedCount", rect, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(14, -52), new Vector2(84, 60), 38, TextAlignmentOptions.Left);
-            weeds.color = new Color(0.36f, 0.52f, 0.16f);
+            // The weed count sits on a cream chip because a green number on
+            // bare soil measures 1.28:1 - effectively invisible. Ink on cream
+            // is 11.72:1 no matter what is behind the plot. GardenPlotView
+            // toggles this chip, and the label inside it stretches to fill.
+            Image weedBadge = MakeImage("WeedBadge", rect, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(14, -76), new Vector2(76, 64), pivotX: 0f, pivotY: 1f);
+            weedBadge.sprite = ArtPack.Load("panel_cream");
+            weedBadge.type = Image.Type.Sliced;
+            // panel_cream's 9-slice border is 80 px a side; on a 64-tall chip
+            // the two borders would overlap, so they are scaled to 20 each.
+            weedBadge.pixelsPerUnitMultiplier = 4f;
+            weedBadge.raycastTarget = false;
+
+            TMP_Text weeds = MakeLabel("WeedCount", weedBadge.rectTransform, Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero, 40, TextAlignmentOptions.Center);
+            weeds.color = Ink;
 
             var view = root.AddComponent<GardenPlotView>();
             var so = new SerializedObject(view);
@@ -314,8 +357,14 @@ namespace LGH.EditorTools
             so.FindProperty("weedSize").vector2Value = new Vector2(170, 170);
             so.FindProperty("weedPatchSize").vector2Value = new Vector2(300, 300);
             so.FindProperty("plantImage").objectReferenceValue = plant;
-            so.FindProperty("waterFill").objectReferenceValue = meterFill;
             so.FindProperty("hintIcon").objectReferenceValue = hint;
+
+            // Wrapper and value are wired as a pair. The view hides the
+            // wrapper and writes the value, and knows nothing about how the
+            // two are nested.
+            so.FindProperty("waterMeter").objectReferenceValue = meterBg.gameObject;
+            so.FindProperty("waterFill").objectReferenceValue = meterFill;
+            so.FindProperty("weedBadge").objectReferenceValue = weedBadge.gameObject;
             so.FindProperty("weedLabel").objectReferenceValue = weeds;
 
             // Indexed by PlotAction: StillGrowing, Planted, Watered, Weeded, Harvested.
@@ -421,59 +470,130 @@ namespace LGH.EditorTools
             // for nothing - the expensive kind of nothing on a low-end tablet.
 
             // HUD
+            //
+            // panel_cream rather than a tinted white quad, and not panel_sky:
+            // panel_sky's fill IS the sky colour the world canvas paints behind
+            // it, so it would be an invisible bar.
             Image hud = MakeImage("HUD", canvasRect, new Vector2(0f, 1f), new Vector2(1f, 1f),
                 new Vector2(0, -20), new Vector2(-40, 140), pivotY: 1f, stretchHorizontally: true);
-            hud.sprite = ArtPack.Load("white");
-            hud.color = Panel;
+            hud.sprite = ArtPack.Load("panel_cream");
+            hud.type = Image.Type.Sliced;
+            // Required, not cosmetic: panel_cream's 9-slice border is 80 px top
+            // and bottom, 160 in a bar that is only 140 tall, so at multiplier
+            // 1 the two borders overlap and the panel renders wrong. 2 halves
+            // them to 40 each.
+            hud.pixelsPerUnitMultiplier = 2f;
+            hud.color = Color.white;
             hud.raycastTarget = false;
 
-            // Narrowed from 520 to make room for the mute button below. "My
-            // Garden" at 46 px is about 230 px wide, so 340 is still generous.
+            // 198, not 28. MakeLabel always centres the pivot, so the rect runs
+            // 198 - 170 = 28 to 198 + 170 = 368 in HUD-local space, which is
+            // where the arithmetic below assumes it is. At 28 the same rect ran
+            // from HUD-local -142, i.e. 122 units past the canvas's left edge,
+            // and the left-aligned title lost roughly "My G" off the screen.
             TMP_Text title = MakeLabel("Title", hud.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                new Vector2(28, 0), new Vector2(340, 110), 46, TextAlignmentOptions.Left);
+                new Vector2(198, 0), new Vector2(340, 110), 48, TextAlignmentOptions.Left);
             title.text = "My Garden";
             title.color = Ink;
 
-            // The HUD is 1040 wide at the 1080x1920 reference. The title now
-            // runs to x 368 and the points column starts at x 650, so a 96 px
-            // disc centred on x 440 sits at 392..488 with room either side.
+            // The title rect ends at HUD-local 368 and the 96 px mute disc
+            // starts at 392: 24 px, on every device, because both are
+            // left-anchored to a HUD whose left edge never moves.
             //
-            // The scaler blends width and height (matchWidthOrHeight 0.5), so a
-            // tall phone shrinks the HUD and slides the right-anchored points
-            // column left: on 1080x2400 it lands at 536, still 48 px clear of
-            // the disc. That margin is why the title lost 180 px rather than
-            // 120. Move any of the three and redo this arithmetic rather than
-            // eyeballing it.
+            // The right-hand score group is anchored to the HUD's right edge,
+            // so its own spacing is device-independent too. Measured back from
+            // that edge:
+            //
+            //     margin        24
+            //     coins number  24..116   (92 wide)   anchoredPosition.x = -70
+            //                    8
+            //     coin icon    124..188   (64)                            -156
+            //     chip gap      16
+            //     points number 204..320  (116)                           -262
+            //                    8
+            //     star icon    328..392   (64)                            -360
+            //
+            // The leftmost pixel of the group is therefore always 392 from the
+            // HUD's right edge, and that single number is what has to clear the
+            // mute disc. The scaler blends width and height
+            // (matchWidthOrHeight 0.5), so a tall phone narrows the HUD and
+            // slides the group left:
+            //
+            //     reference   1080x1920   HUD 1040     clearance 160
+            //     tall phone  1080x2400   HUD  926     clearance  46
+            //     tablet       800x1280   HUD 1098.4   clearance 218
+            //
+            // The tall phone is the binding case. Move any of these and redo
+            // the arithmetic rather than eyeballing it.
             BuildMuteButton(hud.rectTransform);
 
+            // The two 24 px caption words are gone. A six-year-old reads the
+            // star and the coin instantly and "points" slowly, and these are
+            // the same two sprites FeedbackLayer flies into these counters - so
+            // a coin from a harvested plot lands beside a coin.
+            Image pointsIcon = MakeImage("PointsIcon", hud.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
+                new Vector2(-360, 0), new Vector2(64, 64));
+            pointsIcon.sprite = ArtPack.Load("reward_star");
+            pointsIcon.preserveAspect = true;
+            pointsIcon.raycastTarget = false;
+
+            // 116 wide holds four digits at TMP 48; a number that outgrows it
+            // grows leftward into its own icon rather than off the panel.
             TMP_Text points = MakeLabel("Points", hud.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-300, 0), new Vector2(180, 110), 46, TextAlignmentOptions.Right);
+                new Vector2(-262, 0), new Vector2(116, 110), 48, TextAlignmentOptions.Right);
             points.text = "0";
             points.color = Ink;
 
-            TMP_Text pointsCaption = MakeLabel("PointsCaption", points.rectTransform, new Vector2(0.5f, 0f),
-                new Vector2(0.5f, 0f), new Vector2(0, -6), new Vector2(180, 34), 24, TextAlignmentOptions.Right);
-            pointsCaption.text = "points";
-            pointsCaption.color = new Color(Ink.r, Ink.g, Ink.b, 0.6f);
+            Image coinsIcon = MakeImage("CoinsIcon", hud.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
+                new Vector2(-156, 0), new Vector2(64, 64));
+            coinsIcon.sprite = ArtPack.Load("reward_coin");
+            coinsIcon.preserveAspect = true;
+            coinsIcon.raycastTarget = false;
 
+            // Ink, not gold. Gold on the cream HUD measured 2.83:1, under AA
+            // even for large text; the coin identity belongs to the icon, which
+            // is where colour can carry meaning without carrying the reading.
             TMP_Text coins = MakeLabel("Coins", hud.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-103, 0), new Vector2(150, 110), 46, TextAlignmentOptions.Right);
+                new Vector2(-70, 0), new Vector2(92, 110), 48, TextAlignmentOptions.Right);
             coins.text = "0";
-            coins.color = new Color(0.72f, 0.55f, 0.10f);
+            coins.color = Ink;
 
-            TMP_Text coinsCaption = MakeLabel("CoinsCaption", coins.rectTransform, new Vector2(0.5f, 0f),
-                new Vector2(0.5f, 0f), new Vector2(0, -6), new Vector2(150, 34), 24, TextAlignmentOptions.Right);
-            coinsCaption.text = "coins";
-            coinsCaption.color = new Color(Ink.r, Ink.g, Ink.b, 0.6f);
-
-            // Vertical layout on a 1080x1920 canvas, measured from the centre:
-            //   HUD        top-anchored, 140 tall      ->  +800 .. +940
-            //   SeedPicker centred at +560, 180 cells  ->  +470 .. +650
-            //   GardenGrid centred at  +60, 720 tall   ->  -300 .. +420
-            //   Learn      bottom-anchored at 250      ->  -770 .. -650
-            //   Message    bottom-anchored at 160      ->  around -800
-            // The 50 px between the picker and the grid is the tightest gap; if
-            // any of these move, redo the arithmetic rather than eyeballing it.
+            // Vertical layout on a 1080x1920 canvas, measured from the centre.
+            // Everything here is anchored to the edge it belongs to, so these
+            // bands hold their distance from that edge on every device:
+            //
+            //   HUD          top,    (0,-20)  (-40,140)  ->  +800 .. +940
+            //   SeedPicker   top,    (0,-196) (1000,296) ->  +468 .. +764
+            //     Caption                                ->  +714 .. +758
+            //     Row                                    ->  +474 .. +698
+            //   GardenGrid   centre, (0,40)   (720,720)  ->  cells +380 .. -300
+            //   LearnButton  bottom, (0,446)  (560,140)  ->  -584 .. -444
+            //   BadgesButton bottom, (0,278)  (560,132)  ->  -748 .. -616
+            //   MessagePanel bottom, (0,110)  (760,140)  ->  -920 .. -780
+            //
+            // The picker is top-anchored rather than centred: centred, its
+            // distance below the HUD swung by 170 units across the devices we
+            // ship to, and top-anchored it is 42 px below the HUD on all of
+            // them.
+            //
+            // Vertical gaps this produces, in reference units:
+            //
+            //                                  ref   1080x2400   800x1280
+            //   HUD -> caption                   42        42         42
+            //   caption -> packet row            16        16         16
+            //   packet row -> grid cells         94       207.3       44.7
+            //   grid cells -> Learn             144       257.3       94.7
+            //   Learn -> Badges                  32        32         32
+            //   Badges -> Message                32        32         32
+            //   Message -> screen bottom         40        40         40
+            //
+            // 44.7 on the 800x1280 tablet is the tightest gap in the layout.
+            // Solving "grid clears the packets by 40" and "grid clears Learn by
+            // 40" for the grid's y gives y <= half_h - 866 and y >= 896 -
+            // half_h, which has no solution at 4:3 - so the supported portrait
+            // envelope is aspect 0.45 to 0.625. See docs/UI.md §2 for the 4:3
+            // fallback. Move any of these and redo the arithmetic rather than
+            // eyeballing it.
             SeedPicker seedPicker = BuildSeedPicker(canvasRect);
 
             // Plot grid
@@ -486,7 +606,7 @@ namespace LGH.EditorTools
             gridRect.anchorMin = new Vector2(0.5f, 0.5f);
             gridRect.anchorMax = new Vector2(0.5f, 0.5f);
             gridRect.pivot = new Vector2(0.5f, 0.5f);
-            gridRect.anchoredPosition = new Vector2(0, 60);
+            gridRect.anchoredPosition = new Vector2(0, 40);
             gridRect.sizeDelta = new Vector2(720, 720);
 
             var grid = gridGo.GetComponent<GridLayoutGroup>();
@@ -519,20 +639,44 @@ namespace LGH.EditorTools
             plotManagerSo.FindProperty("plotCount").intValue = PlotCount;
             plotManagerSo.ApplyModifiedPropertiesWithoutUndo();
 
-            TMP_Text message = MakeLabel("Message", canvasRect, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0, 120), new Vector2(900, 80), 38, TextAlignmentOptions.Center);
+            // The message gets a card rather than floating over whatever garden
+            // art happens to be behind it, and the card starts hidden:
+            // GardenScreen turns it on with the text and off with it, so the
+            // panel appearing is itself the feedback rather than an empty cream
+            // bar sitting there permanently.
+            Image messagePanel = MakeImage("MessagePanel", canvasRect, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0, 110), new Vector2(760, 140));
+            messagePanel.sprite = ArtPack.Load("panel_cream");
+            messagePanel.type = Image.Type.Sliced;
+            messagePanel.pixelsPerUnitMultiplier = 2.5f;
+            messagePanel.raycastTarget = false;
+
+            // The longest string, "It is still growing. Come back soon!", is
+            // about 690 units at TMP 40 against 696 available, so it fits on
+            // one line and the card holds two if a future string is longer.
+            TMP_Text message = MakeLabel("Message", messagePanel.rectTransform, Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero, 40, TextAlignmentOptions.Center, wrap: true);
+            message.rectTransform.offsetMin = new Vector2(32, 16);
+            message.rectTransform.offsetMax = new Vector2(-32, -16);
             message.text = "";
             message.color = Ink;
+            messagePanel.gameObject.SetActive(false);
 
             // The Learn button sits between the garden and the message line, so
             // the lesson is one tap from the plots rather than behind a menu.
+            //
+            // "and", not "&": an ampersand is not a Grade 3 character, and the
+            // book glyph is there for the children who are not reading either
+            // word yet.
             Button learnButton = MakeButton("LearnButton", canvasRect, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0, 380), new Vector2(560, 120), "button_green", "Learn & Play", 44);
+                new Vector2(0, 446), new Vector2(560, 140), "button_green", "Learn and Play", 48);
+            AddButtonGlyph(learnButton, "icon_book", new Vector2(148, 16), new Vector2(-32, -16));
 
-            // "Badges" sits beside Learn & Play, both within thumb reach at the
-            // bottom of a tablet held in two hands.
+            // "My Badges" sits below Learn and Play, both within thumb reach at
+            // the bottom of a tablet held in two hands.
             Button badgesButton = MakeButton("BadgesButton", canvasRect, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0, 250), new Vector2(560, 110), "button_orange", "My Badges", 40);
+                new Vector2(0, 278), new Vector2(560, 132), "button_orange", "My Badges", 48);
+            AddButtonGlyph(badgesButton, "reward_badge", new Vector2(148, 14), new Vector2(-32, -14));
 
 
             // Drops and coins are built after the garden and its buttons so
@@ -554,6 +698,7 @@ namespace LGH.EditorTools
             screenSo.FindProperty("plotManager").objectReferenceValue = plotManager;
             screenSo.FindProperty("pointsLabel").objectReferenceValue = points;
             screenSo.FindProperty("coinsLabel").objectReferenceValue = coins;
+            screenSo.FindProperty("messagePanel").objectReferenceValue = messagePanel.gameObject;
             screenSo.FindProperty("messageLabel").objectReferenceValue = message;
             screenSo.FindProperty("learnButton").objectReferenceValue = learnButton;
             screenSo.FindProperty("quizScreen").objectReferenceValue = quizScreen;
@@ -784,37 +929,45 @@ namespace LGH.EditorTools
             backdrop.raycastTarget = true;
 
             Image card = MakeImage("Card", backdrop.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(960, 1420));
+                Vector2.zero, new Vector2(960, 1540));
             card.sprite = ArtPack.Load("panel_cream");
             card.type = Image.Type.Sliced;
 
             RectTransform cardRect = card.rectTransform;
 
             TMP_Text title = MakeLabel("Title", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0, -70), new Vector2(720, 80), 52, TextAlignmentOptions.Center);
+                new Vector2(0, -74), new Vector2(620, 80), 56, TextAlignmentOptions.Center);
             title.text = "My Badges";
             title.color = Ink;
 
             TMP_Text summary = MakeLabel("Summary", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0, -140), new Vector2(720, 50), 30, TextAlignmentOptions.Center);
-            summary.color = new Color(Ink.r, Ink.g, Ink.b, 0.65f);
+                new Vector2(0, -156), new Vector2(720, 48), 32, TextAlignmentOptions.Center);
+            summary.color = MutedInk;
 
+            // 120, not the HUD's 96. A mis-tapped mute button costs nothing and
+            // the child can tap again; a child who cannot get out of a panel is
+            // stuck, so the escape route gets the primary disc size - 54 dp
+            // even on the tightest phone, above Material's 48.
             Button close = MakeButton("CloseButton", cardRect, new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-52, -52), new Vector2(96, 96), "btn_close", null, 0);
+                new Vector2(-72, -72), new Vector2(120, 120), "btn_close", null, 0);
+            close.image.type = Image.Type.Simple;
+            close.image.preserveAspect = true;
 
             // A single column of wide rows: badge, title, and what to do. Ten
-            // rows of 118 plus spacing fits inside the card below the header.
+            // rows of 120 plus nine 10-unit gaps is 1290, inside a 1300 grid.
+            // There is no ScrollRect, so an eleventh badge would be invisible -
+            // that is a backlog item before it is a catalogue edit.
             var gridGo = new GameObject("BadgeGrid", typeof(RectTransform), typeof(GridLayoutGroup));
             RectTransform gridRect = gridGo.GetComponent<RectTransform>();
             gridRect.SetParent(cardRect, false);
             gridRect.anchorMin = new Vector2(0.5f, 1f);
             gridRect.anchorMax = new Vector2(0.5f, 1f);
             gridRect.pivot = new Vector2(0.5f, 1f);
-            gridRect.anchoredPosition = new Vector2(0, -190);
-            gridRect.sizeDelta = new Vector2(860, 1180);
+            gridRect.anchoredPosition = new Vector2(0, -212);
+            gridRect.sizeDelta = new Vector2(880, 1300);
 
             var grid = gridGo.GetComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(840, 106);
+            grid.cellSize = new Vector2(860, 120);
             grid.spacing = new Vector2(0, 10);
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             grid.constraintCount = 1;
@@ -827,6 +980,10 @@ namespace LGH.EditorTools
             so.FindProperty("summaryLabel").objectReferenceValue = summary;
             so.FindProperty("grid").objectReferenceValue = gridRect;
             so.FindProperty("cellSprite").objectReferenceValue = ArtPack.Load("button_cream");
+            // Earned and locked are told apart by the cell fill, the icon and
+            // the "(3 / 10)" progress line - three channels, so the text itself
+            // can stay at full Ink on both.
+            so.FindProperty("earnedCellSprite").objectReferenceValue = ArtPack.Load("button_green");
             so.FindProperty("lockedSprite").objectReferenceValue = ArtPack.Load("btn_locked");
             FillBadgeSprites(so.FindProperty("badgeSprites"));
             so.ApplyModifiedPropertiesWithoutUndo();
@@ -846,24 +1003,28 @@ namespace LGH.EditorTools
             rootRect.offsetMin = Vector2.zero;
             rootRect.offsetMax = Vector2.zero;
 
+            // Cream, not wood. Cream text on panel_wood measured 2.34:1 for the
+            // title and 2.01:1 for the description - the worst contrast in the
+            // build. The celebration was never coming from the timber anyway:
+            // it comes from the badge icon, the slide, and SoundId.BadgeUnlocked.
             Image banner = MakeImage("Banner", rootRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0, 260), new Vector2(860, 190), pivotY: 1f);
-            banner.sprite = ArtPack.Load("panel_wood");
+                new Vector2(0, 260), new Vector2(880, 200), pivotY: 1f);
+            banner.sprite = ArtPack.Load("panel_cream");
             banner.type = Image.Type.Sliced;
             banner.raycastTarget = false;
 
             Image icon = MakeImage("Badge", banner.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                new Vector2(40, 0), new Vector2(110, 110), pivotX: 0f);
+                new Vector2(44, 0), new Vector2(120, 120), pivotX: 0f);
             icon.preserveAspect = true;
             icon.raycastTarget = false;
 
             TMP_Text title = MakeLabel("Title", banner.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(80, 26), new Vector2(-200, 52), 40, TextAlignmentOptions.Left);
-            title.color = new Color(0.99f, 0.96f, 0.88f);
+                new Vector2(82, 30), new Vector2(-228, 56), 48, TextAlignmentOptions.Left);
+            title.color = Ink;
 
             TMP_Text description = MakeLabel("Description", banner.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(80, -26), new Vector2(-200, 46), 28, TextAlignmentOptions.Left);
-            description.color = new Color(0.99f, 0.96f, 0.88f, 0.8f);
+                new Vector2(82, -28), new Vector2(-228, 48), 32, TextAlignmentOptions.Left);
+            description.color = MutedInk;
 
             var toast = rootGo.AddComponent<AchievementToast>();
             var so = new SerializedObject(toast);
@@ -906,25 +1067,31 @@ namespace LGH.EditorTools
             var rootGo = new GameObject("SeedPicker", typeof(RectTransform));
             RectTransform rootRect = rootGo.GetComponent<RectTransform>();
             rootRect.SetParent(canvasRect, false);
-            rootRect.anchorMin = new Vector2(0.5f, 0.5f);
-            rootRect.anchorMax = new Vector2(0.5f, 0.5f);
-            rootRect.pivot = new Vector2(0.5f, 0.5f);
-            rootRect.anchoredPosition = new Vector2(0, 560);
-            rootRect.sizeDelta = new Vector2(1000, 220);
+            // Top-anchored, not centred: this is what keeps the packets a fixed
+            // 42 px below the HUD on every supported aspect instead of swinging
+            // 170 units across them.
+            rootRect.anchorMin = new Vector2(0.5f, 1f);
+            rootRect.anchorMax = new Vector2(0.5f, 1f);
+            rootRect.pivot = new Vector2(0.5f, 1f);
+            rootRect.anchoredPosition = new Vector2(0, -196);
+            rootRect.sizeDelta = new Vector2(1000, 296);
 
             TMP_Text caption = MakeLabel("Caption", rootRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0, 10), new Vector2(600, 44), 30, TextAlignmentOptions.Center);
+                new Vector2(0, -28), new Vector2(700, 44), 36, TextAlignmentOptions.Center);
             caption.text = "Choose a seed";
+            // Always drawn on sky: the caption lands at least +664 above the
+            // canvas centre and the world canvas's horizon is fixed at +400.
+            // This ink on C.sky is 7.93:1.
             caption.color = new Color(0.16f, 0.24f, 0.18f);
 
             var rowGo = new GameObject("Row", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             RectTransform rowRect = rowGo.GetComponent<RectTransform>();
             rowRect.SetParent(rootRect, false);
-            rowRect.anchorMin = new Vector2(0.5f, 0.5f);
-            rowRect.anchorMax = new Vector2(0.5f, 0.5f);
+            rowRect.anchorMin = new Vector2(0.5f, 1f);
+            rowRect.anchorMax = new Vector2(0.5f, 1f);
             rowRect.pivot = new Vector2(0.5f, 0.5f);
-            rowRect.anchoredPosition = new Vector2(0, -20);
-            rowRect.sizeDelta = new Vector2(1000, 180);
+            rowRect.anchoredPosition = new Vector2(0, -178);
+            rowRect.sizeDelta = new Vector2(1000, 224);
 
             var layout = rowGo.GetComponent<HorizontalLayoutGroup>();
             layout.spacing = 24;
@@ -938,6 +1105,9 @@ namespace LGH.EditorTools
             var so = new SerializedObject(picker);
             so.FindProperty("row").objectReferenceValue = rowRect;
             so.FindProperty("cellSprite").objectReferenceValue = ArtPack.Load("button_cream");
+            // The chosen packet swaps its fill as well as growing and gaining a
+            // tick: three channels, and none of them colour on its own.
+            so.FindProperty("selectedCellSprite").objectReferenceValue = ArtPack.Load("button_green");
             so.FindProperty("selectedMarkSprite").objectReferenceValue = ArtPack.Load("mark_correct");
             so.ApplyModifiedPropertiesWithoutUndo();
 
@@ -963,63 +1133,92 @@ namespace LGH.EditorTools
             backdrop.color = new Color(0.10f, 0.16f, 0.12f, 0.55f);
             backdrop.raycastTarget = true;
 
+            // 1540 rather than 1360, to fit type a child can read. That still
+            // leaves 61 units of margin on the shortest supported canvas.
             Image card = MakeImage("Card", backdrop.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(940, 1360));
+                Vector2.zero, new Vector2(940, 1540));
             card.sprite = ArtPack.Load("panel_cream");
             card.type = Image.Type.Sliced;
 
             RectTransform cardRect = card.rectTransform;
 
             TMP_Text title = MakeLabel("Title", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0, -70), new Vector2(720, 80), 52, TextAlignmentOptions.Center);
+                new Vector2(0, -74), new Vector2(620, 80), 56, TextAlignmentOptions.Center);
             title.color = Ink;
 
             TMP_Text progress = MakeLabel("Progress", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0, -140), new Vector2(720, 50), 32, TextAlignmentOptions.Center);
-            progress.color = new Color(Ink.r, Ink.g, Ink.b, 0.65f);
+                new Vector2(0, -156), new Vector2(720, 48), 32, TextAlignmentOptions.Center);
+            progress.color = MutedInk;
 
             // Lesson text, question prompts and the results message all share
             // this label, so it must wrap.
             TMP_Text body = MakeLabel("Body", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0, -370), new Vector2(800, 380), 40, TextAlignmentOptions.Top, wrap: true);
+                new Vector2(0, -416), new Vector2(800, 420), 40, TextAlignmentOptions.Top, wrap: true);
             body.color = Ink;
 
             Button close = MakeButton("CloseButton", cardRect, new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-52, -52), new Vector2(96, 96), "btn_close", null, 0);
+                new Vector2(-72, -72), new Vector2(120, 120), "btn_close", null, 0);
+            close.image.type = Image.Type.Simple;
+            close.image.preserveAspect = true;
 
             var choiceButtons = new List<Button>();
             var choiceLabels = new List<TMP_Text>();
-            string[] choiceSprites = { "button_blue", "button_orange", "button_green" };
+            string[] choiceKeys = { "A", "B", "C" };
 
+            // All three answers are neutral cream. They used to be blue, orange
+            // and green - and green is the game's "correct" colour, worn by one
+            // answer before the child has chosen. Under deuteranopia the orange
+            // and green converged, so the only two a colour-blind child could
+            // tell apart were the two carrying false meaning.
+            //
+            // Cream also fixes the existing tint for free: QuizScreen multiplies
+            // its correct/wrong tints into the button graphic, and a multiply
+            // over a coloured base muddies where over cream it reads true -
+            // 8.32:1 and 7.26:1 with Ink. No change to QuizScreen.cs.
             for (int i = 0; i < 3; i++)
             {
                 Button choice = MakeButton($"Choice_{i}", cardRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    new Vector2(0, 40 - i * 150), new Vector2(800, 130), choiceSprites[i], "Choice", 38, wrap: true);
+                    new Vector2(0, 40 - i * 152), new Vector2(800, 132), "button_cream", "Choice", 40, wrap: true);
+
+                // Captured before the key is added: QuizScreen is wired to this
+                // one label, and a child walk would find whichever comes first.
+                TMP_Text choiceLabel = choice.GetComponentInChildren<TMP_Text>();
+                choiceLabel.rectTransform.offsetMin = new Vector2(104, 14);
+                choiceLabel.rectTransform.offsetMax = new Vector2(-32, -14);
+
+                TMP_Text key = MakeLabel("Key", choice.image.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                    new Vector2(56, 0), new Vector2(64, 64), 40, TextAlignmentOptions.Center);
+                key.text = choiceKeys[i];
+                key.color = MutedInk;
+
                 choiceButtons.Add(choice);
-                choiceLabels.Add(choice.GetComponentInChildren<TMP_Text>());
+                choiceLabels.Add(choiceLabel);
             }
 
+            // The mark sits beside the explanation rather than above it: in the
+            // feedback step the choices, the mark, the explanation and Next are
+            // all on screen at once, and above it the mark overlapped Choice_2.
             Image mark = MakeImage("FeedbackMark", cardRect, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0, 400), new Vector2(110, 110));
+                new Vector2(-350, 280), new Vector2(110, 110));
             mark.preserveAspect = true;
             mark.raycastTarget = false;
 
             TMP_Text explanation = MakeLabel("Explanation", cardRect, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0, 250), new Vector2(800, 190), 32, TextAlignmentOptions.Top, wrap: true);
-            explanation.color = new Color(Ink.r, Ink.g, Ink.b, 0.85f);
+                new Vector2(68, 280), new Vector2(664, 152), 40, TextAlignmentOptions.Center, wrap: true);
+            explanation.color = Ink;
 
             var stars = new List<Image>();
             for (int i = 0; i < 3; i++)
             {
                 Image star = MakeImage($"Star_{i}", cardRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    new Vector2((i - 1) * 150, -80), new Vector2(130, 130));
+                    new Vector2((i - 1) * 160, -60), new Vector2(140, 140));
                 star.preserveAspect = true;
                 star.raycastTarget = false;
                 stars.Add(star);
             }
 
             Button next = MakeButton("NextButton", cardRect, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0, 110), new Vector2(560, 130), "button_green", "Next", 44);
+                new Vector2(0, 110), new Vector2(560, 140), "button_green", "Next", 48);
 
             var quizScreen = backdrop.gameObject.AddComponent<QuizScreen>();
             var so = new SerializedObject(quizScreen);
@@ -1081,6 +1280,28 @@ namespace LGH.EditorTools
             }
 
             return button;
+        }
+
+        /// <summary>
+        /// Puts an 84-unit glyph on the left of a wide button and pushes the
+        /// label clear of it.
+        ///
+        /// Both wide buttons carry a word AND a picture: a child who cannot yet
+        /// read "My Badges" can still learn that the badge shape is where the
+        /// badges are. The insets are passed in because the two buttons are 140
+        /// and 132 tall, so their labels are not inset by the same amount.
+        /// </summary>
+        private static void AddButtonGlyph(Button button, string spriteName, Vector2 labelMin, Vector2 labelMax)
+        {
+            Image glyph = MakeImage("Glyph", button.image.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                new Vector2(86, 0), new Vector2(84, 84));
+            glyph.sprite = ArtPack.Load(spriteName);
+            glyph.preserveAspect = true;
+            glyph.raycastTarget = false;
+
+            var label = (RectTransform)button.transform.Find("Label");
+            label.offsetMin = labelMin;
+            label.offsetMax = labelMax;
         }
 
         /// <summary>

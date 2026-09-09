@@ -44,7 +44,7 @@ For why the stack is what it is, and the manuscript constraints behind it, see
 
 ## Art
 
-The game ships its own 2D sprite pack — 72 sprites covering four crops at four
+The game ships its own 2D sprite pack — 73 sprites covering four crops at four
 growth stages each, the plot, tools, rewards, UI and background scenery. The
 PNGs are committed, so opening the project needs nothing extra; changing a
 sprite means rebuilding it from the SVG sources with Node.
@@ -52,6 +52,11 @@ sprite means rebuilding it from the SVG sources with Node.
 See **[docs/ART.md](docs/ART.md)**, and
 [docs/art/contact-sheet.png](docs/art/contact-sheet.png) for the whole pack on
 one page.
+
+How those sprites are arranged into a screen a child can operate — layout,
+type scale, touch targets, contrast — is **[docs/UI.md](docs/UI.md)**, with
+[docs/art/ui-preview.png](docs/art/ui-preview.png) showing the garden screen at
+the size a child actually sees it.
 
 ## Audio
 

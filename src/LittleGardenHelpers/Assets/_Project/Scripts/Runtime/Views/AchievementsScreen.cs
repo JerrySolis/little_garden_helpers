@@ -21,14 +21,27 @@ namespace LGH.Runtime
 
         [Header("Cells")]
         [SerializeField] private RectTransform grid;
+
+        [Tooltip("The fill for a badge that has not been earned yet.")]
         [SerializeField] private Sprite cellSprite;
+
+        [Tooltip("The fill for an earned badge. Locked and earned differ by " +
+                 "this sprite, the icon and the progress count, so the text " +
+                 "itself can stay fully readable in both.")]
+        [SerializeField] private Sprite earnedCellSprite;
         [SerializeField] private Sprite lockedSprite;
 
         [Tooltip("Indexed by AchievementDefinition.BadgeStyle: star, badge, heart, coin.")]
         [SerializeField] private Sprite[] badgeSprites;
 
-        private static readonly Color Ink = new Color(0.22f, 0.28f, 0.20f);
-        private static readonly Color Muted = new Color(0.22f, 0.28f, 0.20f, 0.45f);
+        // The art pack's ink, #3A3226. Kept in step with SampleGardenBuilder
+        // and SeedPicker; see docs/UI.md §1.
+        //
+        // There is deliberately no muted variant any more. A locked badge's
+        // detail line used to be Ink at 45% over a cell already at 55% alpha,
+        // which measured 2.27:1 - so the "what to do next" text that is the
+        // whole reason for showing locked badges was unreadable.
+        private static readonly Color Ink = new Color(0.227f, 0.196f, 0.149f);
 
         private readonly List<GameObject> _cells = new List<GameObject>();
 
@@ -112,9 +125,9 @@ namespace LGH.Runtime
             rect.SetParent(grid, false);
 
             Image background = cellGo.GetComponent<Image>();
-            background.sprite = cellSprite;
+            background.sprite = unlocked && earnedCellSprite != null ? earnedCellSprite : cellSprite;
             background.type = Image.Type.Sliced;
-            background.color = unlocked ? Color.white : new Color(1f, 1f, 1f, 0.55f);
+            background.color = Color.white;
 
             var iconGo = new GameObject("Icon", typeof(RectTransform), typeof(Image));
             RectTransform iconRect = iconGo.GetComponent<RectTransform>();
@@ -122,20 +135,20 @@ namespace LGH.Runtime
             iconRect.anchorMin = new Vector2(0f, 0.5f);
             iconRect.anchorMax = new Vector2(0f, 0.5f);
             iconRect.pivot = new Vector2(0f, 0.5f);
-            iconRect.anchoredPosition = new Vector2(20, 0);
-            iconRect.sizeDelta = new Vector2(96, 96);
+            iconRect.anchoredPosition = new Vector2(24, 0);
+            iconRect.sizeDelta = new Vector2(88, 88);
 
             Image icon = iconGo.GetComponent<Image>();
             icon.preserveAspect = true;
             icon.raycastTarget = false;
             icon.sprite = unlocked ? BadgeSprite(definition.BadgeStyle) : lockedSprite;
 
-            TMP_Text title = Label("Title", rect, new Vector2(0, 26), 34, TextAlignmentOptions.Left);
+            TMP_Text title = Label("Title", rect, 2, 54, 40, TextAlignmentOptions.Left);
             title.text = definition.Title;
-            title.color = unlocked ? Ink : Muted;
+            title.color = Ink;
 
-            TMP_Text detail = Label("Detail", rect, new Vector2(0, -22), 26, TextAlignmentOptions.Left);
-            detail.color = Muted;
+            TMP_Text detail = Label("Detail", rect, -54, -2, 32, TextAlignmentOptions.Left);
+            detail.color = Ink;
 
             // An earned badge says what it was for; a locked one says what to do
             // and how far along you are.
@@ -162,7 +175,13 @@ namespace LGH.Runtime
             return badgeSprites[Mathf.Clamp(style, 0, badgeSprites.Length - 1)];
         }
 
-        private static TMP_Text Label(string name, RectTransform parent, Vector2 offset,
+        /// <summary>
+        /// One line of a badge row, stretched across the cell between the icon
+        /// and the right edge. The two y offsets are given rather than a centre
+        /// and a height because the two lines stack: the title occupies 2..54
+        /// above the cell's middle and the detail -54..-2 below it.
+        /// </summary>
+        private static TMP_Text Label(string name, RectTransform parent, float yMin, float yMax,
             float fontSize, TextAlignmentOptions alignment)
         {
             var go = new GameObject(name, typeof(RectTransform));
@@ -171,8 +190,8 @@ namespace LGH.Runtime
             rect.anchorMin = new Vector2(0f, 0.5f);
             rect.anchorMax = new Vector2(1f, 0.5f);
             rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.offsetMin = new Vector2(132, offset.y - 30);
-            rect.offsetMax = new Vector2(-20, offset.y + 30);
+            rect.offsetMin = new Vector2(132, yMin);
+            rect.offsetMax = new Vector2(-24, yMax);
 
             var label = go.AddComponent<TextMeshProUGUI>();
             label.fontSize = fontSize;
