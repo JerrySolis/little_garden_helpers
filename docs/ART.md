@@ -23,6 +23,9 @@ output.
 | Plot preview at true size | `docs/art/plot-preview.png` |
 | Garden screen preview at true size | `docs/art/ui-preview.png` |
 | Main menu preview at true size | `docs/art/menu-preview.png` |
+| Loading screen, with and without a helper | `docs/art/loading-preview.png`, `docs/art/loading-beta-preview.png`, `docs/art/loading-beta-boy-preview.png` |
+| Loading screen on the wallpaper | `docs/art/loading-wallpaper-preview.png` |
+| Wallpaper validator | `tools/art/check-wallpaper.mjs` |
 | How the sprites are laid out on screen | [UI.md](UI.md) |
 | The generator | `tools/art/` |
 
@@ -33,7 +36,7 @@ page — they need `git lfs pull` and nothing else. Node is only needed to
 
 ## What is in it
 
-76 sprites, in seven groups:
+79 sprites, in eight groups:
 
 - **Plot** (7) — the soil bed watered, dry and with a planting hole; the timber
   raised-bed frame; a weed and a weed patch; a clay pot.
@@ -47,8 +50,15 @@ page — they need `git lfs pull` and nothing else. Node is only needed to
   speech bubble, the lesson book glyph, the 1×1 white fill, and the app mark
   (`app_mark` plus the two Android adaptive-icon layers `app_icon_bg` and
   `app_icon_fg` — see "The app mark" below).
-- **World** (9) — sky, hills, seamless grass and earth tiles, fence, tree, bush,
-  signboard, butterfly.
+- **Wallpaper** (1) — `wallpaper_default`, the Loading scene's backdrop. It is the
+  one sprite in the pack meant to be **replaced** rather than edited: a release
+  drops a new wallpaper in and ships. [UI.md](UI.md) §6.7 has the contract a
+  replacement has to satisfy, and `check-wallpaper.mjs` enforces it.
+- **World** (11) — sky, hills, seamless grass and earth tiles, fence, tree, bush,
+  signboard, butterfly, and the two garden helpers (`kid_helper_girl` and
+  `kid_helper_boy` — the pack's only people, one body with the head, the prop
+  and two colours swapped, drawn for the beta loading screen; see
+  [UI.md](UI.md) §6.6).
 
 `art/asset-pack.json` lists every sprite with its pixel size and both paths.
 
@@ -70,6 +80,14 @@ node preview-ui.mjs 1 grey   # ...in greyscale, for the colour-blind check
 
 node preview-ui.mjs menu 0.703          # the main menu instead of the garden
 node preview-ui.mjs menu 0.703 chips=   # ...in its all-growing state
+
+node preview-ui.mjs loading 0.703       # the loading screen
+node preview-ui.mjs beta 0.703          # ...with the girl helper in it
+node preview-ui.mjs beta-boy 0.703      # ...and with the boy
+node preview-ui.mjs wall 0.703          # ...on the swappable wallpaper instead
+
+node check-wallpaper.mjs                # is the pack wallpaper still legal?
+node check-wallpaper.mjs mine.png --helper   # is a candidate one?
 ```
 
 ![The plot at true size](art/plot-preview.png)
@@ -120,6 +138,11 @@ Add an entry to the relevant module in `tools/art/sprites/`, returning
 `lib/svg.mjs` rather than raw SVG strings, and take colours from the palette.
 Then rebuild with `--sheet` and *look at the contact sheet* — it is the only
 practical way to catch a sprite that is technically fine and visually illegible.
+
+**A filtered build truncates the manifest.** `build-art.mjs` rewrites
+`art/asset-pack.json` from whatever survived the filter, so
+`node build-art.mjs tomato` leaves a one-sprite manifest behind. Filter while
+you iterate; run it unfiltered before you finish.
 
 ## How Unity picks it up
 

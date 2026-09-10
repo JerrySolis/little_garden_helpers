@@ -46,6 +46,11 @@ namespace LGH.Runtime
         [Header("Main menu")]
         [SerializeField] private MainMenuScreen mainMenuScreen;
 
+        [Header("Developers")]
+        [Tooltip("The credits card. Opened from the menu, and its exits go " +
+                 "back to the menu rather than to the garden.")]
+        [SerializeField] private DevelopersScreen developersScreen;
+
         [Header("Feedback")]
         [Tooltip("Pooled water drops and flying rewards. Optional: without it " +
                  "the garden still plays, just more quietly.")]
@@ -167,6 +172,7 @@ namespace LGH.Runtime
             if (previous == GameState.Badges && achievementsScreen != null) achievementsScreen.Hide();
             if (previous == GameState.Progress && progressScreen != null) progressScreen.Hide();
             if (previous == GameState.MainMenu && mainMenuScreen != null) mainMenuScreen.Hide();
+            if (previous == GameState.Developers && developersScreen != null) developersScreen.Hide();
 
             switch (next)
             {
@@ -181,6 +187,9 @@ namespace LGH.Runtime
                     break;
                 case GameState.MainMenu:
                     OpenMainMenu();
+                    break;
+                case GameState.Developers:
+                    OpenDevelopers();
                     break;
             }
         }
@@ -256,6 +265,26 @@ namespace LGH.Runtime
             }
 
             mainMenuScreen.Open();
+        }
+
+        /// <summary>
+        /// The credits card. Static content, so like the progress panel and
+        /// the menu there is no state to hand it.
+        ///
+        /// The fallback goes to MainMenu, not Garden: this is only reachable
+        /// from the menu, so a child left stranded by a missing panel belongs
+        /// back where they tapped.
+        /// </summary>
+        private void OpenDevelopers()
+        {
+            if (developersScreen == null)
+            {
+                Debug.LogError("[GardenScreen] Developers requested but no developers screen is assigned.");
+                _game.GoTo(GameState.MainMenu);
+                return;
+            }
+
+            developersScreen.Open();
         }
 
         private void OnDestroy()

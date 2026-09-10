@@ -75,6 +75,18 @@ export const C = {
   seedDark:   '#5C4326',
   seedLight:  '#9C7A4C',
 
+  // --- people ------------------------------------------------------------
+  // The garden helper. A warm brown, because the children this is made for are
+  // Filipino and a pink default would be the wrong picture of them. Deliberately
+  // NOT reused from the soil family: skin at #C98A5E next to tile_soil_path's
+  // #A97C50 is the same hue at almost the same lightness, so a face drawn on the
+  // walkway disappears - which is why the helper is placed on grass, not path.
+  skin:       '#C98A5E',
+  skinDark:   '#A96C46',
+  // Dark warm brown rather than the ink colour: hair drawn *in* INK loses its
+  // own outline and the head becomes one flat blob at tablet size.
+  hair:       '#4A3A2C',
+
   // --- water -------------------------------------------------------------
   water:      '#4FA8E8',
   waterDark:  '#2E7FC4',
@@ -113,6 +125,13 @@ export const C = {
   woodDark:   '#A67B47',
   pot:        '#D2764A',
   potDark:    '#AF5730',
+  // A cool slate for the Loading wallpaper's lower band. Its luminance (0.424)
+  // is chosen, not picked: it is the one value that sits at least 0.10 away
+  // from every large fill the garden helper is drawn in - skin 0.314, her
+  // watering can's metal 0.542, her hat's gold 0.619, her shirt's cream 0.926.
+  // Grass, which the helper stood on before §6.7, is 0.444 - the same window,
+  // which is why she read well there. See check-wallpaper.mjs rule R5.
+  slate:      '#A3B0BA',
   metal:      '#B9C4CC',
   metalDark:  '#8D9BA6',
 };

@@ -65,7 +65,7 @@ applied outward.
 | Chip icon | **64 x 64** | Simple | HUD points and coins |
 | Hero button | **560 x 200** | Sliced | Play — the one action a screen exists for |
 | Primary wide button | **560 x 140** | Sliced | Learn and Play, Next |
-| Secondary wide button | **560 x 132** | Sliced | *(unused since the badges row split)* |
+| Secondary wide button | **560 x 132** | Sliced | `MakersButton` on the main menu (§6.3) |
 | Split wide button | **272 x 132** | Sliced | Badges, My Work |
 | List / answer row | **800-860 x 120-132** | Sliced | quiz choices, badge rows |
 | Cell | **180 x 200** | Sliced | seed packets |
@@ -706,9 +706,12 @@ locked, it is not grown yet.
 
 ![The main menu at the size a child sees it](art/menu-preview.png)
 
-> `node preview-ui.mjs menu 0.703` in `tools/art`. Add `chips=` for the
-> all-growing state, `chips=harvest:1,water:1,weed:1,plant:1` for the full row,
-> `grey` for the colour-blind check.
+> **This image is the 832 card that is in the build.** `node preview-ui.mjs
+> menu 0.703` now renders §6.3's **1244** card to `art/menu-tip-preview.png`
+> instead; `menu-preview.png` is left as the record of what shipped until §6.3
+> is built. Add `chips=` for the all-growing state,
+> `chips=harvest:1,water:1,weed:1,plant:1` for the full row, `tip=N` to pick a
+> tip, `grey` for the colour-blind check.
 
 The manuscript's Alpha Testing table opens with *"The application should start
 successfully and display the main menu."* There is no main menu, so that row
@@ -763,7 +766,7 @@ pure read of the profile: **no `LGH.Core` change, so no EditMode test change.**
 | Child | anchor | anchoredPosition | sizeDelta | Spec |
 |---|---|---|---|---|
 | `MainMenuPanel` | stretch | offsets 0 | — | `white`, colour (0.10, 0.16, 0.12, 0.55), `raycastTarget = true`, **starts inactive** |
-| `Card` | centre | (0, 0) | **(960, 832)** | `panel_cream`, Sliced |
+| `Card` | centre | (0, 0) | **(960, 832)** | `panel_cream`, Sliced — **superseded by §6.3**, which grows it to 1244 for the tip board and the makers button |
 | `TitlePlate` | (0.5,1) | (0, -170) | (800, 260) | `panel_wood`, Sliced, raycast off |
 | ` └ Title` | stretch of plate | offsetMin (40, 40), offsetMax (-40, -40) | — | TMP **56**, Center, wrap, Ink, `"Little Garden\nHelpers"` |
 | `Caption` | (0.5,1) | (0, -368) | (800, 56) | TMP **40**, Center, Ink |
@@ -798,6 +801,12 @@ titles:
 
 Card-local bands, measured from the card's centre: TitlePlate +376..+116,
 Caption +76..+20, StatusRow -4..-136, Play -176..-376.
+
+> **Superseded by §6.3.** The (0, -902) slot below is now the tip board's, and
+> Settings takes the **right half of the makers row** instead — 272 + 16 + 272,
+> exactly as Progress took half of the badges row. §6.3 carries the replacement
+> geometry. The reasoning below for *why Settings belongs on this card at all*
+> still stands and is why §6.3 keeps the slot for it.
 
 **Where Settings goes when it exists.** [NEXT_TASKS.md](NEXT_TASKS.md) §5 wants
 a Settings panel (mute, and a "start a new garden" reset). It belongs here and
@@ -974,6 +983,890 @@ new install shows**, and it shows four empty plots' worth of `hint_plant`
 behind a sentence that says what to do about them. Nothing to dismiss, nothing
 to read before playing, one green button.
 
+---
+
+## 6.0 Where the two new screens sit
+
+```
+  Android splash (app_mark, 2 s)          PlayerSettingsSetup, unchanged
+              │
+              ▼
+  ┌───────────────────────┐
+  │  Loading.unity  (§6.2)   │  build index 0.  A REAL scene: it is on screen
+  │  wordmark, one tip,   │  before the garden exists, which is the only
+  │  a real progress bar  │  reason it is not a panel.
+  └───────────┬───────────┘
+              │  LoadSceneAsync("Garden", Single), activated when the bar fills
+              ▼
+  ┌─────────────────────────────────────────────────────────────┐
+  │  Garden.unity   — one scene, panels over it (unchanged)      │
+  │                                                              │
+  │   Boot ──► MainMenu ◄────────────┐                           │
+  │              │  │                │ Back / close              │
+  │              │  └──────────────► Developers  (§6.1)          │
+  │              │ Play                                          │
+  │              ▼                                               │
+  │           Garden ◄──► Quiz                                   │
+  │              ├──────► Badges                                 │
+  │              └──────► Progress                               │
+  └─────────────────────────────────────────────────────────────┘
+```
+
+Two things to read off that diagram:
+
+- **`MainMenu ◄──► Developers` is the first two-way edge the menu has ever
+  had.** ARCHITECTURE.md §2.2 currently says nothing leads back to the menu;
+  after this, one thing does — and only from the menu it was opened from.
+- **`Garden` still has no route to `MainMenu`.** That limit, and its two
+  costed alternatives, are unchanged in §6, *Getting back to it*. The credits
+  panel does not quietly become a hub.
+
+---
+
+## 6.1 DevelopersPanel — "Who made this?"
+
+![The Developers panel at the size a child sees it](art/credits-preview.png)
+
+> `node preview-ui.mjs credits 0.703` in `tools/art`; add `grey` for the
+> colour-blind check.
+
+The credits screen. Adult-facing content — names, roles, a school — on a screen
+a **seven-year-old will open by accident and want out of**. Everything below
+follows from that one sentence.
+
+**It exists today in neither the code nor the scene.** `GameState` has six
+values (`Boot, Garden, Quiz, Badges, Progress, MainMenu`,
+`Managers/GameManager.cs:19`) and none of them is a credits screen; nothing in
+`Scripts/` or `Art/Pack/` mentions credits, developers or an about box. This is
+new work, not a refinement.
+
+**A panel and a state, not a scene** — the same argument `MainMenuScreen`'s own
+class comment makes, and it holds harder here: this panel is opened *from* a
+screen that is already drawn, so a scene load would tear the garden down and
+build it again to show four lines of text.
+
+### The one thing that is genuinely new: an edge back to the menu
+
+`GameState.MainMenu` is documented in
+[ARCHITECTURE.md](ARCHITECTURE.md) §2.2 as *"entered once, from Boot, and
+nothing leads back to it"*. **This panel is the first thing that leads back to
+it**, because it is the first panel opened *from* the menu rather than from the
+garden.
+
+> **For whoever builds this: the close button calls
+> `GoTo(GameState.MainMenu)`, not `GoTo(GameState.Garden)`.** Every other
+> panel's close goes to the garden, so pattern-matching gets this wrong, and
+> the failure is invisible in code review and obvious to a child — they tap the
+> credits from the menu and land in the garden having never pressed Play.
+>
+> ARCHITECTURE.md §2.2's sentence needs one clause added in the same change.
+
+Nothing else about the state machine moves. `OnStateChanged` already hides
+`MainMenuScreen` when `previous == GameState.MainMenu`, and `Open()` rebuilds
+the menu from scratch on the way back — so the round trip needs no special
+case at all.
+
+### The card
+
+`GameState.Developers`, **appended after `MainMenu`** (values are appended,
+never reordered). Card sized from content: 960 x **1078**.
+
+| Child | anchor | anchoredPosition | sizeDelta | Spec |
+|---|---|---|---|---|
+| `DevelopersPanel` | stretch | offsets 0 | — | `white`, colour (0.10, 0.16, 0.12, 0.55), `raycastTarget = true`, **starts inactive** |
+| `Card` | centre | (0, 0) | **(960, 1078)** | `panel_cream`, Sliced |
+| `Title` | (0.5,1) | (0, -74) | (620, 80) | TMP **56**, Center, Ink, **"Who made this?"** |
+| `Subtitle` | (0.5,1) | (0, -156) | (720, 48) | TMP **32**, Center, Ink 0.80, **"Our team"** |
+| `CloseButton` | (1,1) | (-72, -72) | (120, 120) | `btn_close`, **Simple**, `preserveAspect` |
+| `MakerGrid` | (0.5,1), pivot (0.5,1) | (0, -212) | **(880, 510)** | cell **(860, 120)**, spacing (0, 10), 1 column |
+| `Note` | (0.5,1) | (0, -810) | (800, 96) | TMP **32**, Center, wrap, Ink 0.80 |
+| `BackButton` | (0.5,1) | (0, -968) | (560, 140) | `button_green`, Sliced |
+| ` └ Glyph` | (0,0.5) | (86, 0) | (84, 84) | `btn_back`, Simple, `preserveAspect`, raycast off |
+| ` └ Label` | stretch | offsetMin (148, 16), offsetMax (-32, -16) | — | TMP **48**, Center, Ink, **"Back"** |
+
+```
+   0 …  34   card margin (the Badges/Progress title inset, matched)
+  34 … 114   Title                 80
+ 132 … 180   Subtitle              48
+ 180 … 212   gap                   32
+ 212 … 722   MakerGrid            510   (4 x 120 + 3 x 10)
+ 722 … 762   gap                   40
+ 762 … 858   Note                  96   (two lines at 32)
+ 858 … 898   gap                   40
+ 898 …1038   BackButton           140
+1038 …1078   card margin           40
+```
+
+**Title, subtitle and close disc are byte-for-byte the Badges panel's**
+(§6, `BadgesPanel`). A child who has opened Badges has already learned this
+card; a novel per-screen layout would be a bug.
+
+### Two exits, on purpose
+
+This is the only panel in the game with **both** a close disc and a wide Back
+button, and the deviation is deliberate:
+
+- The **120 disc** is the learned gesture — it is where "out" lives on Quiz,
+  Badges and Progress, and a child who has used any of them will reach for it.
+- The **560 x 140 Back button** exists because this is the only panel whose
+  content a child cannot read. On Badges, the rows themselves say "keep
+  looking"; here they say nothing to a seven-year-old, so the screen must offer
+  a large, obvious, word-and-picture way out rather than relying on a disc in a
+  corner. At 66 dp on the floor device it is the biggest thing on the card.
+
+Both call `GoTo(GameState.MainMenu)` and play `SoundId.UiBack`.
+
+### A maker row
+
+**860 x 120 — exactly `AchievementsScreen.BuildCell`.** Same cell, same
+spacing, same 88 glyph, same two-line type pair. Build this panel by copying
+that method and changing the strings; do not invent a third row shape.
+
+| Element | Spec |
+|---|---|
+| background | `button_cream`, Sliced, colour white |
+| `Icon` | anchor (0,0.5), pivot (0,0.5), pos (24, 0), size (88, 88), Simple, `preserveAspect`, raycast off |
+| `Name` | TMP **40**, Left, Ink — the badge cell's `Title` band |
+| `Role` | TMP **32**, Left, Ink 0.80 — the badge cell's `Detail` band |
+
+Content, in this order:
+
+| # | Name | Role | Glyph | Why this glyph |
+|---|---|---|---|---|
+| 1 | Jerry Solis | Programmer | `tool_trowel` | the tool that digs the hole |
+| 2 | *[team member]* | Artist | `tool_watering_can` | the tool that makes things grow |
+| 3 | *[team member]* | Designer | `tool_basket` | the tool that carries the result |
+| 4 | *[adviser]* | Teacher | `icon_book` | the game's own "learn" glyph |
+
+**Roles are one Grade 3 word each.** "Programmer", "Artist", "Designer",
+"Teacher" — not "Lead Gameplay Engineer". The row is for the panel and the
+parent as much as the child, and the short word serves both.
+
+**Every maker gets a tool as an avatar**, which is why this panel needs **zero
+new art**: the four garden tools and `icon_book` are all in the pack, all drawn
+to read at 88, and all already meaningful in this game.
+
+**The ceiling is six rows**, because there is no `ScrollRect` on this card any
+more than there is on Badges or Progress. Six rows is 6 x 120 + 5 x 10 = 770
+and the card grows to 1338, which still clears the floor device's 1821 canvas.
+A seventh maker is a backlog item (one `ScrollRect`, `[S]`), not a content
+edit.
+
+### The rows are tappable, and do nothing
+
+A seven-year-old **will** tap a row. A row that does not respond is a false
+affordance, which §6 already rejected once for the menu chips. So each row is a
+`Button` whose only behaviour is:
+
+- scale 1.0 → 1.06 → 1.0 over **200 ms**, ease-out (DOTween)
+- `AudioManager.Play(SoundId.UiTap)`
+
+No navigation, no state change, nothing to undo. It is the cheapest possible
+honest answer to "what happens when I tap this", and it costs four `Button`
+components.
+
+### The `Note` block
+
+Two lines at TMP 32, centred, Ink 0.80:
+
+```
+Made for our school project.
+Thank you for playing!
+```
+
+**Longest string** is 28 characters, about 430 units at 32 against 800
+available, so neither line wraps. This is where the school name goes if Jerry
+wants one — *"Made at [School Name]."* at 32 wraps to two lines past about 50
+characters, and the block holds exactly two.
+
+### States
+
+| State | What is on screen |
+|---|---|
+| **Default** | Four rows, note, Back. There is no other state — the content is static and does not depend on the profile. |
+| **First run** | Identical. Nothing here is unlocked, counted or earned. |
+| **Longest string** | A 30-character Filipino name at TMP 40 is about 576 units against the 704-unit row well, so it fits on one line. Past 36 characters it clips — the row does **not** wrap, deliberately, because a wrapped name would collide with the role line. **Confirm the real names before beta.** |
+| **Offline** | Identical. Nothing here is fetched. |
+| **Error** | None possible. Nothing here can fail. |
+| **Back pressed twice** | `GoTo` ignores a request for the state the game is already in, so a double tap is harmless — the existing guarantee, not a new one. |
+
+---
+
+## 6.2 Loading scene — the loading screen
+
+![The Loading scene at the size a child sees it](art/loading-preview.png)
+
+> **§6.6 is the art pass on this screen** — the garden helpers, which are what
+> the beta build ships. Everything below still holds: §6.6 adds one `Image`,
+> one `PlayerPrefs` int and changes nothing else.
+>
+> **§6.7 replaces this screen's scenery with a swappable wallpaper**, and it
+> retires one argument below: *"the loading scene's world is the garden's
+> world"*. The UI on this page does not move — read §6.7 for what is lost and
+> why it is still worth it.
+
+> `node preview-ui.mjs loading 0.703` in `tools/art`. `tip=15` picks a tip,
+> `progress=0.45` sets the bar, `grey` for the colour-blind check.
+
+**Nothing like this exists today.** There is exactly one scene
+(`Assets/_Project/Scenes/Garden.unity`), it is build index 0, and it loads
+synchronously — so the first frame the game can draw is already the finished
+garden. There is no loading screen and, as the game stands, nothing to load
+one *over*.
+
+### This is the one screen that has to be a scene, and here is why
+
+Every other screen in this game is a panel, and §6 gives the reason: a second
+scene costs a camera, an `EventSystem`, a canvas and a scene load to reach a
+garden that is already built.
+
+**That argument does not apply here, and inverts.** A loading screen has to be
+on screen *before* the thing it is loading exists. A panel cannot be: by the
+time any panel can draw, `ResourceSystem` has loaded, `GameManager.Awake` has
+run `CatchUpAllPlants`, and `GardenScreen.Start` has finished wiring. A
+"loading" panel would be a picture of loading, drawn after loading.
+
+So:
+
+- **`Assets/_Project/Scenes/Loading.unity`, build index 0.** `Garden.unity` moves
+  to index 1.
+
+  > **It is called `Loading`, not `Boot`, on purpose.** `GameState.Boot`
+  > already exists and means something else — the state `GardenScreen.Start`
+  > leaves once the garden is wired. Two things called Boot, one a scene and
+  > one a state, in a three-person team's logs and stand-ups, is a bug waiting
+  > to be typed. The scene is `Loading.unity` and its view is
+  > `LoadingScreen.cs`; `GameState.Boot` is untouched.
+
+- It async-loads Garden with `LoadSceneMode.Single` and
+  `allowSceneActivation = false`, and drives a real meter from a **weighted
+  sum of two phases** — the content under `Resources/`, stepped one blocking
+  `Resources.LoadAll` a frame, and `AsyncOperation.progress`. See *The
+  progress affordance* below.
+- `AddSceneToBuildSettings` currently *inserts at 0*
+  (`SampleGardenBuilder.cs:~1710`); it needs to place Loading at 0 and Garden at 1
+  rather than whichever was built last.
+
+**What it costs to be honest:** the load it shows is real, but it is short —
+roughly **0.5 to 2 s** on the i3 / 4 GB floor, and **that range is still an
+estimate nobody has profiled**. It moves work off the Android splash rather
+than adding work — which is now literally true rather than aspirationally so:
+the content load used to happen under the splash and was moved here on purpose.
+Priced in §6.2's *Cost* below.
+
+### The loading scene's world is the garden's world
+
+> **Superseded by §6.7.** The scenery is a swappable wallpaper now, and the
+> hand-off is a cut. The reasoning below is kept because §6.7 argues *against*
+> it and a reader deserves both halves.
+
+Sky, hills, ground, walkway, fence, the three props and the butterfly, at the
+**same positions and the same `HorizonY = 400`** the garden uses — because
+`BuildWorld` builds both. Two consequences, both wanted:
+
+1. **The hand-off has no cut.** Garden activating is the plots, the HUD and the
+   seed picker appearing over a backdrop that never moved. No cross-fade is
+   specified because none is needed.
+2. **There is one description of the scenery**, not two that drift.
+
+The butterfly comes along deliberately. It is the screen's *"the app has not
+frozen"* signal, and it costs one sprite on its own nested canvas — which is
+the arrangement it already has.
+
+### The layout
+
+Canvas: `Screen Space - Overlay`, reference 1080 x 1920, `matchWidthOrHeight =
+0.5` — `ApplyScaler`, unchanged. Positions from the canvas centre.
+
+| Child | anchor | anchoredPosition | sizeDelta | Spec |
+|---|---|---|---|---|
+| `TitlePlate` | centre | (0, 630) | (800, 260) | `panel_wood`, Sliced, PPUM 1, raycast off |
+| ` └ Title` | stretch | offsetMin (40, 40), offsetMax (-40, -40) | — | TMP **56**, Center, wrap, Ink, `"Little Garden\nHelpers"` |
+| `TipCard` | centre | (0, 124) | **(880, 352)** | `panel_cream`, Sliced, **PPUM 2**, raycast off |
+| ` └ Head` | (0.5,1) of card | (0, -64) | (720, 48) | TMP **40**, Center, Ink 0.80, **"Did you know?"** |
+| ` └ Glyph` | (0,0.5) of card | (120, -36) | **(160, 160)** | Simple, `preserveAspect`, raycast off |
+| ` └ Text` | (0,1)/(1,1) of card | offsetMin (220, -312), offsetMax (-40, -112) | — | TMP **40**, **MidlineLeft**, wrap, Ink |
+| `MeterFrame` | centre | (0, -152) | **(480, 120)** | `meter_frame`, **Simple** |
+| ` └ MeterFill` | stretch | offsets 0 | — | `meter_fill_growth`, **Filled**, Horizontal, Origin Left |
+| `MeterLabel` | centre | (0, -256) | (800, 40) | TMP **32**, Center, Ink, **"Getting your garden ready"** |
+
+Bands from the canvas centre, top down:
+
+```
++760 … +500   TitlePlate           260
++300 … - 52   TipCard              352
+- 92 … -212   Meter                120
+-236 … -276   MeterLabel            40
+```
+
+Three numbers in that table are load-bearing:
+
+- **480 x 120 is 4:1**, and `Image.Type.Filled` does not slice — the fill is
+  drawn whole and revealed, so any rect that is not 4:1 squashes
+  `meter_fill_growth`'s rounded caps. Same constraint §6's `CropMeter` and §5's
+  plot meter are under.
+- **`PPUM 2` on the tip card.** `panel_cream`'s 9-slice border is 80 a side;
+  the card is 352 tall, so PPUM 1 would be fine vertically but the 880 width
+  leaves only 720 of middle — halving the borders keeps the corner radius
+  reading at the right size next to the 260-tall plate.
+- **The bottom of the stack is -276, and the walkway's top edge is -310.**
+  Ink on `tile_soil_path` is **2.26:1** and unreadable. Nothing on this screen
+  is allowed below -280.
+
+**There is no `app_mark` on this screen.** The Android splash showed it for two
+seconds immediately before this drew (`PlayerSettingsSetup.SplashLogoSeconds`);
+repeating it is the same picture twice. The wordmark is the thing the splash
+*cannot* carry — [ART.md](ART.md) explains why the mark has no lettering — so
+the wordmark is what this screen adds.
+
+### The progress affordance
+
+**The bar covers two things at once, weighted.** `LGH.Core/LoadProgress.cs` is
+the rule and it is under test:
+
+```
+fill = (stepsDone / stepCount) * 0.6  +  clamp01(op.progress / 0.9) * 0.4
+```
+
+- **`AsyncOperation.progress` caps at 0.9** while `allowSceneActivation` is
+  false; the last tenth is the activation itself. Map it or the bar visibly
+  stalls at 90% on every launch, which is the single most common
+  loading-screen bug and reads to a child as "it broke".
+- **`ResourceShare = 0.6`** is weighted where the bytes are — the content phase
+  pulls eight ScriptableObjects whose references reach 54 further assets,
+  including a 12 MB audio pack; the scene phase is one already-built scene.
+  **Neither has been profiled.** If a cold start on the floor device shows the
+  split is wrong, that constant is the one number to change, and
+  `LoadProgressTests` pins the behaviour rather than the value.
+- **The two phases run at once, not in sequence.** `LoadSceneAsync` is started
+  before the first content step, and Unity deserialises on its own thread while
+  this screen steps through `Resources/` on the main one. So it is a weight,
+  not a running order, and either phase can be feeding the bar at any moment.
+
+**The fill is a rate-limited chase, not a tween.** One mechanism, not two:
+
+```csharp
+float step = Mathf.Min(Time.deltaTime, 1f / 30f) / 0.6f;
+float target = LoadProgress.Combine(ResourceSystem.StepsDone, ResourceSystem.StepCount, op.progress);
+fill.fillAmount = Mathf.MoveTowards(fill.fillAmount, target, step);
+
+if (fill.fillAmount >= 0.999f &&
+    LoadProgress.IsReady(ResourceSystem.StepsDone, ResourceSystem.StepCount, op.progress))
+    op.allowSceneActivation = true;
+```
+
+Three things in that are load-bearing:
+
+- **The `1f / 30f` clamp.** The first frame after a scene load can carry a
+  `deltaTime` as large as `Time.maximumDeltaTime` (0.333 s), which would put the
+  bar a third of the way across before the child has seen it start. It is also
+  what stops the two phases looking like two different speeds: the fill rate is
+  capped whichever phase feeds it, so a phase that finishes instantly makes the
+  bar *sweep*, never jump.
+- **Both conditions on activation.** "The child has seen a full bar" and "there
+  is genuinely nothing left to wait for" are different questions. A full bar
+  with the content load still queued behind it is the exact bug this screen
+  exists to prevent, so `IsReady` is asked separately rather than inferred from
+  the fill reaching 1.
+- **`IsReady` compares against `0.9 - 1e-4`, not `0.9`.** Comparing a float to
+  the number it is documented to equal is how an app hangs forever on the one
+  device that returns 0.89999998, and this comparison gates scene activation —
+  its failure mode is a game that never starts.
+
+That is smooth, cannot outrun **600 ms** from empty, and needs no DOTween
+sequence to keep in step with a value that changes every frame. A bar that is
+full on frame one reads as broken; the 600 ms is an *animation* duration, not a
+wait — the child cannot act during it either way.
+
+**Total dwell: `max(real load, 600 ms)`, and nothing longer.**
+
+### The bar has to cover the work that actually costs the time
+
+> **Corrected after Kai built it, and the original was wrong on a fact.** This
+> section used to say that `ResourceSystem`'s `Resources.LoadAll` ran
+> *synchronously at activation, after the bar had reached 100%*, and proposed a
+> one-line fix: have `LoadingScreen.Start` ask for the tips first, so the load
+> happens under a moving bar.
+>
+> **It never ran at activation.** `ResourceSystem.Reload` carried
+> `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]`,
+> which runs before `Loading.unity` has a single object in it — under the
+> Android splash, before any UI exists at all. The content load had therefore
+> **already finished** before the bar could draw its first frame. The proposed
+> fix was both already implemented and moot: asking for the tips "first" asks
+> for something that is already in memory.
+>
+> The section's *intent* — put the expensive work under a moving bar — is now
+> true, but because Kai **moved the load**, not because anyone measured it.
+
+**What is true now.**
+
+- `Unload()` keeps the `BeforeSceneLoad` attribute
+  (`Systems/ResourceSystem.cs:176`), and it is there for **freshness, not
+  pre-loading**: entering Play mode with domain reload turned off leaves the
+  previous session's static dictionaries in place, and they would never be
+  re-read. It clears; it no longer loads.
+- `LoadNextStep()` (`ResourceSystem.cs:135`) runs **one `Resources.LoadAll` per
+  call**, five steps in all (`StepCount = 5`): tips, plants, quizzes, badges,
+  sounds. `Resources.LoadAll` is synchronous — the frame does not return until
+  it comes back — so a single call cannot be *drawn* as progress. Broken into
+  steps and run one a frame, the bar can move between two blocking calls, and
+  that gap is the only place it can move at all.
+- **Tips are step 0 and run in `Start`**, because the tip is the one piece of
+  content this screen puts on its own face and it wants it on frame one. The
+  other four run in `Update`.
+- **Sounds are step 4, deliberately last** — 20 clips behind a 12 MB pack, and
+  nothing needs a sound until the child's first tap, which is a whole scene
+  away.
+- `EnsureLoaded()` still finishes whatever stepping has not reached, so any
+  other script that asks for a crop mid-load gets a complete catalogue. The
+  class's promise — *whichever script asks first triggers the load* — is intact.
+
+**What genuinely lands at activation**, read out of the code rather than
+assumed:
+
+| Work | Where |
+|---|---|
+| The save-file read — `File.Exists`, `File.ReadAllText`, `JsonUtility.FromJson`, and the backup file if the main one is unreadable | `Systems/FileSaveStore.cs:45-59` |
+| `SaveMigrator.Migrate` over the loaded profile | `FileSaveStore.cs:42` |
+| `CatchUpAllPlants()` | `Managers/GameManager.cs:139`, from `Awake` |
+| All of `GardenScreen.Start` wiring the garden — **including a full JSON write**, because `CheckAchievements` calls `SaveNow()` whenever it unlocks anything, and it is called before Boot is left | `Views/GardenScreen.cs:150` |
+
+That list is **disk I/O on both ends** — a read on the way in and possibly a
+write on the way out — on a cheap tablet's flash. None of it has been measured.
+
+> **Measure before changing anything else.** Profile a cold start on the floor
+> device and look at the gap between `fillAmount == 1` and the first garden
+> frame. If it is over ~250 ms, the next step is holding the bar at 0.95 until
+> the first Garden frame has rendered — not making the bar lie faster.
+
+**A known, unmeasured risk: the sounds step can block a frame.** Of the 20
+clips `Resources/Content/Sounds.asset` names, **15 are `DecompressOnLoad` with
+`preloadAudioData` on**, so loading the library decompresses them on the main
+thread. That freeze is not new — it has always been there — but it used to sit
+*under the Android splash*, where a still image is what a child expects. It now
+sits under a bar, a drifting butterfly and a bobbing helper, all three of which
+stop together for its duration, because a blocked frame blocks everything.
+
+**Do not change the import settings on the strength of this paragraph.** Nobody
+has profiled it, the magnitude is unknown, and the two obvious fixes
+(`CompressedInMemory`, or `preloadAudioData` off) each trade the freeze for a
+different cost at the child's first tap. Jerry is profiling it in Play mode; the
+number decides, not this document.
+
+### What happens when loading finishes before the tip is read — which is always
+
+A Grade 2–3 reader reads at roughly **60–90 words a minute**, about one word a
+second. The tips below are 5–7 words, so reading one takes **5–7 seconds**. The
+load takes 0.5–2.
+
+**So the tip is never finished on the loading screen. That is the normal case,
+not an edge case, and no honest design can fix it on this screen** — the only
+ways to buy reading time are to make the child wait, and this game does not
+make children wait for text:
+
+| Rejected | Why |
+|---|---|
+| **Hold until the child taps** | Adds a gate before the menu's Play gate — two taps to reach the garden, the first of which teaches nothing. |
+| **A timed floor of 4–6 s with "tap to skip"** | A first-time seven-year-old does not know that tapping skips, so for them it is simply a wait — stacked on top of the Unity logo and the 2 s mark. This is the shape of a dark pattern even when the intent is good. |
+| **Shorter tips** | Below five words they stop being facts. |
+
+**The answer is that the tip does not only live here.** The tip the loading screen
+showed is the tip the **main menu's tip board** shows (§6.3), on a screen whose
+dwell is the child's own and where tapping it gives the next one. Nothing is
+lost, and a child who wants to read the sentence has as long as they like.
+
+### The tip set
+
+Twenty starter tips. Every one is **five to seven words**, at most **37
+characters**, concrete, true of a Philippine home garden, and paired with a
+glyph that says the same thing — so a child who cannot yet read the sentence
+still gets the picture.
+
+| # | id | Text | Words | Glyph |
+|---|---|---|---|---|
+| 1 | `tip_water_daily` | Plants drink water every day. | 5 | `hint_water` |
+| 2 | `tip_water_soil` | Water the soil, not the leaves. | 6 | `icon_water_drop` |
+| 3 | `tip_water_morning` | Water early in the morning. | 5 | `icon_sun` |
+| 4 | `tip_water_toomuch` | Too much water hurts the roots. | 6 | `icon_water_drop` |
+| 5 | `tip_weed_steal` | Weeds steal food from your plants. | 6 | `hint_weed` |
+| 6 | `tip_weed_root` | Pull a weed out with its root. | 7 | `weed` |
+| 7 | `tip_sun_food` | Plants make food from sunlight. | 5 | `icon_sun` |
+| 8 | `tip_sun_lots` | Most vegetables need lots of sun. | 6 | `icon_sun` |
+| 9 | `tip_plant_needs` | A plant needs soil, water and sun. | 7 | `tool_seed_packet` |
+| 10 | `tip_seed_deep` | Do not plant a seed too deep. | 7 | `hint_plant` |
+| 11 | `tip_soil_good` | Good soil is soft and dark. | 6 | `soil` |
+| 12 | `tip_soil_dry` | Dry soil turns pale and hard. | 6 | `soil_dry` |
+| 13 | `tip_tomato` | Tomatoes turn from green to red. | 6 | `tomato_3_ripe` |
+| 14 | `tip_eggplant` | Eggplant grows shiny and purple. | 5 | `eggplant_3_ripe` |
+| 15 | `tip_okra` | Okra tastes best when it is small. | 7 | `okra_3_ripe` |
+| 16 | `tip_pechay` | Pechay leaves are ready in one month. | 7 | `pechay_3_ripe` |
+| 17 | `tip_harvest` | Pick ripe food so more can grow. | 7 | `hint_harvest` |
+| 18 | `tip_butterfly` | Butterflies help flowers make seeds. | 5 | `butterfly` |
+| 19 | `tip_hands` | Wash your hands after gardening. | 5 | `tool_glove` |
+| 20 | `tip_basket` | Carry picked food in a basket. | 6 | `tool_basket` |
+
+**Every one is checkable by a teacher**, which is the bar: pechay does mature
+in about a month, okra pods do go fibrous if left on the plant, harvesting
+tomato / okra / eggplant does encourage more fruit, and butterflies are
+pollinators.
+
+**Crop names are the in-game `displayName`s** — Tomato, Eggplant, Okra, Pechay
+(`Resources/Content/Plant_*.asset:16`). *Talong* is the manuscript's word and
+the truer one for a Philippine home garden; if the crop assets are ever
+renamed, tips 13–16 are renamed in the same change. **Do not let the tip and
+the seed packet disagree about what a crop is called.**
+
+**The glyph is 160, not 84 or 120, and that number was found by looking.** At
+120 on a 7-inch tablet `pechay_3_ripe` is a green smear — the plant sprites are
+drawn to be read at 240 in a plot, and the contact sheet flatters them at 240
+even when they die at 120. At 160 pechay reads as a leafy plant. **Any new tip
+that uses a plant sprite must be previewed at true size before it ships**;
+[ART.md](ART.md)'s "the contact sheet lies" is the same lesson.
+
+### How a tip is chosen
+
+A **shuffle bag**: the twenty indices are shuffled, drawn one at a time, and
+reshuffled when the bag empties — never repeating the tip that just showed,
+including across a reshuffle. Over a two-week deployment a child sees all
+twenty before seeing any of them twice, which a plain `Random.Range` cannot
+promise.
+
+- **The bag is a rule, so it is `LGH.Core`** — `Scripts/Core/TipBag.cs`, with
+  an EditMode test: 1 000 draws over 20 tips gives each tip 50 ± 1 and never
+  two identical draws in a row.
+- **The state is `PlayerPrefs`, not the save file.** Three keys:
+  `lgh.tips.order` (the shuffled indices), `lgh.tips.cursor`, and
+  `lgh.tips.current` (the tip on screen now, which is how the menu knows which
+  one Boot showed). **This deliberately does not touch `SaveData`** — a schema
+  change means a `schemaVersion` bump, a migration and a test that loads the
+  old shape, and a decorative sentence does not earn that.
+  [NEXT_TASKS.md](NEXT_TASKS.md) §5 already sanctions `PlayerPrefs` for the
+  mute setting; this is the same argument.
+- **The content is a ScriptableObject**, `Runtime/Data/TipsAsset.cs`, generated
+  into `Resources/Content/Tips_Garden.asset` by `Editor/TipContent.cs` — the
+  `QuizContent` pattern, for the reason ARCHITECTURE.md §4 gives: starter
+  content is generated, not hand-authored and committed by one person.
+
+### States
+
+| State | What is on screen |
+|---|---|
+| **Default** | Wordmark, one tip, a bar filling. |
+| **First run** | Identical — there is no profile to read, and nothing here depends on one. `PlayerPrefs` missing means "shuffle a fresh bag". |
+| **Instant load** (warm start) | The 600 ms fill floor still plays, so the screen is seen rather than flashed. A sub-200 ms flash of a full-screen UI reads as a glitch. |
+| **Slow load** (cold start, 4 GB tablet) | The bar keeps moving, the butterfly keeps drifting. Nothing else changes. |
+| **Load fails** | Cannot happen for a scene inside the APK. If `op` is somehow null, the screen logs once and loads Garden synchronously — a stall, not a dead end. |
+| **Offline** | Identical. Nothing here is fetched; the game is offline by design. |
+| **Audio** | `AudioManager` lives in Garden, so **the loading scene is silent**. That is correct: the first sound in the game should be the child's own first tap. |
+| **No tips asset** | The card hides itself and the wordmark and bar re-centre. Same shape as `AudioManager` no-oping on a missing clip: a clone without `git lfs pull` gets a plain loading screen, not a console full of errors. |
+
+---
+
+## 6.3 What §6.1 and §6.2 change on the main menu
+
+![The main menu with the tip board and the makers button](art/menu-tip-preview.png)
+
+> `node preview-ui.mjs menu 0.703` in `tools/art` now renders **this** card to
+> `menu-tip-preview.png`. `art/menu-preview.png` is the shipped 832 card and is
+> left alone until this is built.
+
+Two things arrive on the menu card: a **tip board** (§6.2's tip, on a screen
+where the child can read it at their own pace) and a **"Who made this?"**
+button (§6.1's only route in). The card grows from **832 to 1244**.
+
+Every child on the card is top-anchored, so **nothing above the tip board
+moves**: `TitlePlate`, `Caption` and `StatusRow` keep the exact
+`anchoredPosition` values §6 gives them. Two numbers change and two are new.
+
+| Child | anchoredPosition | sizeDelta | Spec |
+|---|---|---|---|
+| `Card` | (0, 0) | **(960, 1244)** | was (960, 832) |
+| `TitlePlate` | (0, -170) | (800, 260) | unchanged |
+| `Caption` | (0, -368) / (0, -446) | (800, 56) | unchanged |
+| `StatusRow` | (0, -420) | (880, 132) | unchanged |
+| **`TipBoard`** | **(0, -692)** | **(800, 200)** | `panel_wood`, Sliced, PPUM 1, **`Button`** |
+| ` └ Glyph` | (0,0.5), (96, 0) | **(144, 144)** | Simple, `preserveAspect`, raycast off |
+| ` └ Text` | stretch | offsetMin (216, 24), offsetMax (-32, -24) | TMP **40**, **MidlineLeft**, wrap, Ink |
+| `PlayButton` | **(0, -932)** | (560, 200) | was (0, -692); sprite, glyph and label unchanged |
+| **`MakersButton`** | **(0, -1138)** | **(560, 132)** | `button_cream`, Sliced |
+| ` └ Glyph` | (0,0.5), (66, 0) | (64, 64) | `reward_heart`, Simple, `preserveAspect`, raycast off |
+| ` └ Label` | stretch | offsetMin (108, 14), offsetMax (-32, -14) | TMP **40**, Center, Ink, **"Who made this?"** |
+
+```
+   0 …  40   card margin           40
+  40 … 300   TitlePlate           260
+ 300 … 340   gap                   40
+ 340 … 396   Caption               56
+ 396 … 420   gap                   24
+ 420 … 552   StatusRow            132
+ 552 … 592   gap                   40
+ 592 … 792   TipBoard             200   ← new
+ 792 … 832   gap                   40
+ 832 …1032   PlayButton           200
+1032 …1072   gap                   40
+1072 …1204   MakersButton         132   ← new
+1204 …1244   card margin           40
+```
+
+Card half-height is **622** against the floor device's 910.8, so the card
+clears the screen by 289 units on every aspect in §2's supported envelope.
+
+**The tip board sits above Play, not below it.** The card then reads top to
+bottom as *this is the game → this is what your garden needs → here is
+something to know → Play*, and the one action the screen exists for is still
+the last thing and the lowest thing, in the thumb zone. Putting the board below
+Play would leave the hero button stranded in the middle of the card.
+
+**The board is `panel_wood` and the makers button is `button_cream`**, and the
+pairing is not arbitrary: on this card wood means *signage* (the wordmark plate
+is already wood) and cream means *button*. Two cream rounded rectangles stacked
+would read as two buttons of equal weight, one of which is a sentence.
+
+`speech_bubble` was the obvious sprite for a tip and is rejected: its bottom
+9-slice border is **150** (`ArtImportSettings.SliceBorders`) because the tail
+lives in it, which forces the band to at least 230 units, and the tail would
+point at nothing.
+
+**The glyph is 144 here and 160 on the loading screen, and both are the same
+rule.** §6.2 found by looking that a plant sprite dies at 120; the board's well
+is 152 units tall after its 24 insets, so 144 is the largest that fits. Checked
+at true size with `node preview-ui.mjs menu 0.703 tip=15` — pechay reads. **A
+tip glyph is never smaller than 144 on either screen**; if a future tip needs a
+sprite that fails at 144, change the sprite, not the size.
+
+**Tapping the board gives the next tip** — `TipBag` draws, the glyph and text
+swap, the text scales 0.96 → 1.0 over 150 ms ease-out, and
+`SoundId.UiTap` plays. That is "something else to tap while waiting" (the
+no-dead-ends rule) on the one screen in the game that is pure waiting.
+
+**`MakersButton` uses the size ladder's *Secondary wide button*, 560 x 132** —
+the role §1 lists as unused since the badges row split. It is cream so it does
+not compete with the green hero above it.
+
+**Where Settings goes now.** §6 reserved (0, -902) at 560 x 140 for a Settings
+button and that slot is now the tip board's. Settings takes the **right half of
+the makers row** instead, exactly as Progress took the right half of the badges
+row:
+
+| Child | anchoredPosition | sizeDelta | Spec |
+|---|---|---|---|
+| `MakersButton` | **(-144, -1138)** | **(272, 132)** | `button_cream`; glyph `reward_heart` 64 at x 44; label offsetMin (88,14)/(-16,-14), TMP **40**, **"Makers"** |
+| `SettingsButton` | **(144, -1138)** | **(272, 132)** | `button_blue`; glyph `btn_settings` 64 at x 44; label as above, **"Settings"** |
+
+`Card.sizeDelta` does not change. "Makers" at TMP 40 is about 134 units against
+the 168-unit well, the same fit "Badges" has.
+
+### States, for both new elements
+
+| State | Tip board | Makers button |
+|---|---|---|
+| **Default** | The tip Boot showed, from `lgh.tips.current` | Always present, always the same |
+| **First run** | A freshly shuffled bag's first tip | unchanged |
+| **No tips asset** | Board hides; Play and Makers rise 240 units (`Card` → 1004) | unchanged |
+| **Tapped** | Next tip, 150 ms pop | Opens `GameState.Developers` |
+| **Longest string** | Tip 16, 37 chars, wraps to two lines in the 624-unit well; the 152-unit well holds three | "Who made this?" is 14 chars, ~269 of 420 units |
+
+---
+
+## 6.4 Accessibility, dp and cost for §6.1–§6.3
+
+> **Superseded in one place.** §6.6 adds the two garden helpers to the loading
+> screen, and that is two new sprites and three new palette colours. Everything
+> below is still true of §6.1, §6.3, and of §6.2 without the helper — which is
+> what the screen is with one `GameObject` deactivated.
+
+**Zero new sprites.** Both screens are built entirely from the existing pack —
+`panel_cream`, `panel_wood`, `button_cream`, `button_green`, `btn_close`,
+`btn_back`, `reward_heart`, `meter_frame`, `meter_fill_growth`, the four
+`tool_*`, `icon_book`, and the tip glyphs (all `hint_*`, `icon_sun`,
+`icon_water_drop`, `soil`, `soil_dry`, `weed`, `butterfly`,
+`tool_seed_packet`, and the four `*_3_ripe`). Nothing goes through
+`tools/art/`, nothing new goes into Git LFS.
+
+### Contrast (WCAG 2.1, computed)
+
+| Pair | Ratio | Where | Verdict |
+|---|---|---|---|
+| Ink on `panel_cream` | **11.72 : 1** | panel titles, maker names, boot tip text | AAA |
+| Ink 0.80 on `panel_cream` | **6.42 : 1** | subtitle, role line, "Did you know?" | AA |
+| Ink on `button_cream` fill | **11.72 : 1** | maker rows, makers button | AAA |
+| Ink over `button_cream`'s base plate | **9.03 : 1** | worst case in a row | AAA |
+| Ink on `panel_wood` | **5.00 : 1** | wordmark, menu tip board | AA (and it is large text) |
+| Ink on `button_green` | **5.09 : 1** | Back label | AA |
+| Ink on `tile_grass` | **5.94 : 1** | boot meter label | AA |
+| Ink on `tile_soil_path` | **2.26 : 1** | — | **fails; nothing is placed there** |
+
+Every ratio assumes §1's ink fix (`#3A3226`), which is in the build.
+
+### Greyscale and colour-blindness
+
+Checked with `node preview-ui.mjs loading 0.703 grey` and
+`... credits 0.703 grey`, looked at rather than reasoned about.
+
+- **Credits**: nothing on it is colour-coded at all — rows differ by glyph and
+  by words, and the two exits differ by shape (disc vs wide button) and by
+  position. It passes trivially, which is what a static screen should do.
+- **Boot**: the one colour-only pair is the meter's green fill against its
+  cream track. In greyscale the edge is visible but the two greys are close.
+  It carries **two other channels — a hard moving edge and position** — so it
+  is not colour alone, and a progress bar that is impossible to misread is not
+  worth a second sprite. **If it ever needs one**, the drop-in is swapping a
+  plant sprite seed → sprout → leafy → ripe at 25 / 50 / 75 / 100 %, which
+  teaches the four stages with zero new art. Costed at `[S]`; not recommended
+  for alpha.
+
+### Touch targets, on §7's factors (7-inch tablet x 0.469, phone x 0.447)
+
+| Element | ref | 7" tablet | Phone | Verdict |
+|---|---|---|---|---|
+| `BackButton` (credits) | 560 x 140 | 263 x **66 dp** | 250 x 63 dp | the biggest thing on the card |
+| `CloseButton` (credits) | 120 | **56 dp** | 54 dp | matches every other panel |
+| Maker row | 860 x 120 | 403 x **56 dp** | 384 x 54 dp | above 48 |
+| `TipBoard` (menu) | 800 x 200 | 375 x **94 dp** | 358 x 89 dp | ties Play for the largest |
+| `MakersButton` (menu) | 560 x 132 | 263 x **62 dp** | 250 x 59 dp | above 48, matches Badges |
+| Boot screen | — | — | — | **nothing is tappable** |
+
+Type: Display 56 = 26 sp, Heading 48 = 22 sp, Reading 40 = **19 sp**, Label 32 =
+15 sp on the floor device. Every string a child must read to act — the tips,
+the names, both exit labels — is Reading or above.
+
+### Cost
+
+| Item | Size | Notes |
+|---|---|---|
+| `GameState.Developers` + `DevelopersScreen.cs` + `BuildDevelopersPanel` | `[S]` ~½ day | Modelled on `AchievementsScreen`; no `LGH.Core` change, no test change |
+| Menu card: tip board, makers button, Play moves | `[S]` ~2 h | Two `MakeImage`s, one `MakeButton`, three numbers |
+| `Loading.unity` + `LoadingScreen.cs` + `BuildLoadingScene` + build-order fix | `[M]` ~1 day | Own camera, `EventSystem`, canvas; `BuildWorld` extracted so both scenes call it |
+| `TipBag` in `LGH.Core` + EditMode test | `[S]` ~2 h | One of the two rules in this piece of work |
+| `LoadProgress` in `LGH.Core` + EditMode test | `[S]` ~2 h | The other. Added when the bar became two-phase — weighting and the activation gate are float arithmetic with edge cases, which is what earns Core and a test rather than a place inside `LoadingScreen` |
+| `TipsAsset` + `TipContent.cs` + 20 tips | `[S]` ~2 h | Generated, like the quiz |
+| **Runtime cost on the floor device** | — | Credits: ~14 quads while open, otherwise one inactive `GameObject`. Menu: +2 Images, +1 TMP. Loading: a second scene of ~20 objects, unloaded the moment Garden activates; peak memory rises for roughly one frame during activation. No new textures, so no atlas change. |
+
+---
+
+## 6.5 Wiring — the build order for §6.1 to §6.3
+
+Two independent pieces of work. **Do them in this order**: the credits panel
+needs nothing from the loading screen, the loading screen needs `TipBag` and
+`TipsAsset`, and the menu's tip board needs all three.
+
+### A. The credits panel — seven edits
+
+1. **`Managers/GameManager.cs:19`** — append `Developers` after `MainMenu`.
+   Appended, never reordered, for the reason the enum's own comment gives.
+2. **`Runtime/Views/DevelopersScreen.cs`** — new, modelled on
+   `AchievementsScreen`. Serialized fields: `panel` (GameObject),
+   `closeButton` (Button), `backButton` (Button), `makerGrid` (RectTransform),
+   `makers` (a small `[System.Serializable]` struct array of name / role /
+   sprite), `rowSprite` (Sprite).
+   - It builds its rows at runtime, so it needs **its own `Ink` constant** —
+     `new Color(0.227f, 0.196f, 0.149f)`. That makes six holders of that value;
+     the comment at `SampleGardenBuilder.cs:83` counts them, so update it in
+     the same change. **Do not copy `#384733` from an older file.**
+   - `Awake`: `panel.SetActive(false)`; both buttons →
+     `AudioManager.Play(SoundId.UiBack)` then
+     `GameManager.Instance.GoTo(GameState.MainMenu)`. **`MainMenu`, not
+     `Garden`** — see §6.1.
+   - `Open()` / `Hide()`: the `ProgressScreen` shape. Read-only, rebuilt from
+     scratch, nothing to keep in step.
+   - Each row is a `Button` whose listener is the 200 ms bounce and
+     `SoundId.UiTap`, and nothing else.
+3. **`GardenScreen`** — three lines, mirroring the main menu's exactly: a
+   `[SerializeField] DevelopersScreen developersScreen`; `if (previous ==
+   GameState.Developers && developersScreen != null) developersScreen.Hide();`
+   in `OnStateChanged`; and `case GameState.Developers: OpenDevelopers();
+   break;` with a null-checked `OpenDevelopers()`.
+4. **`MainMenuScreen`** — one serialized `Button makersButton`, wired in
+   `Awake` to `SoundId.UiPanel` then `GoTo(GameState.Developers)`.
+   **`UiPanel`, not `UiConfirm`** — this button opens something, which is the
+   rule §6 states for every button except Play.
+5. **`SampleGardenBuilder`** — `BuildDevelopersPanel(canvasRect)` called
+   **after `BuildMainMenuPanel` and before `BuildToast`**, plus
+   `screenSo.FindProperty("developersScreen")`. Build order is load-bearing
+   (ARCHITECTURE.md §3): the toast must stay the last sibling.
+6. **`BuildMainMenuPanel`** — the card grows to 1244, `PlayButton` moves to
+   (0, -932), and `MakersButton` is added at (0, -1138). Wire it into
+   `MainMenuScreen`'s new field.
+7. **Run `Little Garden Helpers > Build Sample Garden Scene`.**
+
+**No `LGH.Core` change and no EditMode test change** — nothing here is a rule.
+
+### B. The boot scene and the tips
+
+1. **`Scripts/Core/TipBag.cs`** — the shuffle bag, engine-free. **Write
+   `Tests/EditMode/TipBagTests.cs` first**: 1 000 draws over 20 tips gives
+   each 50 ± 1 and never two identical draws in a row, including across a
+   reshuffle. A rule without a test is not done (ARCHITECTURE.md §7).
+2. **`Runtime/Data/TipsAsset.cs`** — a ScriptableObject holding
+   `{ id, text, glyph }` rows; **Assets → Create → Little Garden Helpers →
+   Tips**.
+3. **`Editor/TipContent.cs`** — generates `Resources/Content/Tips_Garden.asset`
+   from §6.2's table, the `QuizContent` pattern. Called from
+   `BuildScene` beside `QuizContent.CreateOrUpdate()`.
+4. **`ResourceSystem`** — one more typed lookup, the same shape as the sound
+   library.
+5. **`SampleGardenBuilder`** — extract the existing `BuildWorld(Transform)` so
+   both scenes call it (§6.6 changes it again, to hand back its canvas for the
+   helper), then add `BuildLoadingScene()` creating
+   `Assets/_Project/Scenes/Loading.unity` with:
+
+   ```
+   Loading.unity
+   ├── --- SYSTEMS ---
+   │   └── EventSystem            InputSystemUIInputModule (no taps, but the
+   │                              canvas needs it and Garden expects one gone)
+   ├── --- WORLD ---
+   │   ├── Main Camera            orthographic, solid Sky, + AudioListener
+   │   └── WorldCanvas            the same BuildWorld output, sorting -10
+   └── --- UI ---
+       └── Canvas                 LoadingScreen, Overlay, 1080x1920
+           ├── TitlePlate │ Title
+           ├── TipCard    │ Head, Glyph, Text
+           ├── MeterFrame │ MeterFill
+           └── MeterLabel
+   ```
+
+6. **`AddSceneToBuildSettings`** currently inserts at index 0, so the last
+   scene built wins. It needs an explicit index: **Loading 0, Garden 1.** Get this
+   wrong and the APK opens on the garden and never shows the loading screen — and
+   it will look like the loading screen "did not work".
+7. **`Runtime/Views/LoadingScreen.cs`** — new. `Start`, **in this order**:
+   1. `SceneManager.LoadSceneAsync("Garden", LoadSceneMode.Single)` with
+      `allowSceneActivation = false`. **`Single`**, so there is never a frame
+      with two `AudioListener`s.
+   2. **Then** run `ResourceSystem.LoadNextStep()` once. That is step 0, the
+      tip set, and it is the only content step that runs in `Start` — the
+      other four run one a frame in `Update`, so the bar can move between two
+      blocking `Resources.LoadAll` calls. See §6.2, *"The bar has to cover the
+      work"*, and read its correction box before you touch this: the earlier
+      version of this step was written against a load that had already happened
+      under the splash.
+   3. Read the tip through `ResourceSystem.LoadedTips`, **not `Tips`** —
+      `Tips` calls `EnsureLoaded`, which finishes the whole content load on
+      the spot and leaves the bar with nothing left to report.
+   4. Pick a tip through `TipBag`, reading and writing the three `PlayerPrefs`
+      keys, and fill the card.
+
+   `Update` is the rate-limited chase from §6.2 — one `LoadNextStep()`, then
+   `Mathf.MoveTowards` toward `LoadProgress.Combine(stepsDone, stepCount,
+   op.progress)` at `Mathf.Min(Time.deltaTime, 1f/30f) / 0.6f`, and
+   `allowSceneActivation = true` only when the fill has reached 0.999 **and**
+   `LoadProgress.IsReady` agrees. **No DOTween on this screen**; a tween
+   fighting a per-frame target is two mechanisms doing one job.
+8. **`MainMenuScreen`** — read `lgh.tips.current`, fill the tip board, and wire
+   the board's `Button` to draw the next tip.
+9. **Rebuild both scenes**, then check in the Device Simulator at 800 x 1280
+   that the bar moves and that the hand-off shows no jump in the scenery.
+
+**`LGH.Core` gains two files and two test files** — `TipBag` (the shuffle bag)
+and `LoadProgress` (the two-phase bar's weighting and its activation gate).
+Both are rules with edge cases and both are engine-free, which is what earns
+them Core and a test rather than a place inside `LoadingScreen`. **`SaveData`
+is not touched**, so there is no `schemaVersion` bump and no migration.
+
+---
+
 ### AchievementToast
 
 `panel_wood` with cream text measures **2.34:1** for the title and **2.01:1**
@@ -996,6 +1889,1004 @@ signboard.
 
 No change. It must stay between `ProgressButton` and `QuizPanel` in sibling
 order so drops and coins fly over the garden and under an open panel.
+
+---
+
+## 6.6 The beta loading screen — the garden helper
+
+![The beta loading screen at the size a child sees it](art/loading-beta-preview.png)
+
+> `node preview-ui.mjs beta 0.703` in `tools/art`. Same arguments as `loading`:
+> `tip=15` picks a tip, `progress=0.45` sets the bar, `grey` for the
+> colour-blind check. `node preview-ui.mjs loading 0.703` renders §6.2's
+> version — the two PNGs side by side are the comparison.
+
+**"A child about to go to the garden", as an art pass on §6.2 — not a redesign
+of it.** Two children, in fact: one per launch, alternating. The tip card, the shuffle bag, the 4:1 meter, the `progress / 0.9`
+mapping, the 600 ms fill floor and the tip carrying through to the menu's tip
+board all stand unchanged. Nothing in `LGH.Core` moves, no rule changes, no
+EditMode test changes.
+
+### What "beta" means here, and what this replaces
+
+Read plainly: this is the loading screen the **beta build** ships — the one the
+25 students and 5 teachers will see — not an A/B experiment to be measured.
+So it **replaces** §6.2's zero-art visual as the default.
+
+**It replaces it as one `GameObject`.** The helper is a single `Image` added to
+`Loading.unity`, carrying both children's sprites and one `PlayerPrefs` int to
+pick between them; deactivating it in the Inspector gives §6.2's screen back
+exactly, pixel for pixel, because nothing else moves. That is the whole
+flip-to-compare mechanism:
+
+- no boolean on `LoadingScreen`, no `#if`, no second scene, no build variant;
+- a `[SerializeField] GameObject helper` that is simply left null in a scene
+  that does not want one is the *only* code the toggle needs, and it is only
+  needed at all because of the fade below;
+- and for comparing without opening Unity, `docs/art/loading-preview.png` and
+  `docs/art/loading-beta-preview.png` are both checked in.
+
+### It is new art, and there was nothing to reuse
+
+The pack had **no person in it** — 76 sprites across seven groups, and the
+closest things to a figure were `tool_glove`, `tool_watering_can` and
+`tool_basket`, which are objects. So:
+
+> **§6.4's "Zero new sprites" no longer covers this screen.** It is still true
+> of §6.1 (credits) and of §6.2 as originally specified. This subsection is the
+> exception, and it is the whole cost of the change.
+
+| | |
+|---|---|
+| **New sprites** | 2 — `kid_helper_girl` and `kid_helper_boy` |
+| **New named colours** | 3 — `skin`, `skinDark`, `hair` in `lib/palette.mjs`. `skinDark` is the family's low shade and is **currently unused**: at 250 px a shaded forearm is two greys nobody can tell apart. It is defined because the palette's every family is base/dark/light and a later, larger use of these figures will want it. **The boy needed none of his own** — his cap-less head, terracotta pot and aubergine trowel are all colours the pack already had |
+| **New PNGs in Git LFS** | `Art/Pack/World/kid_helper_girl.png` and `kid_helper_boy.png`, 512 px each |
+| **Pack total** | 76 → **78**; World group 9 → **11** |
+| **Atlas / material** | none. Both are World-group props on a scene that is unloaded at activation, not UI-atlas sprites |
+| **Sliced sprites** | none added; `ArtImportSettings.SliceBorders` needs no new row |
+
+### The sprites — two children, one body
+
+| Sprite | Group | Authored | Exported | Source |
+|---|---|---|---|---|
+| `kid_helper_girl` | World | 512-unit space, one `OUTLINE` ink line | 512 px | `tools/art/sprites/world.mjs` |
+| `kid_helper_boy` | World | same | 512 px | same |
+
+Rebuild: `cd tools/art && node build-art.mjs kid_helper` builds both, then
+`node build-art.mjs --sheet` unfiltered to refresh the sheet and the manifest.
+
+> **Do not finish on a filtered build.** `build-art.mjs` rewrites
+> `art/asset-pack.json` from whatever survived the filter, so
+> `node build-art.mjs kid_helper` leaves a two-sprite manifest behind. Filter to
+> iterate; run it unfiltered before you stop.
+
+**They are one drawing with four things swapped, and that is a design decision,
+not a saving.** A wholly separate second child would have been two sprites'
+worth of drawing for the same two sprites' worth of PNG — and it would have
+drifted. The placement below is **one rect**, tuned to one set of clearances,
+and it is only true of both children if both children are the same height, the
+same stance and the same footprint. `helperFigure()` in `world.mjs` guarantees
+that by construction rather than by care.
+
+What a child actually reads as "the other one", at the 250 px this is drawn at:
+
+| Channel | Girl | Boy | Survives greyscale? |
+|---|---|---|---|
+| **Head** | wide gold straw hat, shoulder-length hair | no hat, short dark hair | **yes** — 0.62 vs 0.05 luminance, the biggest step on either figure |
+| **Prop** | grey watering can, spout left | terracotta pot of soil, aubergine trowel standing in it | **yes** — different silhouette, and terracotta is a colour nothing else on this screen uses |
+| Shorts / shoes | blue shorts, red shoes | red shorts, blue shoes | **no** — see below |
+
+**The shorts-and-shoes swap is a bonus channel and is not load-bearing.**
+`waterDark` and `tomatoDark` are 0.198 and 0.137 — in greyscale they are the
+same dark, and to a deuteranope red and blue are the pair that survives, but
+the *swap* between two figures never seen side by side is not something anyone
+can hold in memory. §8's rule is satisfied by the two shape channels above it;
+the colour swap is there because it costs nothing, not because it works.
+
+Five decisions in these sprites are worth recording, because each is a thing
+that was drawn and then changed after looking at it at 250 px:
+
+1. **Front-facing, not a back view walking away.** A back view carries "about
+   to go" better than anything else, and it would also have dodged the
+   skin/path problem below outright. It loses the face, and for
+   six-to-twelve-year-olds the face is worth more than the direction cue — this
+   figure has to be someone a child recognises as themselves. The going is
+   carried by the hat, the gear and the fade instead.
+2. **Filipino skin, named in the palette.** `skin` `#C98A5E` / `skinDark`
+   `#A96C46`. A pink default would be the wrong picture of the children this is
+   made for, and `palette.mjs` is the only place a colour is allowed to be
+   invented.
+3. **The boy is bare-headed, and it is the biggest single call in the pair.**
+   A second straw hat made the two children read as *one child with different
+   hair*, because at 250 px a 146 px gold brim is the loudest shape on either
+   figure. Losing it costs the "gardener" signal the hat carries and buys back
+   an unmistakable silhouette, the strongest background separation on either
+   figure (hair on grass, **4.15:1**), and a whole face instead of one a brim
+   cuts in half. The pot of soil carries the gardening.
+4. **One prop each, and both are gear that is still on the ground.** A basket
+   was drawn and cut: a basket is what you carry *back*, so a child holding one
+   has already harvested and the tense of the picture is wrong. The can stands
+   on the grass with a hand on its handle; the pot stands on the grass with a
+   hand on its rim. Carried, the can hung from a 40-unit stub of arm that its
+   own sleeve completely covered, and the hand came out as a ball of skin
+   floating on a grey bucket.
+5. **The boy's pot holds soil, not a seedling.** A sprout was drawn and cut:
+   leaf green measures **1.08:1** against the grass it stands on, so it was a
+   green shape on a green field — gone in greyscale and gone to a deuteranope.
+   Soil is 2.00:1 against the same grass, and "a pot of soil" is the more
+   accurate picture anyway: he has not planted yet either.
+
+### Where it goes, and why exactly there
+
+> **§6.7 retires the reasoning in this subsection but keeps every number.**
+> The walkway is gone with the rest of the scenery, so "she stands below it on
+> grass" no longer means anything — her rect is unchanged because it is also
+> simply where a 250 px figure fits between the meter label and the bottom of
+> the floor device. What guarantees her contrast now is §6.7's band C floor,
+> not the measurement below. The measurement is left here because it is why the
+> floor is the number it is.
+
+The walkway is the constraint, and it is **centre-anchored** —
+`SampleGardenBuilder.cs:1066` puts it at `anchoredPosition (0, -560)`,
+250 tall, `pivotY 0`, anchors `(0, 0.5)`–`(1, 0.5)`. So it occupies
+**-560 … -310 on every aspect in the envelope**, and it cuts the only free band
+on the screen in half.
+
+**Skin on the path is 1.28:1 at the same hue**, which no outline rescues:
+rendered on a `tile_soil_path` swatch the arms and legs stop having edges and
+the wave stops reading. So the helper goes **below** the walkway, on grass, and
+is **centre-anchored to match it** — bottom-anchoring would let the gap between
+her and the path swing by 160 units across the envelope, and on the 16:10 floor
+device it would push her head onto the path, which is the one thing the
+placement exists to prevent.
+
+That leaves **-560 down to -910.8** (the floor device's bottom edge, §2's
+device check) — 350 units — and the figure is drawn 356 tall, i.e. at the
+largest size that fits.
+
+| Child | anchors | pivot | anchoredPosition | sizeDelta | Spec |
+|---|---|---|---|---|---|
+| `Helper` | (0.5, 0.5) both | **(0.5, 0)** | **(0, -895)** | **(390, 390)** | `kid_helper_girl` at author time, swapped at runtime; **Simple**, `preserveAspect` **on**, `raycastTarget` **off** |
+
+That is exactly what `MakeProp` produces — bottom pivot, preserve aspect,
+raycast off — so she is built the same way the tree, the bush and the sign are,
+and her position is the y her feet stand at rather than the y of her middle.
+
+The sprite has transparent margin, so the rect and the ink are not the same
+band. Both matter:
+
+```
+rect        -505 … -895      390
+drawn ink   -521 … -877      356      = 250 px on the floor device
+```
+
+Every clearance in that placement, worst case first:
+
+| | Value | Against |
+|---|---|---|
+| **Waving hand, top** | **-579** | walkway near edge -560 — clears by **19**. The tightest number in the placement, and it is bare skin. Measured to the outside of the ink stroke, not the fill |
+| Face circle, top | -564 | **already 4 below the walkway edge on both children**, before anything is drawn over it |
+| Girl: hat brim, bottom | -607 | what actually covers her forehead |
+| Boy: hair crescent, inner edge | -583 | what actually covers his — he has no brim, so the crescent hairline does the same job 24 units lower |
+| Girl: brim top / boy: hair top | -525 | both cross the path's near edge by 35 units, on purpose — it grounds them in the scene. Gold on soil is 2.35:1, hair on soil 2.09:1 |
+| Ink bottom (shadow) | -877 | floor device's bottom edge -910.8 — clears by **34** |
+| Ink top | -525 | `MeterLabel` bottom -276 — clears by **241** |
+
+**So "no bare skin on the path" is true of both children and true twice over:**
+the face circle's own top is already below the walkway's near edge, and on top
+of that the girl's brim and the boy's hairline each cover its upper arc. The one
+piece of bare skin that comes near the brown is the waving hand, and it clears
+by 19. Confirmed in `loading-beta-boy-preview.png` as well as by the numbers —
+the boy's hair overlaps the brown exactly as the girl's brim does, and his face
+is wholly on green.
+
+**§6.2's "nothing below -280" is unchanged and unbroken.** That rule is about
+ink-on-path *text*: the label would be 2.26:1 against the tile's dark speckle.
+A world sprite is a different object — it carries its own fills and its own
+outline, which is why every plant in the game sits on soil. The helper is
+placed by the skin/path number above, not by the text rule.
+
+**Outside the envelope.** On a 4:3 portrait tablet — which §2 already declares
+unsupported — half-height is 831.4 and her shoes and shadow clip. The fix is the
+same shape as §2's: `Helper` moves to `(0, -640)`. Nothing else changes.
+
+### Which child, and when they swap — read this before building it
+
+![The next launch](art/loading-beta-boy-preview.png)
+
+> `node preview-ui.mjs beta-boy 0.703`. Same tip and same fill as
+> `beta`, so the two images differ in exactly one thing.
+
+**The brief was "alternating every time the loading screen is navigated". The
+architecture cannot deliver what that sentence sounds like, and the gap has to
+be said before the mechanism.**
+
+`Loading.unity` is build index 0, and **nothing in the codebase ever loads
+it.** The only two runtime scene loads in the project are
+`LoadingScreen.cs:84` and `:96`, and both go to *Garden*. There is no
+quit-to-menu, no restart, no `Application.Quit`. Every other screen is a panel
+over a garden that is already running. So:
+
+> **A "navigation to the loading screen" is an app launch, and only an app
+> launch.** "Alternate every navigation" therefore means **alternate every
+> launch**: one child per sitting, and a child never sees both in one sitting.
+
+**And it is weaker than that.** §10's *Resume from background* row is already
+on the record: Android keeps this app in memory for hours, `OnApplicationPause`
+catches the plants up, and the child lands back where they were. A child who
+opens the game every afternoon may not get a cold start for **days**, so
+"alternate every launch" can mean the same helper greets them all week. That is
+not a bug in the mechanism; it is the mechanism meeting Android.
+
+**Three honest options, and my recommendation is the first.**
+
+| | What it does | Cost |
+|---|---|---|
+| **A. Alternate per launch** *(recommended, and what is specced below)* | Exactly what was asked, at the only rate the architecture offers. One identifiable helper greets you; sometimes it is a girl, sometimes a boy. | one `PlayerPrefs` int |
+| B. Both on screen at once | A child meets both every time and the plural in *Little Garden Helpers* is finally a picture. But two 250 px figures in a 350-unit band means two **175 px** figures, under the pack's proven floor, and it turns a character a child identifies with into a scene they watch. | a re-spec of the placement |
+| C. Add a route back to the loading screen | Rejected outright. It is a new navigation whose only content is a progress bar, it re-runs `CatchUpAllPlants`, and §4's "no dead ends" is easier to keep if there is nowhere to go that has nothing in it. | — |
+
+**A is recommended because one helper is a character and two are scenery.** For
+six-to-twelve-year-olds a single figure who greets you is someone to be; the
+alternation is what makes that person sometimes a girl and sometimes a boy,
+which is the inclusive intent. If Jerry wants both visible in one sitting after
+seeing the two renders, B is a placement change and no new art — say so and I
+will re-spec it.
+
+#### The mechanism
+
+One `PlayerPrefs` int, `lgh.helper.current`, advanced in `LoadingScreen.Start`.
+
+**It does not get a class in `LGH.Core`, and `TipBag` did.** That is not
+inconsistency, it is the line: `TipBag` earned Core and an EditMode test because
+a shuffle bag has a *rule* — a seam where a fresh bag must not open with the tip
+the last one closed on, and a stored order that has to be validated against a
+tip set that may have grown. Alternating between two has none of that. It has
+exactly one edge case — C#'s `%` returns a negative for a negative input, so a
+`PlayerPrefs` key somebody edited by hand could index −1 — and that is handled
+by one wrap expression, not by a class and a test file.
+
+```csharp
+public static class HelperStore
+{
+    public const string CurrentKey = "lgh.helper.current";
+
+    /// <summary>The helper for this launch, advanced and remembered.</summary>
+    public static int Next(int count)
+    {
+        if (count <= 0) return 0;
+        int next = PlayerPrefs.GetInt(CurrentKey, -1) + 1;
+        next = ((next % count) + count) % count;   // a hand-edited key can be negative
+        PlayerPrefs.SetInt(CurrentKey, next);
+        PlayerPrefs.Save();
+        return next;
+    }
+}
+```
+
+`SaveData` is **not touched** — no `schemaVersion` bump, no migration, no test
+that loads the old shape. Same argument §6.2 makes for the tip bag and
+[NEXT_TASKS.md](NEXT_TASKS.md) §5 makes for the mute setting: losing this key
+costs a child one repeated helper and nothing else.
+
+**Default −1 so the first launch shows index 0, the girl.** A fresh install
+therefore always opens on the same child, which is what makes a first-run
+screenshot reproducible for the defence panel.
+
+### Reuse on the other screens: all three dropped, and the render is why
+
+I said earlier that putting the helper on the main menu, the credits panel and
+the empty states would cost **zero extra art**. That was true about art and
+wrong about the thing that actually matters, and rendering it is what showed me:
+
+> **Every other screen in this game is a panel over the running garden, so
+> "the space below the card" is not empty — it is the garden's own
+> Learn / Badges / Progress / Message stack at −444 … −920.** The loading screen
+> is the only screen in the build whose lower third is genuinely free, because
+> it is the only one with no garden UI behind it.
+
+Rendered rather than reasoned about: two helpers below the credits card stand
+squarely on top of the dimmed **Badges** and **My Work** buttons and the message
+panel, and read as stickers pasted over a screen rather than as part of it.
+
+| Surface | Free band on the floor device | Verdict |
+|---|---|---|
+| **Main menu** | card half-height 622 → 289 units below it | **Dropped.** 289 units is a 203 px figure, and it would wave and bob directly under `PlayButton` — §11's one rule is that no idle animation competes with the thing you want tapped, and Play is that thing. |
+| **Credits panel** | card half-height 539 → 371 units below it | **Dropped.** The band is over the garden's button stack (see the render). Squeezed to 320 units to clear the card, each face lands at **70 px**, under the pack's proven 84 px floor. |
+| **Empty states** | Badges card is 1540 → 140 units; the menu's all-growing caption band is 212 | **Dropped.** Out of room in both. The garden's own "waiting" state has room only where the buttons are, and a character in the garden competes with the plots, which are the thing to tap. |
+
+**Nothing is lost by dropping them.** The helper's job is to be the first
+picture of the game a child sees. She does that on the one screen that has
+space for her, and a mascot that turns up on every surface stops being a
+greeting and becomes wallpaper.
+
+### What actually moves
+
+Two things, and both are one line each in `LoadingScreen.Update`.
+
+| | Spec | Job |
+|---|---|---|
+| **Fade out** | `helperImage.color.a = 1 − Mathf.InverseLerp(0.62f, 1f, fill)` | The hand-off. ~230 ms at the 600 ms fill floor — **but see the caveat below**, which is the two-phase bar's one consequence for this screen |
+| **Bob** | `y = homeY + Mathf.Sin(Time.time * 3.9f) * 8f` — period 1.6 s, amplitude 8 units ≈ 5.6 px. `homeY` is read from the scene in `Start`, so it is **-895** and nobody has to keep two copies of the number in step | She reads as a character rather than a decal |
+
+**The bob is slow and small on purpose.** §11's rule is that no idle animation
+competes with the thing you want tapped; nothing on this screen is tappable and
+the thing to watch is the bar, so a 1.6 s, 5.6 px bob is peripheral. If it
+tests badly, set the amplitude to 0 — it is one number.
+
+**The fade exists because §6.2's "the hand-off has no cut" is now half-true,
+and that has to be said out loud.** The scenery still does not move: sky, hills,
+grass, walkway, fence and props are the same `BuildWorld` call in both scenes.
+But the helper is **not** in `BuildWorld` — the garden's -584…-920 band is
+`LearnButton`, `BadgesButton`/`ProgressButton` and `MessagePanel`, and a shared
+world prop standing there would sit behind three buttons. So she is built in
+`BuildLoadingScene` only, and at activation she is gone.
+
+Fading her over the last 38% of the bar turns that pop into an exit, and the
+thing that lands where she stood is the garden's own button stack — so the eye
+has somewhere to go. **Do not cross-fade the scenery**; it is identical, and
+fading identical pixels is work that looks like a flicker.
+
+#### The two-phase bar and the fade: a caveat, not a change
+
+The bar §6.2 now specifies is weighted 0.6 content / 0.4 scene, and the scene
+phase usually finishes first, so the **content** phase's plateaus are at
+0.40 / 0.52 / 0.64 / 0.76 / 0.88. Three of those sit above `HelperFadeStart`,
+and the helper's alpha at each is:
+
+| Plateau | 0.64 | 0.76 | **0.88** |
+|---|---|---|---|
+| Helper alpha | 0.95 | 0.63 | **0.32** |
+
+So on paper the fade can be caught half-done. **In practice it almost never is,
+and the reason is timing rather than luck:**
+
+- Step 0 (tips) runs in `Start`; steps 1–4 run one per `Update` frame. All five
+  are therefore done within **four frames — 67 ms at 60 fps, 133 ms at 30**.
+  Through all of them the rate cap binds and not the target: the target is
+  already 0.24 on the first `Update`, and the bar can only have climbed 0.03.
+- The bar needs **372 ms** just to *reach* 0.62, and 528 ms to reach 0.88.
+
+By the time the bar arrives anywhere near the fade zone the content target has
+long since become 1.0, so there is no plateau left to sit on: the bar sweeps
+continuously and the fade is exactly the clean ~230 ms exit specified above.
+
+**And the audio freeze is milder than it looks.** The one content step that
+could block for a long time is the sounds library (step 4, the 12 MB pack —
+§6.2's unmeasured risk). It runs on the **fourth `Update` frame**, and because
+`LoadNextStep` is called *before* the fill is advanced, only three fill updates
+have happened when it blocks: the bar is at **0.08 at 60 fps, 0.17 at 30** —
+far below `HelperFadeStart`. A blocked frame
+freezes the bar, the butterfly and the helper's bob together, but it freezes the
+helper **fully opaque**, which is the butterfly's existing failure mode and not
+a new one. It cannot strand a half-faded child.
+
+**The case that is real is a slow scene load, not a slow content load.** To
+park the bar at 0.88 the content must be finished (0.6 of the bar) while
+`AsyncOperation.progress` is stuck at **0.630**. A cold start on the 4 GB floor
+device can do that, and then the helper does sit at alpha 0.32 for as long as
+the deserialisation takes.
+
+**Verdict: document it, do not design around it.** Three reasons, in order:
+
+1. **It is a slow dissolve, not a frozen artefact.** `Update` is still running
+   during an async scene load, so the helper keeps bobbing while translucent.
+   And nothing depends on her: the bar is the progress signal and the butterfly
+   is the has-not-frozen proof. A decorative character taking longer to leave is
+   not a failure state.
+2. **The fix costs the thing §6.2 is built on.** Making the fade time-based once
+   triggered means a timer running alongside the rate-limited chase — *"a tween
+   fighting a per-frame target is two mechanisms doing one job"*, which is the
+   argument this screen uses to keep DOTween off it. That argument is about the
+   **bar**, which carries information; the helper carries none, so a timer for
+   her alone would be a defensible exception. It is still not one worth taking
+   before anyone has seen the problem.
+3. **It is unmeasured.** Nobody has profiled a cold start on the floor device.
+   §6.2 already says the same thing about the activation gap and the audio pack,
+   and the same order applies: measure, then decide.
+
+> **The trigger for revisiting, so this is a decision and not a shrug.** In the
+> Device Simulator at 800 x 1280, cold, watch whether the bar visibly parks
+> anywhere above 0.62 for more than about 250 ms. If it does, the cheapest fix
+> is to make the helper's fade time-based once it starts — one float and one
+> bool in `LoadingScreen` — and **not** to move `HelperFadeStart`, which cannot
+> help: the scene phase's contribution is continuous in `op.progress`, so the
+> bar can park at *any* value, not only at the content phase's five.
+
+### States
+
+Everything in §6.2's state table is unchanged. Two rows are added, and one is
+re-read.
+
+| State | What is on screen |
+|---|---|
+| **Instant load** (warm start) | The 600 ms fill floor still plays, so she is seen and fades rather than flashing. |
+| **No tips asset** | The tip card hides itself, the wordmark and bar re-centre — **and the helper does not move.** She is positioned against the walkway, not against the stack above her. |
+| **`helper` not wired** | `LoadingScreen` no-ops on a null reference and the screen is §6.2's exactly. Same shape as the missing-meter and missing-clip cases: a degraded screen, never an error. |
+
+### Accessibility
+
+**Contrast (WCAG 2.1, computed).** The figure's silhouette is carried by the
+ink outline, and its internal parts by value steps between adjacent fills.
+
+| Pair | Ratio | Where | Verdict |
+|---|---|---|---|
+| Ink outline on `grass` | **5.94 : 1** | the whole silhouette | passes 3:1 for a graphical object, comfortably |
+| Ink outline on `cream` shirt | 11.72 : 1 | shirt edges, sleeves | AAA |
+| Ink outline on `gold` hat | 8.04 : 1 | brim, crown | passes |
+| Ink outline on `metal` can | 7.11 : 1 | can body, spout, rose | passes |
+| Ink outline on `skin` | 4.37 : 1 | arms, legs, face | passes |
+| `hair` against `skin` | **3.77 : 1** | the face against the hair framing it | passes 3:1 on its own, before the outline |
+| `skin` against `cream` shirt | 2.68 : 1 | arm over torso | below 3:1 — carried by the outline |
+| `gold` hat on `tile_soil_path` | 2.35 : 1 | the one part allowed to cross the path | a 146 px shape, not a detail |
+| `hair` on `grass` | **4.15 : 1** | the boy's whole head | the best background separation on either figure |
+| Ink outline on `pot` | 3.86 : 1 | the boy's pot | passes |
+| `soilDark` in the `potDark` rim | 2.09 : 1 | the pot's mouth | drawn in `soil` it was 1.1:1 and the pot read as empty |
+| `eggplant` against `skin` | 2.06 : 1 | trowel handle beside his forearm | in `wood` it was **1.13:1** and the two read as one stick |
+| **`skin` on `tile_soil_path`** | **1.28 : 1** | — | **fails, same hue; this is why they stand on grass** |
+| `skin` on `grass` | 1.36 : 1 | — | luminance is no help either; hue and the outline do it |
+| `leaf` on `grass` | **1.08 : 1** | — | **fails; this is why the boy's pot holds soil and not a seedling** |
+
+Two of those are worth reading together. Against grass, skin is 1.36:1 and
+against the path it is 1.28:1 — nearly the same number. The difference is that
+grass is *green*: the limbs are separated by hue there and by nothing at all on
+the path. **A deuteranope loses that hue difference**, which is exactly why the
+ink outline at 5.94:1 is the load-bearing channel and not the decoration.
+
+**Greyscale**, checked with `node preview-ui.mjs beta 0.703 grey` and looked at:
+the value ladder holds top to bottom — hat light, hair near-black, face mid,
+shirt near-white, shorts dark, legs mid, shoes dark, can light. No two touching
+parts share a value. The face still reads: eyes, cheeks and smile are all
+visible. Rendered a second time on a `tile_soil_path` swatch as a control, the
+arms and legs lose their edges, which is the evidence behind the placement rule
+above rather than an argument for it.
+
+**Size, on §7's factors.** Nothing on this screen is tappable, so there is no
+touch target to check. What matters is whether the drawing survives:
+
+| Part | ref | Floor tablet (x 0.703) | Against |
+|---|---|---|---|
+| Whole figure | 356 | **250 px** | — |
+| Head with hat | 165 | 116 px | — |
+| Face | 122 | **86 px** | the plot's hint disc is 84 px, the pack's proven floor |
+| Hat brim | 207 | 146 px | — |
+| Eye | 20 | 14 px | — |
+| Watering can | 92 | 65 px | the HUD's score icons are 64 |
+
+**Nothing here is smaller than something the pack already proves legible**, and
+the three faults this pass fixed were all found by rendering at 250 px and
+looking: a hair mass that swallowed the raised arm, a sleeve that covered the
+entire visible length of the other arm, and a figure sitting 20 units right of
+a centre line every other element on the screen shares.
+
+### Cost
+
+| Item | Size | Notes |
+|---|---|---|
+| `helperFigure()` + both children in `world.mjs` + 3 palette colours | `[S]` ~5 h | Done; both sprites and all three previews are on disk |
+| `HelperStore` (Runtime, ~15 lines) | `[XS]` ~15 min | One `PlayerPrefs` int. **No `LGH.Core` class and no EditMode test** — see the mechanism above for why that is a line and not an oversight |
+| `BuildLoadingScene`: one `MakeImage` under the world canvas, after the props | `[XS]` ~20 min | No prefab, no new component |
+| `LoadingScreen`: two fields, the sprite pick in `Start`, fade + bob in `Update` | `[XS]` ~30 min | ~20 lines; no `LGH.Core` change, no `SaveData` change, no test change |
+| **Runtime, floor device** | — | +1 Image quad, and **two** 512 px sprites, not one: both are serialised references on the scene, so both load with it whichever child is shown. That is the price of picking at runtime and it is the right price — a scene that is unloaded a second later is the cheapest possible place in this game to hold a spare texture. Loaded only while `Loading.unity` is and unloaded at activation. Put the helper on its **own nested `Canvas`**: the fade writes vertex colour every frame, and without a nested canvas that re-batches the sky, hills, ground, walkway, fence and three props along with it. Nested, the rebuild is one quad. No atlas change, no new material, no DOTween, no particles. |
+
+### Wiring — what Kai changes, and what he does not
+
+**Two files changed, one added. Nothing else.**
+
+> **If §6.7 is being built as well, read its wiring table first.** It reverts
+> step A entirely — `BuildWorld` goes back to its pre-§6.6 signature, and the
+> canvas the helper parents to comes from `BuildLoadingBackdrop` instead.
+
+> **§6.7 undoes step A.** Loading no longer calls `BuildWorld` at all, so the
+> `out` parameter below is not added — it is `BuildLoadingBackdrop` that hands
+> back a canvas rect. If §6.6 and §6.7 are built together, skip straight to B
+> and read §6.7's wiring table.
+
+**A. `SampleGardenBuilder.BuildWorld` — hand back the canvas it made.**
+It already returns the `ButterflyDrift`; it needs to hand back the world canvas
+too, because the helper is parented under it and reaching for it with
+`GetComponentInChildren` or `GetChild(0)` is the kind of implicit lookup that
+breaks the next time somebody inserts a layer.
+
+```csharp
+private static ButterflyDrift BuildWorld(Transform world, out RectTransform canvasRect)
+```
+
+`canvasRect = root;` just before the existing `return BuildButterfly(root);`.
+The garden's call site becomes `BuildWorld(world, out _)` — **the garden gets no
+helper**, see the hand-off note above.
+
+**B. `SampleGardenBuilder.BuildLoadingScene` — one nested canvas, one prop.**
+The existing call becomes
+`ButterflyDrift butterfly = BuildWorld(world, out RectTransform worldCanvas);`,
+and immediately after it:
+
+```csharp
+// A nested canvas of her own, for the same reason WorldFx has one: the fade
+// writes vertex colour every frame, and that re-batches whatever canvas she
+// sits on. Nested, that is one quad. On the world canvas it would drag the
+// sky, hills, ground, walkway, fence and three props through a rebuild on
+// every frame of the fade.
+var helperGo = new GameObject("HelperFx", typeof(RectTransform), typeof(Canvas));
+RectTransform helperRoot = helperGo.GetComponent<RectTransform>();
+helperRoot.SetParent(worldCanvas, false);
+helperRoot.anchorMin = Vector2.zero;
+helperRoot.anchorMax = Vector2.one;
+helperRoot.offsetMin = Vector2.zero;
+helperRoot.offsetMax = Vector2.zero;
+
+Image helper = MakeProp("Helper", helperRoot, "kid_helper_girl",
+    new Vector2(0f, -895f), new Vector2(390f, 390f));
+```
+
+Then pass `helper` to the `LoadingScreen` alongside `butterfly`.
+
+**C. `HelperStore` — a new file, `Runtime/Systems/HelperStore.cs`.**
+The 15 lines in *Which child, and when they swap* above. It is glue, not a
+rule, so it is Runtime and not `LGH.Core`.
+
+**D. `LoadingScreen` — two fields and one block.**
+
+> **`ArtPack` is editor-only** — it lives in `Scripts/Editor/ArtPack.cs`
+> inside `LGH.Editor.asmdef`, so `LoadingScreen` **cannot call
+> `ArtPack.Load` at runtime** and will not compile if you try. The sprites come
+> in as a serialised array that the builder fills, which is the pattern
+> `GardenPlotView`'s `weedSprite` already uses
+> (`SampleGardenBuilder.cs:429`).
+
+```csharp
+[Header("Helper")]
+[Tooltip("The helper. Deactivate this GameObject in the Inspector to get " +
+         "6.2's screen back exactly; nothing else moves.")]
+[SerializeField] private Image helper;
+
+[Tooltip("kid_helper_girl first, then kid_helper_boy - docs/UI.md 6.6. Index 0 " +
+         "is what a fresh install shows on its first launch, so index 0 is the " +
+         "child a defence-panel screenshot will always catch.")]
+[SerializeField] private Sprite[] helperSprites;
+
+/// <summary>Fill fraction at which the helper starts to leave. 0.62 to 1.0 of
+/// a 600 ms bar is about 230 ms, which is inside 11's 150-300 ms band.</summary>
+private const float HelperFadeStart = 0.62f;
+private const float BobAmplitude = 8f;           // ~5.6 px on the floor device
+private const float BobRadiansPerSecond = 3.9f;  // a 1.6 s period
+
+private RectTransform _helperRect;
+private float _helperHomeY;
+```
+
+In `Start`, before `ShowTip()`:
+
+```csharp
+if (helper != null)
+{
+    _helperRect = helper.rectTransform;
+    _helperHomeY = _helperRect.anchoredPosition.y;
+
+    // A scene generated before the sprites existed keeps whichever sprite is
+    // on the Image rather than blanking it - a clone without git lfs pull
+    // gets a helper, not a hole.
+    if (helperSprites != null && helperSprites.Length > 0)
+    {
+        Sprite chosen = helperSprites[HelperStore.Next(helperSprites.Length)];
+        if (chosen != null) helper.sprite = chosen;
+    }
+}
+```
+
+In `Update`, **immediately after `butterfly.Tick` and before the early
+return** — the helper has to keep moving and keep fading through the activation
+frames, which are the ones that actually stutter:
+
+```csharp
+if (helper != null)
+{
+    Vector2 p = _helperRect.anchoredPosition;
+    p.y = _helperHomeY + Mathf.Sin(Time.time * BobRadiansPerSecond) * BobAmplitude;
+    _helperRect.anchoredPosition = p;
+
+    Color c = helper.color;
+    c.a = 1f - Mathf.InverseLerp(HelperFadeStart, 1f,
+        meterFill != null ? meterFill.fillAmount : 0f);
+    helper.color = c;
+}
+```
+
+**E. The builder wires both**, beside the five `SerializedObject` lines it
+already has at `SampleGardenBuilder.cs:1003`:
+
+```csharp
+so.FindProperty("helper").objectReferenceValue = helper;
+SerializedProperty sprites = so.FindProperty("helperSprites");
+sprites.arraySize = 2;
+sprites.GetArrayElementAtIndex(0).objectReferenceValue = ArtPack.Load("kid_helper_girl");
+sprites.GetArrayElementAtIndex(1).objectReferenceValue = ArtPack.Load("kid_helper_boy");
+```
+
+Give the `Helper` `Image` `kid_helper_girl` when you create it, so the scene
+looks right when it is opened in the editor rather than showing a blank quad
+until Play.
+
+**What does not change** (and §6.7 changes only the first of these — its
+wiring table is the current word on `BuildWorld`). `BuildWorld`'s contents,
+`Garden.unity`, the build
+order (Loading 0, Garden 1), `TipBag`, `TipStore`, `TipsAsset`,
+`TipContent`, the tip set, the shuffle-bag `PlayerPrefs` keys, the
+`progress / 0.9` mapping, `FillSeconds`, the activation rule, the null-meter
+and missing-scene fallbacks, `MainMenuScreen`'s tip board,
+`ArtImportSettings.SliceBorders`, and every EditMode test. **`LGH.Core` is not
+touched, and neither is `SaveData`** — the helper index is a `PlayerPrefs` int,
+like the tip bag beside it.
+
+> **Import note.** Neither `kid_helper_girl.png` nor `kid_helper_boy.png` has a
+> `.meta` until Unity imports it, and
+> `ArtImportSettings.OnPreprocessTexture` only fires on that first import. If it
+> either is already in the project when you pull, run **Little Garden Helpers >
+> Apply Art Import Settings** once. Both are Simple sprites, so there is no
+> slice border to get wrong.
+
+**Verify in the Device Simulator at 800 x 1280**, which is the case the
+placement is tuned to: the shadow should sit about 24 px above the bottom
+edge, the hat brim (or the boy's hair) should just overlap the near edge of the
+walkway, and no bare arm or leg should be over the brown. **Check both
+children** — clear `lgh.helper.current` from `PlayerPrefs` between runs, or
+swap the index by hand in the Inspector.
+
+### The argument for the panel — ISO/IEC 25010
+
+- **User interface aesthetics.** The screen now has a subject rather than a
+  wordmark over scenery, and it is drawn in the pack's own system — 512-unit
+  authoring space, one `OUTLINE` ink weight, named palette colours only — so it
+  reads as part of the game and not as clip art dropped on top.
+- **Accessibility.** The figure's every internal boundary carries a value step
+  as well as a hue step, verified in greyscale rather than reasoned about; the
+  placement is decided by a measured 1.28:1 failure, not by taste.
+- **Learnability.** The child holds the watering can before the game has taught
+  watering. The loading screen is the first picture of the game a child ever
+  sees, and it now shows the loop's first verb.
+- **Performance efficiency.** One quad and one texture on the i3 / 4 GB floor,
+  on a scene that is unloaded seconds later; the nested canvas keeps the fade
+  from dragging nine other sprites through a rebuild.
+- **User-error protection.** Unchanged, and still trivially satisfied: there is
+  nothing on this screen to tap and nothing to get wrong.
+
+### Requires manuscript revision
+
+**None.** Both helpers are generated by `tools/art/`, which is Node and SVG and
+is already how all 76 other sprites in this project are made — the manuscript
+names **Canva** as the tool for hand-made art, and this sprite is not hand-made
+art. If the panel asks how it was drawn, the honest answer is "in code, like the
+rest of the pack, and any of it can be replaced one PNG at a time by a Canva
+drawing" — which is [ART.md](ART.md)'s standing position, not a new claim.
+
+---
+
+## 6.7 The wallpaper — replacing the Loading scene's world
+
+![The Loading scene on the wallpaper](art/loading-wallpaper-preview.png)
+
+> `node preview-ui.mjs wall 0.703` in `tools/art`. `node preview-ui.mjs beta
+> 0.703` renders §6.6's version on the garden's own scenery, for comparison.
+
+The Loading scene's `WorldCanvas` — sky, hills, ground, walkway, fence, tree,
+bush, sign — is replaced by **one full-bleed image that a release can swap
+without touching code**. Nothing on the UI canvas moves: the wordmark, the tip
+card, the meter, the label and the helper are all exactly where §6.2 and §6.6
+put them. This section changes what is *behind* the screen and nothing about
+the screen.
+
+### The verdict, first, because this breaks something I argued for
+
+**I endorse it, with one condition.** §6.2's case for sharing `BuildWorld` was
+that same-sky, same-horizon makes the hand-off read as *the plots appearing*
+rather than a cut. **A wallpaper is a cut, and that argument is simply lost.**
+No amount of contract writing recovers it, and I am not going to pretend
+otherwise.
+
+What survives is the stronger half of §6.2, which is untouched: a loading
+screen has to be on screen before the thing it is loading exists, so it has to
+be a scene. That was always the load-bearing argument; continuity was the
+polish on top.
+
+**The condition is that the wallpaper must not try to be the garden.** A
+wallpaper that *nearly* matches — a similar blue sky, a similar green band —
+turns a clean cut into a near-miss, and a near-miss is worse than a cut. A
+child reads a clearly different backdrop as "title card, now the game", which
+is a convention they already know from every other app. They read an
+almost-right backdrop as a glitch. So: **the further the wallpaper is from the
+garden, the better the hand-off works** — which is the opposite of the instinct
+this change invites, and it is the single most important line in this section.
+
+**Nothing cheap recovers the continuity and I am not specifying anything that
+pretends to.** The wordmark plate is the same object on both screens, the
+helper already fades out (§6.6), and that is the whole of the bridge. A
+cross-fade between two full-screen images would cost a second texture resident
+at the exact moment peak memory matters, to smooth a transition a child sees
+once per launch.
+
+### What this actually costs — and it is not what it looks like
+
+**The current backdrop is free, and that is the thing to understand before
+pricing the wallpaper.** Loading and Garden both call `BuildWorld`
+(`SampleGardenBuilder.cs:542` and `:924`), so they reference the *same nine
+sprites*. Unity loads those textures once and shares them. During the async
+load both scenes are resident, so today the Loading scene's entire backdrop —
+14.47 MB of RGBA32 across nine textures — costs **zero extra bytes**. It is
+Garden's own art, shown early.
+
+A wallpaper is a texture Garden does **not** use. So this is an addition, not a
+saving, and it lands exactly when both scenes are resident:
+
+| | Today (shared scenery) | Wallpaper |
+|---|---|---|
+| Extra texture memory at peak | **0** | 720x1280 = 921,600 px |
+| ...as RGBA32 | — | 3.52 MB |
+| ...as ETC2 RGBA8 (Android default) | — | **0.88 MB** |
+| ...as ASTC 6x6 | — | ~0.39 MB |
+| Draw calls for the backdrop | ~10 | **1** |
+| APK | 0 added (the nine PNGs ship for Garden regardless) | **+25 KB** for `wallpaper_default.png` |
+| Git LFS | — | one binary per wallpaper kept in the build |
+
+**0.88 MB on a 4 GB device is not a problem**, and one quad instead of ten is a
+small real win. But it is an addition and it should be described as one.
+
+> **`ArtImportSettings` does not pin texture compression** — it sets sprite,
+> transparent, no mipmaps, and leaves the format to Unity's default — there is
+> no `textureCompression`, `TextureImporterFormat` or
+> `SetPlatformTextureSettings` assignment anywhere in the file. For 79 small sprites that has never mattered.
+> The wallpaper is the first asset in this project where the format choice is
+> worth more than a megabyte, so **check it in the Inspector once** and, if the
+> team wants it pinned, pin it there rather than per-asset.
+
+### The wallpaper contract
+
+Every other contrast number in this document was **measured** against a sprite
+this repo draws. A wallpaper is arbitrary art dropped in later, plausibly a
+Canva export made by somebody who has never read this page. So the guarantee
+has to stop being *"we measured it"* and become *"the build refuses it"*.
+
+```sh
+cd tools/art
+node check-wallpaper.mjs                       # the pack default
+node check-wallpaper.mjs my-wallpaper.png --helper
+```
+
+Exit 0 means safe to ship. Exit 1 prints every broken rule with the worst
+offending block and where it is, so a failure is fixable rather than just red.
+It reads **any** PNG, not only ones this pack generated.
+
+#### The three bands
+
+The screen has three horizontal zones with different needs, and the contract
+follows them. Fractions of image height, so any resolution works:
+
+```
+A   0.000 … 0.344    the wordmark plate's band
+B   0.344 … 0.646    the tip card, the meter, and the meter label
+C   0.646 … 1.000    the helper's band
+```
+
+| Band | Floor on mean luminance | Why that number |
+|---|---|---|
+| **A** | **L ≥ 0.200** | Ink outline at **3:1**, WCAG's bar for a graphical object. The plate is opaque; only its outline needs the wallpaper. |
+| **B** | **L ≥ 0.324** | Ink **text** at **4.5:1**. `MeterLabel` is full-ink TMP drawn straight onto the wallpaper with no card under it — the wallpaper is the only thing between that sentence and being unreadable. |
+| **C** | **L ≥ 0.200**, *only if the helper is shown* | Her ink outline, same 3:1. She is toggleable (§6.6), so a build without her does not constrain the bottom of a future wallpaper for nothing. Hence the `--helper` flag. |
+
+**There is no ceiling, deliberately.** An earlier draft of this contract had one
+— "cream cards must clear the wallpaper by 1.5:1" — and it was wrong twice
+over: the game's own sky is 0.666 and would have failed it, and it dressed a
+taste judgement as a contrast rule. The tip card and the title plate have ink
+outlines, which is the pack's separation channel and has been the answer three
+times in this document. A cream card on a near-white wallpaper looking weak is
+a design review, not a validator failure.
+
+#### The rules, as the tool checks them
+
+| | Rule | Fails when |
+|---|---|---|
+| **R1** | Portrait, at least 720x1280, aspect within 5% of 9:16 | landscape, too small, or the wrong shape |
+| **R2** | Fully opaque — alpha 255 everywhere | any transparency, which would show the camera's clear colour through the wallpaper |
+| **R3** | Band floors above, on the mean of each 32x32 block | a dark region under text or under a sprite outline |
+| **R4** | Band B is calm: ≤ 0.18 luminance spread inside any block, ≤ 0.15 drift across any 3x3 neighbourhood | a hard edge or a fast gradient under the tip card and the label |
+| **R5** | *Advisory.* Band C's mean is not within **0.08** of a large helper fill | a tone that matches her skin, can, hat or shirt, leaving that part of her an outline around nothing |
+
+**Blocks are averaged before they are judged**, so one stray dark pixel is not a
+failure and a JPEG-ish speckle will not trip it.
+
+**R5 is advisory, and its threshold is calibrated rather than chosen.** The
+garden version of this screen stood the helper on grass (L 0.444) with her metal
+can (L 0.542) in front of it — 0.097 apart — and that render was looked at and
+reads fine. A threshold of 0.10 would flag a case we have shipping proof works,
+so it is 0.08: under the proven separation, and still enough to catch the 0.016
+and 0.061 clashes that the first two drafts of `wallpaper_default` had.
+
+#### What a wallpaper author should actually do
+
+- **Keep band B empty.** Not because a shape there fails the floor, but because
+  R4 forbids a hard edge and the simplest way to pass a rule is to have nothing
+  to check.
+- **Draw motifs lighter than the base, never darker.** A motif that can only
+  lighten can never push a block under its floor. That is safety by
+  construction rather than by testing, and it is how the default is built.
+- **Go cool if the furniture is warm.** Every object on this screen is warm —
+  `panel_wood`, `panel_cream`, the helper's gold hat and her skin. The first
+  cool-vs-warm question this design faced was decided by looking, not arguing:
+  see the render verdict below.
+- **720x1280 is enough**, and that closes the argument before someone reopens
+  it. A wallpaper that needs 1080x1920 to look right has already failed R4.
+
+### Resolution, aspect and fit
+
+**Authored 1080x1920** — the UI reference resolution, 1:1, so a band boundary in
+this document is a pixel row in the file. **Exported 720x1280.**
+
+**Anchor-stretched to the canvas, exactly as `Sky` and `Ground` already are.**
+So:
+
+- **Nothing is ever cropped.** The whole image is always visible; there is no
+  safe rect to remember, because there is no unsafe region.
+- **Nothing is ever letterboxed.** §2's rule stands: a child's tablet fills its
+  screen, and grey bars are worse than a stretched hill.
+- **The price is up to 11% of aspect distortion** across §2's supported envelope
+  (0.5625 reference against 0.625 on the 16:10 floor device). A circle becomes
+  an 11% ellipse. **Draw nothing whose shape matters** — which the contract
+  already implies, since a shape whose proportions must be right is detail, and
+  detail belongs to R4.
+- The helper and every card are on the **UI canvas**, not the wallpaper, so none
+  of them distort.
+
+### The swap mechanism
+
+Optimised for exactly what was asked: drop in a PNG, ship.
+
+| | |
+|---|---|
+| **The file the game loads** | `Assets/_Project/Resources/Wallpaper/loading_wallpaper.png` |
+| **How** | `Resources.Load<Sprite>("Wallpaper/loading_wallpaper")` in `LoadingScreen.Start` |
+| **To ship a new one** | replace that one file, run `check-wallpaper.mjs` on it, build |
+| **On a fresh clone** | **`Resources/Wallpaper/` ships empty**, holding only a `.gitkeep` that explains itself. Layer 1 is override-**only** — nothing is copied there by the builder, so the pack default is never duplicated as a second LFS binary |
+| **Old versions** | `art/wallpapers/loading_2026_03.png` — **outside `Resources/`, so outside the APK.** History lives there; the build only ever holds one |
+
+**One blessed file at a fixed path, not a folder the game scans.** A
+`Resources.LoadAll` over a wallpaper folder would load *every* wallpaper ever
+shipped into memory to show one of them, which is the exact cost this section
+is trying to keep to 0.88 MB.
+
+**Three layers of fallback, and none of them is a blank screen:**
+
+1. `Resources/Wallpaper/loading_wallpaper.png` — the release's wallpaper, if it
+   is there and loads.
+2. **`wallpaper_default`**, the pack sprite, serialised onto the `Image` by the
+   builder. Always present, ships through LFS like every other sprite, and is
+   what the Inspector shows so the scene looks right when it is opened.
+3. The `Image`'s own tint colour. If somebody clones without `git lfs pull` and
+   both sprites are missing, the screen is a flat palette colour with a legible
+   UI on it — degraded, never broken. The same judgement `AudioManager` makes on
+   a missing clip and `LoadingScreen` makes on a missing tip set.
+
+**The override is not validated at runtime**, deliberately: a game does not stop
+to measure its own wallpaper on a child's tablet. `check-wallpaper.mjs` is the
+gate, and it belongs in whatever passes for the team's release checklist.
+
+### The helper stays, and what now anchors her
+
+**She stays.** She is the beta screen's subject (§6.6) and nothing about her
+depends on the backdrop being scenery.
+
+**What changes is the reason she is where she is.** §6.6 put her below the
+walkway because skin on `tile_soil_path` is 1.28:1 at the same hue. There is no
+walkway now, so that argument retires with it, and her rect is unchanged for a
+different reason: `(0, -895)`, `(390, 390)`, ink −521…−877. It is simply where a
+250 px figure fits between the meter label and the bottom edge of the floor
+device, which was always the other half of the arithmetic.
+
+**What protects her is now the contract, not a measurement.** Band C's floor
+*is* her guarantee: L ≥ 0.200 means ink at 3:1 wherever she stands, on any
+wallpaper anyone ever drops in. R5 warns about the softer failure the floor
+cannot catch — a wallpaper whose tone matches one of her large fills.
+
+> **The contract must not require the wallpaper to provide ground**, and it does
+> not. Her sprite carries its own contact shadow, exactly as `tree`, `bush` and
+> `sign` do. On a wallpaper that reads as a sticker's shadow rather than as a
+> figure standing on grass, and that is the correct trade: requiring every
+> future wallpaper to paint a ground line at −877 would hand a composition
+> constraint to every release forever, to fix something a child will not notice.
+
+### What changes for Loading, and what must not change for Garden
+
+`BuildWorld` is shared. **It goes back to exactly what it was before §6.6:**
+
+| | Change |
+|---|---|
+| `BuildWorld(Transform world)` | **Revert the `out RectTransform` parameter §6.6 added.** It existed only so `BuildLoadingScene` could parent `HelperFx`, and Loading no longer calls `BuildWorld` at all. Garden's `BuildWorld(world, out _)` becomes `BuildWorld(world)` again |
+| `ButterflyDrift BuildLoadingBackdrop(Transform world, out RectTransform canvasRect)` | **New, Loading only, and it mirrors `BuildWorld`'s shape on purpose** — it **returns the `ButterflyDrift`** as well as handing back the canvas rect, because `LoadingScreen` holds a serialised reference to the butterfly and it would go null on the new scene otherwise. Inside: a `WorldCanvas` at sorting order −10, `ApplyScaler`, no `GraphicRaycaster`; one anchor-stretched `Image` named `Wallpaper` carrying `wallpaper_default`; then `return BuildButterfly(root)`. The rect is what `HelperFx` parents to |
+| `BuildButterfly` | Unchanged, and now called from **both** `BuildWorld` and `BuildLoadingBackdrop`. It is already a separate private static, so this costs nothing |
+| `Garden.unity` | **Nothing.** Same scenery, same nine sprites, same positions, same horizon |
+
+**The butterfly stays on the loading screen.** It is the screen's proof that the
+app has not frozen, and §6.6 made that more important rather than less: the
+helper can be switched off and her bob is one number from zero, so without the
+butterfly a build could have no liveness signal at all during the audio stall
+§6.2 documents. It keeps its position at +730 — band A, where the contract's
+floor is loosest and it will read on anything.
+
+`LoadingScreen` gains the override load and one serialised `Image`; everything
+else on it — the two-phase bar, `LoadProgress`, the tip, the helper, the fade —
+is untouched. **`LGH.Core` is not touched.** There is no rule here: "load a
+file, or fall back" is glue.
+
+### Render verdict, contrast and greyscale
+
+`wallpaper_default` is a cool wash — white through `cloudShade` to a new
+`slate`, with soft cream motifs in bands A and C only. It passes the contract
+with the tool, not by assertion:
+
+```
+band A: darkest block L=0.712 (floor 0.200), ink on it 9.16:1
+band B: darkest block L=0.424 (floor 0.324), ink on it 5.70:1
+band C: darkest block L=0.424 (floor 0.200), ink on it 5.69:1
+band B calm: worst block spread 0.080 (limit 0.18), worst 3x3 drift 0.104 (limit 0.15)
+band C mean L=0.450
+PASS
+```
+
+**The first draft was warm and it failed on looking.** A cream-to-tan paper wash
+was calm and passed every number — and the wordmark plate nearly vanished into
+it, because `panel_wood` is tan and so was the wallpaper. Every object on this
+screen is warm, so **the ground has to be cool**; that is now guidance in the
+contract, and it is the whole reason the default looks the way it does.
+
+**The second and third drafts were caught by R5**, which is the tool paying for
+itself: a cool wash still moving through band C averaged 0.558, within 0.016 of
+the watering can's metal, and the can read as an outline around nothing. Holding
+`slate` flat across band C and halving the band C motifs brought the average to
+0.450.
+
+**Greyscale**, `node preview-ui.mjs wall 0.703 grey`, looked at rather than
+reasoned about: the card, the meter track against its fill, the label and every
+part of the helper separate on value. **The wordmark plate does not** — mid-grey
+on light grey, carried by its ink outline alone, which is what carries it on
+every other screen in this game too. Nothing on this screen has ever been carried
+by hue alone and the wallpaper does not change that.
+
+**One new palette colour**, `slate` `#A3B0BA`, and its value is chosen rather
+than picked: L 0.424 is the one tone at least 0.08 from every large fill the
+helper is drawn in. Grass, which she stood on until this section, is 0.444 — the
+same window, which is why she read well there.
+
+### Cost
+
+| Item | Size | Notes |
+|---|---|---|
+| `wallpaper.mjs` + `slate` + the default wallpaper | `[S]` ~3 h | Done; sprite, preview and validator are on disk |
+| `check-wallpaper.mjs` | `[S]` ~3 h | Done. Tested against four deliberately invalid wallpapers — too dark, a hard edge through band B, landscape, and one with transparency — and it catches all four with block coordinates |
+| `BuildLoadingBackdrop` + reverting `BuildWorld`'s `out` | `[XS]` ~30 min | A net simplification: Garden-shared code goes back to its pre-§6.6 shape |
+| `LoadingScreen`: the override load + one serialised field | `[XS]` ~20 min | ~10 lines, no `LGH.Core` change, no test change |
+| **Runtime, floor device** | — | +0.88 MB (ETC2) at peak, ~10 backdrop draw calls down to 1 |
+
+### The argument for the panel — ISO/IEC 25010
+
+- **Accessibility.** The contrast guarantee on this screen stops being a
+  measurement in a document and becomes a check that fails a build. That is a
+  stronger claim than anything else in this file, and it is the one to make to
+  the panel if they ask how the design survives someone else editing it.
+- **Maintainability** — worth claiming here even though §13 is mostly usability:
+  a release changes its look by replacing one file that a tool has approved.
+- **Performance efficiency.** One quad and one texture on the i3 / 4 GB floor,
+  and the cost is stated as an addition rather than dressed as a saving.
+- **User interface aesthetics.** One palette still, one authoring space still,
+  and the wallpaper's own colours come from `palette.mjs` like everything else.
+
+### Requires manuscript revision
+
+**None.** `check-wallpaper.mjs` is Node, like the rest of `tools/art/`. And this
+change makes the manuscript's own tooling claim *more* true rather than less:
+**Canva is the sanctioned tool for hand-made art**, and until now nothing in the
+pack could actually be replaced by a Canva export without a designer checking it
+by eye. A Canva export dropped at
+`Resources/Wallpaper/loading_wallpaper.png` and run through the validator is the
+first place in this project where that sentence in the manuscript is literally
+executable.
 
 ---
 
@@ -1127,6 +3018,11 @@ behaviour.
 ---
 
 ## 9. New art
+
+> **§6.6 adds two more** — `kid_helper_girl` and `kid_helper_boy`, and with
+> them the first three named colours this document has ever had to add to
+> `palette.mjs`. The sentence below was written before them and is left as it
+> was.
 
 **One new sprite.** Everything else in this document uses art that has been
 sitting in the pack unused: `meter_frame`, `meter_fill_water`, `panel_cream` as
@@ -1358,6 +3254,33 @@ same glyphs the plots use. It is also why [NEXT_TASKS.md](NEXT_TASKS.md) §2's
 growth re-tune matters more now, not less: this screen reports whatever the
 crop numbers make true.
 
+### What the credits panel and the loading screen add to each claim
+
+| Sub-characteristic | §6.1 DevelopersPanel | §6.2 Loading scene + §6.3 tip board |
+|---|---|---|
+| **Learnability** | Nothing new to learn: the card, the title, the close disc and the row are the Badges panel's, so a child who has opened Badges has already been taught this screen. One route in, from the menu; both routes out go back to the menu they came from. | The loading scene's scenery **is** the garden's scenery at the same horizon, so the app opens on the place it is about to play in rather than on an unrelated splash. The tip board teaches the game's subject matter on the one screen with nothing else to do. |
+| **Operability** | Two exits, sized for the case: the learned 56 dp disc *and* a 66 dp word-and-picture button, because this is the only panel whose content a child cannot read. Rows respond to a tap (200 ms bounce + `UiTap`) so no target on screen is dead. | The loading scene has **no touch targets at all** — nothing to mis-tap while the game is loading. The tip board on the menu is 94 dp, tied with Play for the largest target in the game. |
+| **User-error protection** | No destructive action exists on this screen, so no confirmation is needed and none is offered. `GoTo` ignores a request for the current state, so double-tapping either exit is harmless. | The bar is mapped through `progress / 0.9`, so it never stalls at 90% — the failure a child reads as "it broke". A load that cannot be cancelled has nothing to protect against; the 600 ms floor is an animation, not a gate. |
+| **User interface aesthetics** | Zero new sprites, one type scale, the 4/8 spacing step, the badge row reused verbatim. Consistency as a feature rather than a novel per-screen layout. | The wordmark on wood is the game's identity where the icon could not carry lettering; the tip card is the same cream surface as every other card in the build. |
+| **Accessibility** | 11.72:1 and 6.42:1 on cream, 5.09:1 on green. Nothing is colour-coded, so the greyscale and deuteranopia passes are trivially clean. Every string is Reading 40 or above (19 sp on the floor device). | Ink on wood 5.00:1, on grass 5.94:1; the walkway at 2.26:1 is *why* nothing sits below -280. Every tip carries a glyph with the same meaning, so a pre-reader is not excluded. Tip glyphs are specified at 160 because 120 fails at true size on a 7-inch tablet. |
+| **Performance efficiency** | One inactive `GameObject`; ~14 quads while open. | The one real cost in this document: a second scene. It **moves** startup work off the Android splash rather than adding it, adds no textures and so no atlas change, and is unloaded the frame Garden activates. |
+| **Functional appropriateness** | Answers the panel's own "who built this and what did each of them do", inside the artefact rather than only in the manuscript. | Twenty teacher-checkable facts about real Philippine home-garden crops, shown on a screen that previously showed nothing — the *"teaches actual gardening"* claim, in the one place the game was silent. |
+
+**One open question this raises, and it is a number not a taste.** A cold start
+is now Unity logo + the 2 s `app_mark` splash + the loading screen (0.6–2 s) +
+a Play tap — roughly **five to six seconds before a child can do anything**.
+That may be fine and it may not; it has never been measured on the floor
+device. **The two knobs are `PlayerSettingsSetup.SplashLogoSeconds` (2 s, and
+Unity's floor is 2) and the 600 ms fill floor.** The loading screen did not
+create this budget — it made it visible, and it is the first screen in it that
+does something useful with the time. Measure before tuning either.
+
+**One measure worth adding to the beta for these two**: count, per child,
+**how many distinct tips they can recall unprompted at the end of the two
+weeks**. Twenty tips, a shuffle bag, and roughly one launch a day is a
+measurable learning claim that costs nothing to instrument — the tip ids are
+already in `PlayerPrefs`.
+
 ### How to measure it, with 25 students and 5 teachers
 
 - **Task completion and time on task**, observed: *plant a seed*, *water a
@@ -1378,6 +3301,46 @@ crop numbers make true.
 ---
 
 ## 14. Requires manuscript revision
+
+### For §6.1 and §6.2 (credits and boot), added in this pass
+
+**Nothing is broken, but two things need a footnote or a check.**
+
+1. **The scene count goes from one to two.** Ch. III's architecture narrative
+   and any Functional Decomposition Diagram that enumerates screens currently
+   describe a single-scene game. `Loading.unity` at build index 0 is a real
+   structural fact and should be named. It breaks no locked constraint — still
+   Unity + C#, still offline, still no new dependency — and §6.2 states why
+   this is the one screen a panel cannot serve. **Cost of the footnote: one
+   sentence. Cost of not doing it: a panel member who reads the code finds a
+   scene the manuscript does not mention.**
+2. **"Who made this?" may need to appear in the menu's item list.** If Ch. III
+   enumerates the main menu's options, this button belongs there. Likewise, if
+   there is a Screen Flow or a use-case diagram, `MainMenu ↔ Developers` is a
+   new edge — and it is the first edge in the whole game that returns *to* the
+   menu.
+
+**Neither could be verified from this machine.** The manuscript is
+`E:\Capstone - Miles.zip`; the drive is mounted but reading inside the archive
+was not permitted in this session. **Jerry: check both against Ch. III before
+this ships.** If the FDD does list menu items, the two candidates are adding
+"Developers" to it, or renaming the button to whatever the manuscript already
+calls it — the string is one line in the builder either way.
+
+Three content decisions are **Jerry's, not a designer's**, and the panel is
+blocked on them rather than on any layout:
+
+- **The other three names and the adviser's**, spelled as they want them
+  spelled. §6.1's row is designed for up to ~30 characters.
+- **Whether AI assistance is credited**, and if so how. It is a row like any
+  other if the answer is yes; the design does not assume either way.
+- **Whether the school is named** on the `Note` block.
+
+`TextMeshPro` and `DOTween` licences are an appendix question, not a
+child-facing row — [ART.md](ART.md) already records that the sprite pack itself
+needs no attribution.
+
+### For the rest of this document
 
 **None.** Everything here is Unity + C# + uGUI + TextMeshPro, art generated by
 the project's own tool from SVG, one screen, offline, no new dependency, no

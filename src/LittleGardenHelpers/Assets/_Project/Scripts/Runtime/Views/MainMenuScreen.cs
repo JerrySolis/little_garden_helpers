@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using LGH.Core;
 using TMPro;
@@ -16,11 +17,15 @@ namespace LGH.Runtime
     /// that is already built and already caught up. This panel costs one
     /// SetActive.
     ///
-    /// It is a launch screen, not a hub. Play is the only way off it and
-    /// nothing leads back to it, so there is no close button: a close disc
-    /// here would be a control whose only honest behaviour is to do what Play
-    /// already does. It also does not duplicate the garden's buttons - one
-    /// route to each thing.
+    /// It is a launch screen, not a hub. There is no close button: a close
+    /// disc here would be a control whose only honest behaviour is to do what
+    /// Play already does. It also does not duplicate the garden's buttons -
+    /// one route to each thing.
+    ///
+    /// Two things lead off it. Play goes to the garden and never comes back.
+    /// "Who made this?" opens the credits card, which is the only panel in the
+    /// game that returns *here* rather than to the garden - see
+    /// <see cref="DevelopersScreen"/> and docs/ARCHITECTURE.md §2.2.
     ///
     /// The chips are what the menu pays for its tap with. GameManager.Awake
     /// has already run CatchUpAllPlants by the time this opens, so the row is
@@ -50,6 +55,21 @@ namespace LGH.Runtime
                  "PlotManager.plotCount by the builder.")]
         [SerializeField] private int plotCount = 4;
 
+        [Header("Did you know?")]
+        [Tooltip("The whole tip board. Hidden, and the buttons below it moved " +
+                 "up, when no tip set was authored.")]
+        [SerializeField] private Button tipBoard;
+
+        [SerializeField] private Image tipGlyph;
+        [SerializeField] private TMP_Text tipText;
+
+        [Header("Layout")]
+        [Tooltip("The menu card, so the tip board's absence can shrink it " +
+                 "rather than leaving a hole.")]
+        [SerializeField] private RectTransform card;
+
+        [SerializeField] private Button makersButton;
+
         /// <summary>
         /// Where the caption sits when there are chips under it, and where it
         /// sits when there are none. Without chips it re-centres over the
@@ -59,18 +79,78 @@ namespace LGH.Runtime
         private const float CaptionYWithChips = -368f;
         private const float CaptionYAlone = -446f;
 
+        /// <summary>
+        /// The tip board's band, 592..792 plus its 40 gap. With no tip set the
+        /// board hides and everything below it rises by this much, so the card
+        /// is 1004 rather than 1244 and the layout still reads as designed
+        /// instead of as a bug. docs/UI.md §6.3.
+        /// </summary>
+        private const float TipBoardBand = 240f;
+
+        /// <summary>How long the tip text takes to pop when the board is tapped.</summary>
+        private const float PopSeconds = 0.15f;
+
+        /// <summary>How small the tip text starts at the bottom of the pop.</summary>
+        private const float PopFrom = 0.96f;
+
         // The art pack's ink, #3A3226. Kept in step with SampleGardenBuilder,
-        // SeedPicker, AchievementsScreen and ProgressScreen; see docs/UI.md §1.
+        // SeedPicker, AchievementsScreen, ProgressScreen and DevelopersScreen;
+        // see docs/UI.md §1.
         private static readonly Color Ink = new Color(0.227f, 0.196f, 0.149f);
 
         private readonly List<GameObject> _chips = new List<GameObject>();
 
         private GameManager _game;
 
+        private RectTransform _playRect;
+        private RectTransform _makersRect;
+        private float _playY;
+        private float _makersY;
+        private float _cardHeight;
+        private bool _measured;
+
+        /// <summary>
+        /// Reads the positions and the card height the builder authored, once,
+        /// before anything has moved them.
+        ///
+        /// It has to be lazy rather than done in Awake. This component lives
+        /// on MainMenuPanel, which the generator saves **inactive**, and Unity
+        /// does not run Awake on an inactive GameObject - it defers it to the
+        /// first SetActive(true). Open() fills the card before it shows it, so
+        /// at that moment Awake has not run yet. Measuring in Awake therefore
+        /// measured a card this method had already resized to zero, cached the
+        /// zero, and collapsed the menu permanently from the first launch.
+        ///
+        /// Lazy also makes the no-tips reflow idempotent, which is the reason
+        /// the designed values are cached at all: Open runs again every time
+        /// the child comes back from the credits card.
+        /// </summary>
+        private void Measure()
+        {
+            if (_measured) return;
+            _measured = true;
+
+            if (playButton != null)
+            {
+                _playRect = (RectTransform)playButton.transform;
+                _playY = _playRect.anchoredPosition.y;
+            }
+
+            if (makersButton != null)
+            {
+                _makersRect = (RectTransform)makersButton.transform;
+                _makersY = _makersRect.anchoredPosition.y;
+            }
+
+            if (card != null) _cardHeight = card.sizeDelta.y;
+        }
+
         private void Awake()
         {
-            if (panel != null) panel.SetActive(false);
-
+            // Nothing hides the panel here, deliberately. The builder saves it
+            // inactive, so Unity defers this Awake to the first Open() - and
+            // hiding it here would switch off the very SetActive(true) that ran
+            // it. Awake wires buttons; the state machine does the showing.
             if (playButton != null)
             {
                 playButton.onClick.RemoveAllListeners();
@@ -82,6 +162,25 @@ namespace LGH.Runtime
                     AudioManager.Play(SoundId.UiConfirm);
                     if (GameManager.Instance != null) GameManager.Instance.GoTo(GameState.Garden);
                 });
+            }
+
+            if (makersButton != null)
+            {
+                makersButton.onClick.RemoveAllListeners();
+                makersButton.onClick.AddListener(() =>
+                {
+                    // UiPanel, not UiConfirm. This button opens something,
+                    // which is the rule for every button in the game except
+                    // Play.
+                    AudioManager.Play(SoundId.UiPanel);
+                    if (GameManager.Instance != null) GameManager.Instance.GoTo(GameState.Developers);
+                });
+            }
+
+            if (tipBoard != null)
+            {
+                tipBoard.onClick.RemoveAllListeners();
+                tipBoard.onClick.AddListener(NextTip);
             }
         }
 
@@ -95,6 +194,7 @@ namespace LGH.Runtime
             }
 
             Rebuild();
+            ShowTip();
 
             if (panel != null) panel.SetActive(true);
         }
@@ -103,6 +203,124 @@ namespace LGH.Runtime
         public void Hide()
         {
             if (panel != null) panel.SetActive(false);
+        }
+
+        /// <summary>
+        /// Puts the tip the loading screen showed on the board, where the
+        /// child's dwell is their own and they can finish reading it.
+        ///
+        /// It asks the store rather than drawing, so the two screens can never
+        /// show different sentences. Pressing Play on Garden.unity directly -
+        /// which is what every editor session does - has no loading screen
+        /// behind it, so there is nothing stored yet and the store draws one
+        /// instead of leaving a blank plank.
+        /// </summary>
+        private void ShowTip()
+        {
+            TipsAsset tips = ResourceSystem.Tips;
+            int index = tips != null ? TipStore.CurrentOrDraw(tips.Count) : TipBag.NoTip;
+
+            SetTip(index != TipBag.NoTip ? tips.At(index) : null);
+        }
+
+        /// <summary>
+        /// Tapping the board gives the next tip. That is what makes the board
+        /// worth the touch target: it is something to tap on the one screen in
+        /// the game whose whole job is to be waited on, and a child who wants
+        /// to read all twenty can.
+        /// </summary>
+        private void NextTip()
+        {
+            TipsAsset tips = ResourceSystem.Tips;
+            if (tips == null || tips.Count == 0) return;
+
+            AudioManager.Play(SoundId.UiTap);
+            SetTip(tips.At(TipStore.Draw(tips.Count)));
+
+            if (tipText != null) StartCoroutine(Pop(tipText.rectTransform));
+        }
+
+        /// <summary>
+        /// Fills the board, or folds it away if there is nothing to put on it.
+        ///
+        /// A clone that has never had the scene generated gets a shorter card
+        /// rather than a plank with a hole in it - the same shape as
+        /// AudioManager no-oping on a missing clip.
+        /// </summary>
+        private void SetTip(Tip tip)
+        {
+            Measure();
+
+            bool hasTip = tip != null;
+
+            if (tipBoard != null) tipBoard.gameObject.SetActive(hasTip);
+
+            if (hasTip)
+            {
+                if (tipGlyph != null) tipGlyph.sprite = tip.glyph;
+
+                if (tipText != null)
+                {
+                    tipText.text = tip.text;
+
+                    // Closing the panel kills a running Pop, so reset rather
+                    // than trusting the coroutine to have finished.
+                    tipText.rectTransform.localScale = Vector3.one;
+                }
+            }
+
+            // Absolute positions rather than an offset, so re-opening the menu
+            // twenty times cannot walk the buttons off the card.
+            float rise = hasTip ? 0f : TipBoardBand;
+            MoveUp(_playRect, _playY, rise);
+            MoveUp(_makersRect, _makersY, rise);
+
+            if (card != null)
+            {
+                card.sizeDelta = new Vector2(card.sizeDelta.x, _cardHeight - rise);
+            }
+        }
+
+        /// <summary>
+        /// Puts a top-anchored button back at the y the builder gave it, less
+        /// whatever the missing tip board freed up.
+        ///
+        /// The designed y is read off the rect by Measure rather than written
+        /// here as a second copy of -932 and -1138: two places holding the
+        /// same layout number is how a card ends up with a gap nobody can
+        /// explain.
+        /// </summary>
+        private static void MoveUp(RectTransform rect, float designedY, float rise)
+        {
+            if (rect == null) return;
+
+            rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, designedY + rise);
+        }
+
+        /// <summary>
+        /// 0.96 to 1.0 over 150 ms, ease-out - just enough that the sentence
+        /// changing is something that happened rather than something that
+        /// blinked.
+        ///
+        /// A coroutine, not a tween: DOTween is planned but not in the project
+        /// (docs/TECH_STACK.md), and one pop does not justify a package on a
+        /// 4 GB build machine.
+        /// </summary>
+        private static IEnumerator Pop(RectTransform rect)
+        {
+            float elapsed = 0f;
+
+            while (elapsed < PopSeconds)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / PopSeconds);
+                float scale = Mathf.Lerp(PopFrom, 1f, 1f - (1f - t) * (1f - t));
+
+                rect.localScale = new Vector3(scale, scale, 1f);
+                yield return null;
+            }
+
+            rect.localScale = Vector3.one;
         }
 
         private void Rebuild()

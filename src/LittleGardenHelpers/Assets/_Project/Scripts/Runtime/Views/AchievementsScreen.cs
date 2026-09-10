@@ -51,8 +51,9 @@ namespace LGH.Runtime
 
         private void Awake()
         {
-            if (panel != null) panel.SetActive(false);
-
+            // Nothing hides the panel here. The builder saves it inactive, so
+            // Unity defers this Awake to the first Open(), and hiding it here
+            // would switch off the SetActive(true) that ran it.
             if (closeButton != null)
             {
                 closeButton.onClick.RemoveAllListeners();

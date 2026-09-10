@@ -12,6 +12,10 @@ namespace LGH.Runtime
     /// Garden for almost all of its life after that, with Quiz, Badges,
     /// Progress and the menu as panels laid over it.
     ///
+    /// Developers is the one panel opened from the menu rather than from the
+    /// garden, and therefore the one whose exits go back to MainMenu. See
+    /// docs/UI.md §6.1 and docs/ARCHITECTURE.md §2.2.
+    ///
     /// Append new states; never reorder. Nothing serializes a GameState today,
     /// but the values show up in logs and in anything that reads them by
     /// number, and renumbering them silently rewrites that history.
@@ -23,7 +27,8 @@ namespace LGH.Runtime
         Quiz,
         Badges,
         Progress,
-        MainMenu
+        MainMenu,
+        Developers
     }
 
     /// <summary>

@@ -1,7 +1,7 @@
 {
   "pack": "Little Garden Helpers 2D asset pack",
   "generatedBy": "tools/art/build-art.mjs",
-  "spriteCount": 76,
+  "spriteCount": 79,
   "sprites": [
     {
       "name": "soil",
@@ -829,6 +829,28 @@
       "svg": "art/svg/world/sign.svg"
     },
     {
+      "name": "kid_helper_girl",
+      "group": "World",
+      "note": "Garden helper: a girl in a straw hat, with a watering can",
+      "pixels": [
+        512,
+        512
+      ],
+      "png": "Assets/_Project/Art/Pack/World/kid_helper_girl.png",
+      "svg": "art/svg/world/kid_helper_girl.svg"
+    },
+    {
+      "name": "kid_helper_boy",
+      "group": "World",
+      "note": "Garden helper: a boy with short hair, with a pot of soil",
+      "pixels": [
+        512,
+        512
+      ],
+      "png": "Assets/_Project/Art/Pack/World/kid_helper_boy.png",
+      "svg": "art/svg/world/kid_helper_boy.svg"
+    },
+    {
       "name": "butterfly",
       "group": "World",
       "note": "Idle-scene decoration",
@@ -838,6 +860,17 @@
       ],
       "png": "Assets/_Project/Art/Pack/World/butterfly.png",
       "svg": "art/svg/world/butterfly.svg"
+    },
+    {
+      "name": "wallpaper_default",
+      "group": "Wallpaper",
+      "note": "Loading scene backdrop - the pack default, replaced per release",
+      "pixels": [
+        720,
+        1280
+      ],
+      "png": "Assets/_Project/Art/Pack/Wallpaper/wallpaper_default.png",
+      "svg": "art/svg/wallpaper/wallpaper_default.svg"
     }
   ]
 }

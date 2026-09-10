@@ -31,6 +31,13 @@ namespace LGH.EditorTools
         private const string PlotPrefabPath = PrefabFolder + "/GardenPlot.prefab";
         private const string ScenePath = SceneFolder + "/Garden.unity";
 
+        // Loading is a real scene and Garden is not the first one any more.
+        // It is called Loading, not Boot, on purpose: GameState.Boot already
+        // exists and means something else, and two things called Boot - one a
+        // scene, one a state - in a three-person team's stand-ups is a bug
+        // waiting to be typed. docs/UI.md §6.2.
+        private const string LoadingScenePath = SceneFolder + "/Loading.unity";
+
         private const int PlotCount = 4;
 
         // The scene's organiser roots. Empty GameObjects with an identity
@@ -62,6 +69,47 @@ namespace LGH.EditorTools
             ("pechay",   "Pechay",   new[] { 20, 45, 70 }),
         };
 
+        // =====================================================================
+        // TODO(Jerry): the credits.
+        //
+        // THIS IS THE ONE PLACE THE NAMES LIVE. Replace the three bracketed
+        // placeholders below with the real names, re-run
+        // 'Little Garden Helpers > Build Sample Garden Scene', and the credits
+        // card is correct. Nothing else needs editing - not the panel, not the
+        // scene, not a prefab.
+        //
+        // Four decisions are still open and all four are one edit here:
+        //   - the other three names (two teammates and the adviser);
+        //   - whether a fifth row credits AI assistance;
+        //   - whether the school is named - that goes in NoteText below, as
+        //     "Made at [School Name]." on the first line;
+        //   - whether "Teacher" should read "Adviser" (Teacher is the Grade 3
+        //     word, which is why it is the default).
+        //
+        // Names clip past about 36 characters - a 30-character Filipino name
+        // at TMP 40 is about 576 units against a 704-unit well, so it fits.
+        // Confirm the real ones before beta. Six rows is the ceiling; a
+        // seventh needs a ScrollRect, which is a backlog item.
+        //
+        // Every maker gets a garden tool as an avatar, which is why this
+        // screen needs zero new art. docs/UI.md §6.1.
+        // =====================================================================
+        private static readonly (string Name, string Role, string Glyph)[] Makers =
+        {
+            ("Jerry Solis",     "Programmer", "tool_trowel"),
+            ("[Team member 2]", "Artist",     "tool_watering_can"),
+            ("[Team member 3]", "Designer",   "tool_basket"),
+            ("[Adviser]",       "Teacher",    "icon_book"),
+        };
+
+        /// <summary>
+        /// Two lines at TMP 32, centred. The longest is 28 characters, about
+        /// 430 units against 800 available, so neither wraps - and the block
+        /// holds exactly two lines, so a school name past about 50 characters
+        /// does not fit. See the TODO above.
+        /// </summary>
+        private const string NoteText = "Made for our school project.\nThank you for playing!";
+
         // The horizon, in canvas units above the canvas centre. Sky above it,
         // ground below it, set dressing standing on it.
         //
@@ -86,10 +134,10 @@ namespace LGH.EditorTools
         // under WCAG AA. This value lifts every text pair by about 1.3x:
         // 5.09:1 on green, 4.87:1 on blue, 11.72:1 on panel_cream.
         //
-        // Four runtime views hold the same colour for labels they build
-        // themselves - SeedPicker, AchievementsScreen, ProgressScreen and
-        // MainMenuScreen. Change all five together or the scene grows a second
-        // ink again. See docs/UI.md §1.
+        // Five runtime views hold the same colour for labels they build
+        // themselves - SeedPicker, AchievementsScreen, ProgressScreen,
+        // MainMenuScreen and DevelopersScreen. Change all six together or the
+        // scene grows a second ink again. See docs/UI.md §1.
         private static readonly Color Ink = new Color(0.227f, 0.196f, 0.149f);
 
         // Text that is present but secondary: a progress line, a badge summary.
@@ -137,6 +185,11 @@ namespace LGH.EditorTools
                 return;
             }
 
+            // The loading scene first, the garden second, so the garden is
+            // what is left open at the end - which is what the dialog below
+            // says and what somebody who just ran this wants to press Play on.
+            BuildLoadingScene(EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single));
+
             // Open the empty scene before creating anything: the prefab is built
             // from a temporary GameObject, and that must not be born into - and
             // dirty - the scene the user happens to have open.
@@ -148,15 +201,39 @@ namespace LGH.EditorTools
             GameObject plotPrefab = CreatePlotPrefab();
             BuildScene(scene, plotPrefab);
 
+            SetBuildSettings();
+
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
-            Debug.Log("[LGH] Garden scene built at " + ScenePath + ". Press Play and tap a plot.");
+            Debug.Log($"[LGH] Scenes built: {LoadingScenePath} (build index 0) and {ScenePath} " +
+                      "(build index 1). Press Play and tap a plot.");
             EditorUtility.DisplayDialog(
                 "Garden built",
                 "Opened " + ScenePath + ".\n\nPress Play, then tap a plot:\n" +
-                "empty plants a seed, thirsty gets watered, weedy gets weeded, ripe gets harvested.",
+                "empty plants a seed, thirsty gets watered, weedy gets weeded, ripe gets harvested.\n\n" +
+                "To see the loading screen, open " + LoadingScenePath + " and press Play there - " +
+                "or build the APK, which starts at build index 0.",
                 "Nice");
+        }
+
+        /// <summary>
+        /// Loading at 0, Garden at 1, stated rather than accumulated.
+        ///
+        /// This replaced an AddSceneToBuildSettings that inserted each scene at
+        /// index 0 as it was built, which meant the LAST scene built was the
+        /// one the APK opened on. With two scenes that is a coin toss decided
+        /// by the order of two lines in Build(), and getting it wrong ships an
+        /// APK that opens straight into the garden and looks exactly like a
+        /// loading screen that "did not work". docs/UI.md §6.5 B6.
+        /// </summary>
+        private static void SetBuildSettings()
+        {
+            EditorBuildSettings.scenes = new[]
+            {
+                new EditorBuildSettingsScene(LoadingScenePath, true),
+                new EditorBuildSettingsScene(ScenePath, true)
+            };
         }
 
         private static void EnsureFolders()
@@ -437,6 +514,12 @@ namespace LGH.EditorTools
             AchievementContent.CreateOrUpdate();
             SoundContent.CreateOrUpdate();
 
+            // Nothing in either scene holds a reference to this - the loading
+            // screen and the tip board both read it through ResourceSystem -
+            // so it is created here beside the other starter content rather
+            // than in the loading scene that shows it first.
+            TipContent.CreateOrUpdate();
+
             var bootstrapGo = new GameObject("Game");
             bootstrapGo.transform.SetParent(systems, false);
             // GameManager detaches itself in Awake before calling
@@ -452,6 +535,10 @@ namespace LGH.EditorTools
             // The garden the plots stand in. Its own canvas, behind the UI, so
             // a plot redrawing twice a second cannot drag the scenery into the
             // rebuild with it.
+            //
+            // The garden gets no helper: the -584..-920 band she would stand in
+            // is LearnButton, BadgesButton/ProgressButton and MessagePanel, so a
+            // shared world prop there would sit behind three buttons.
             ButterflyDrift butterfly = BuildWorld(world);
 
             var canvasGo = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -731,6 +818,11 @@ namespace LGH.EditorTools
             AchievementsScreen achievementsScreen = BuildBadgesPanel(canvasRect);
             ProgressScreen progressScreen = BuildProgressPanel(canvasRect);
             MainMenuScreen mainMenuScreen = BuildMainMenuPanel(canvasRect);
+
+            // After the menu, because it is opened from the menu and has to
+            // draw over it; before the toast, because the toast stays the last
+            // sibling. docs/ARCHITECTURE.md §3.
+            DevelopersScreen developersScreen = BuildDevelopersPanel(canvasRect);
             AchievementToast achievementToast = BuildToast(canvasRect);
 
             var screen = canvasGo.AddComponent<GardenScreen>();
@@ -750,6 +842,7 @@ namespace LGH.EditorTools
             screenSo.FindProperty("progressButton").objectReferenceValue = progressButton;
             screenSo.FindProperty("progressScreen").objectReferenceValue = progressScreen;
             screenSo.FindProperty("mainMenuScreen").objectReferenceValue = mainMenuScreen;
+            screenSo.FindProperty("developersScreen").objectReferenceValue = developersScreen;
             screenSo.FindProperty("feedbackLayer").objectReferenceValue = feedbackLayer;
             screenSo.FindProperty("butterfly").objectReferenceValue = butterfly;
 
@@ -757,8 +850,218 @@ namespace LGH.EditorTools
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
+        }
 
-            AddSceneToBuildSettings(ScenePath);
+        // ---------------------------------------------------------------------
+        // Loading scene
+        // ---------------------------------------------------------------------
+
+        /// <summary>
+        /// The loading screen, at build index 0.
+        ///
+        /// The only screen in this game that is a scene rather than a panel,
+        /// and the reason inverts §6's usual argument: a loading screen has to
+        /// be on screen BEFORE the thing it is loading exists. By the time any
+        /// panel can draw, the garden is already wired - a "loading" panel
+        /// would be a picture of loading, drawn after loading.
+        ///
+        /// Its backdrop is BuildLoadingBackdrop - one full-bleed wallpaper a
+        /// release swaps by replacing a file, not the garden's own scenery.
+        /// §6.2 shared BuildWorld so the hand-off had no cut; §6.7 spends that
+        /// continuity deliberately and says so rather than pretending a cheap
+        /// cross-fade recovers it. Garden's scenery is untouched.
+        ///
+        /// There is no AudioManager here, so the scene is silent, and that is
+        /// correct: the first sound in the game should be the child's own
+        /// first tap. There is no app_mark either - the Android splash showed
+        /// it two seconds ago, and the wordmark is the thing the splash cannot
+        /// carry.
+        ///
+        /// Bands from the canvas centre, top down:
+        ///
+        ///   +760 .. +500   TitlePlate       260
+        ///   +300 ..  -52   TipCard          352
+        ///    -92 .. -212   Meter            120
+        ///   -236 .. -276   MeterLabel        40
+        ///
+        /// What keeps all of that readable is no longer a measurement against
+        /// the garden's own sprites - there are none on this screen now - but
+        /// §6.7's wallpaper contract, which check-wallpaper.mjs enforces on any
+        /// wallpaper anyone drops in: band B (the tip card, the meter and the
+        /// label) has a luminance floor of 0.324, which is ink text at 4.5:1,
+        /// and band C's 0.200 floor is what keeps the helper's outline at 3:1.
+        ///
+        /// docs/UI.md §6.2, §6.6 and §6.7.
+        /// </summary>
+        private static void BuildLoadingScene(Scene scene)
+        {
+            Transform systems = MakeSceneRoot(SystemsRoot);
+            Transform world = MakeSceneRoot(WorldRoot);
+            Transform ui = MakeSceneRoot(UiRoot);
+
+            // No taps on this screen, but a canvas without an EventSystem logs
+            // a warning, and Garden expects to find none of its own on arrival
+            // - LoadSceneMode.Single unloads this whole scene first, so there
+            // is never a frame with two of anything.
+            var eventSystem = new GameObject("EventSystem", typeof(EventSystem));
+            eventSystem.transform.SetParent(systems, false);
+            eventSystem.AddComponent<InputSystemUIInputModule>();
+
+            var cameraGo = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener));
+            cameraGo.tag = "MainCamera";
+            cameraGo.transform.SetParent(world, false);
+            Camera camera = cameraGo.GetComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = Sky;
+            camera.orthographic = true;
+
+            // Not BuildWorld any more. §6.7 replaces this screen's scenery with
+            // one full-bleed wallpaper a release can swap without touching
+            // code, and the butterfly comes back out of it because it is this
+            // screen's "the app has not frozen" signal - the helper can be
+            // switched off and her bob is one number from zero, so without it a
+            // build could have no liveness signal at all.
+            //
+            // ButterflyDrift has no Update of its own - GardenScreen ticks it
+            // in the garden - so LoadingScreen has to be handed it or it sits
+            // perfectly still.
+            ButterflyDrift butterfly = BuildLoadingBackdrop(world, out RectTransform worldCanvas, out Image wallpaper);
+
+            // A nested canvas of her own, for the same reason WorldFx has one:
+            // the fade writes vertex colour every frame, and that re-batches
+            // whatever canvas she sits on. Nested, that is one quad. On the
+            // backdrop canvas it would drag the wallpaper through a rebuild on
+            // every frame of the fade.
+            var helperGo = new GameObject("HelperFx", typeof(RectTransform), typeof(Canvas));
+            RectTransform helperRoot = helperGo.GetComponent<RectTransform>();
+            helperRoot.SetParent(worldCanvas, false);
+            helperRoot.anchorMin = Vector2.zero;
+            helperRoot.anchorMax = Vector2.one;
+            helperRoot.offsetMin = Vector2.zero;
+            helperRoot.offsetMax = Vector2.zero;
+
+            // The same rect §6.6 gave her, for a different reason. There is no
+            // walkway to stand below any more, so the skin-on-soil measurement
+            // that placed her retires with it: this is simply where a 250 px
+            // figure fits between the meter label and the bottom edge of the
+            // floor device, which was always the other half of the arithmetic.
+            // What guarantees her now is the wallpaper contract - band C's
+            // L >= 0.200 floor keeps her ink outline at 3:1 on any wallpaper
+            // anyone ever drops in. She carries her own contact shadow, so the
+            // wallpaper is never asked to provide ground.
+            //
+            // She is given the girl here so the scene looks right when it is
+            // opened in the editor; LoadingScreen swaps in whichever child this
+            // launch is due.
+            Image helper = MakeProp("Helper", helperRoot, "kid_helper_girl",
+                new Vector2(0f, -895f), new Vector2(390f, 390f));
+
+            var canvasGo = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            canvasGo.transform.SetParent(ui, false);
+            var canvas = canvasGo.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 0;
+            ApplyScaler(canvasGo.GetComponent<CanvasScaler>());
+
+            RectTransform canvasRect = canvasGo.GetComponent<RectTransform>();
+
+            Image plate = MakeImage("TitlePlate", canvasRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0, 630), new Vector2(800, 260));
+            plate.sprite = ArtPack.Load("panel_wood");
+            plate.type = Image.Type.Sliced;
+            plate.raycastTarget = false;
+
+            TMP_Text title = MakeLabel("Title", plate.rectTransform, Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero, 56, TextAlignmentOptions.Center, wrap: true);
+            title.rectTransform.offsetMin = new Vector2(40, 40);
+            title.rectTransform.offsetMax = new Vector2(-40, -40);
+            title.text = "Little Garden\nHelpers";
+            title.color = Ink;
+
+            // pixelsPerUnitMultiplier 2 halves panel_cream's 80-unit 9-slice
+            // borders. The card is 880 wide, so at 1 the two borders would
+            // leave only 720 of middle and the corner radius would read too
+            // large beside the 260-tall plate above it.
+            Image tipCard = MakeImage("TipCard", canvasRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0, 124), new Vector2(880, 352));
+            tipCard.sprite = ArtPack.Load("panel_cream");
+            tipCard.type = Image.Type.Sliced;
+            tipCard.pixelsPerUnitMultiplier = 2f;
+            tipCard.raycastTarget = false;
+
+            RectTransform tipCardRect = tipCard.rectTransform;
+
+            TMP_Text head = MakeLabel("Head", tipCardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, -64), new Vector2(720, 48), 40, TextAlignmentOptions.Center);
+            head.text = "Did you know?";
+            head.color = MutedInk;
+
+            // 160 here against 144 on the menu's board, and both are the same
+            // rule: a tip glyph is never smaller than 144, because that is
+            // where the plant sprites stop reading. There is more room here,
+            // so it gets more.
+            Image tipGlyph = MakeImage("Glyph", tipCardRect, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                new Vector2(120, -36), new Vector2(160, 160));
+            tipGlyph.preserveAspect = true;
+            tipGlyph.raycastTarget = false;
+
+            TMP_Text tipText = MakeLabel("Text", tipCardRect, new Vector2(0f, 1f), new Vector2(1f, 1f),
+                Vector2.zero, Vector2.zero, 40, TextAlignmentOptions.MidlineLeft, wrap: true);
+            tipText.rectTransform.offsetMin = new Vector2(220, -312);
+            tipText.rectTransform.offsetMax = new Vector2(-40, -112);
+            tipText.color = Ink;
+
+            // 480 x 120 is 4:1 because meter_frame and meter_fill_growth are
+            // 512 x 128 and Image.Type.Filled does not slice - the fill is
+            // drawn whole and revealed, so any other ratio squashes the
+            // rounded caps. Same constraint as the progress panel's CropMeter.
+            Image meterFrame = MakeImage("MeterFrame", canvasRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0, -152), new Vector2(480, 120));
+            meterFrame.sprite = ArtPack.Load("meter_frame");
+            meterFrame.type = Image.Type.Simple;
+            meterFrame.preserveAspect = false;
+            meterFrame.raycastTarget = false;
+
+            Image meterFill = MakeImage("MeterFill", meterFrame.rectTransform, Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero, stretch: true);
+            meterFill.sprite = ArtPack.Load("meter_fill_growth");
+            meterFill.type = Image.Type.Filled;
+            meterFill.fillMethod = Image.FillMethod.Horizontal;
+            meterFill.fillOrigin = (int)Image.OriginHorizontal.Left;
+            meterFill.fillAmount = 0f;
+            meterFill.raycastTarget = false;
+
+            // The only full-ink text on this screen with no card behind it, so
+            // the wallpaper is the one thing between this sentence and being
+            // unreadable. That is why band B's floor is the contract's highest
+            // at L >= 0.324 - ink text at 4.5:1 - and why R4 also forbids a
+            // hard edge or a fast gradient anywhere under it.
+            TMP_Text meterLabel = MakeLabel("MeterLabel", canvasRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0, -256), new Vector2(800, 40), 32, TextAlignmentOptions.Center);
+            meterLabel.text = "Getting your garden ready";
+            meterLabel.color = Ink;
+
+            var screen = canvasGo.AddComponent<LoadingScreen>();
+            var so = new SerializedObject(screen);
+            so.FindProperty("tipCard").objectReferenceValue = tipCard.gameObject;
+            so.FindProperty("tipGlyph").objectReferenceValue = tipGlyph;
+            so.FindProperty("tipText").objectReferenceValue = tipText;
+            so.FindProperty("meterFill").objectReferenceValue = meterFill;
+            so.FindProperty("butterfly").objectReferenceValue = butterfly;
+            so.FindProperty("wallpaper").objectReferenceValue = wallpaper;
+            so.FindProperty("helper").objectReferenceValue = helper;
+
+            // Both children are serialised on the scene, so both load with it
+            // whichever one is shown. That is the price of picking at runtime,
+            // on a scene that is unloaded a second later.
+            SerializedProperty sprites = so.FindProperty("helperSprites");
+            sprites.arraySize = 2;
+            sprites.GetArrayElementAtIndex(0).objectReferenceValue = ArtPack.Load("kid_helper_girl");
+            sprites.GetArrayElementAtIndex(1).objectReferenceValue = ArtPack.Load("kid_helper_boy");
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene, LoadingScenePath);
         }
 
         // ---------------------------------------------------------------------
@@ -832,6 +1135,69 @@ namespace LGH.EditorTools
             MakeProp("Bush", root, "bush", new Vector2(400f, HorizonY - 28f), new Vector2(300, 150));
             MakeProp("Sign", root, "sign", new Vector2(175f, HorizonY - 24f), new Vector2(200, 200));
 
+            return BuildButterfly(root);
+        }
+
+        /// <summary>
+        /// The loading screen's backdrop: one full-bleed wallpaper where the
+        /// garden's nine-sprite scenery used to be.
+        ///
+        /// Deliberately NOT BuildWorld. §6.2 shared that call so the hand-off
+        /// had no cut - same sky, same horizon, the plots simply appearing. A
+        /// wallpaper is a cut and that argument is lost; §6.7 takes the trade
+        /// on purpose, because a release can now change how the game opens by
+        /// replacing one file instead of editing this method. What survives is
+        /// the half that was always load-bearing: a loading screen has to be on
+        /// screen before the thing it is loading exists.
+        ///
+        /// Mirrors BuildWorld's shape on purpose, including returning the
+        /// ButterflyDrift: LoadingScreen holds a serialised reference to it and
+        /// it would go null on a regenerated scene otherwise.
+        ///
+        /// The Image is handed back rather than found afterwards by name, for
+        /// the same reason the canvas rect is: LoadingScreen needs it to swap
+        /// in a release's override wallpaper, and a Find("Wallpaper") breaks
+        /// silently the day somebody renames it.
+        ///
+        /// Anchor-stretched with no preserved aspect, exactly as Sky and Ground
+        /// are: a child's tablet fills its screen, and grey bars are worse than
+        /// up to 11% of stretch across the supported envelope. Nothing is ever
+        /// cropped, so a wallpaper has no unsafe region to remember.
+        ///
+        /// docs/UI.md §6.7.
+        /// </summary>
+        private static ButterflyDrift BuildLoadingBackdrop(Transform world,
+            out RectTransform canvasRect, out Image wallpaper)
+        {
+            var canvasGo = new GameObject("WorldCanvas", typeof(Canvas), typeof(CanvasScaler));
+            canvasGo.transform.SetParent(world, false);
+
+            var canvas = canvasGo.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = -10;
+            ApplyScaler(canvasGo.GetComponent<CanvasScaler>());
+
+            RectTransform root = canvasGo.GetComponent<RectTransform>();
+
+            // Layer 2 of the three fallbacks: the pack default, serialised here
+            // so the scene looks right the moment it is opened in the editor
+            // rather than showing a bare tint until Play. LoadingScreen tries a
+            // release override over the top of it; if both are missing, the
+            // tint below is layer 3 and the screen is flat but legible.
+            wallpaper = MakeStretched("Wallpaper", root, Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero);
+            wallpaper.sprite = ArtPack.Load("wallpaper_default");
+
+            // Layer 3, and it has to be white rather than a prettier colour.
+            // The tint multiplies the sprite, so anything else would recolour a
+            // wallpaper the validator already approved. White is the only value
+            // that is a no-op on layers 1 and 2 and still legible on its own:
+            // with no sprite at all uGUI draws a flat white quad, which is
+            // L 1.0 - above every band floor in the contract, with ink on it at
+            // the best contrast in the game.
+            wallpaper.color = Color.white;
+
+            canvasRect = root;
             return BuildButterfly(root);
         }
 
@@ -1295,26 +1661,42 @@ namespace LGH.EditorTools
         ///
         /// The card is sized from its content rather than matched to the other
         /// three cabinets, which are 1540 tall because they hold 1540 units of
-        /// content. Card-local vertical budget, card 960 x 832, measured down
+        /// content. Card-local vertical budget, card 960 x 1244, measured down
         /// from the card's top edge:
         ///
-        ///     0 ..  40   card margin
-        ///    40 .. 300   TitlePlate       260
-        ///   300 .. 340   gap               40
-        ///   340 .. 396   Caption           56   (filled at runtime)
-        ///   396 .. 420   gap               24   (a title and the thing it titles)
-        ///   420 .. 552   StatusRow        132   (chips built at runtime)
-        ///   552 .. 592   gap               40
-        ///   592 .. 792   PlayButton       200
-        ///   792 .. 832   card margin       40
+        ///     0 ..   40   card margin       40
+        ///    40 ..  300   TitlePlate       260
+        ///   300 ..  340   gap               40
+        ///   340 ..  396   Caption           56   (filled at runtime)
+        ///   396 ..  420   gap               24   (a title and the thing it titles)
+        ///   420 ..  552   StatusRow        132   (chips built at runtime)
+        ///   552 ..  592   gap               40
+        ///   592 ..  792   TipBoard         200   (filled at runtime)
+        ///   792 ..  832   gap               40
+        ///   832 .. 1032   PlayButton       200
+        ///  1032 .. 1072   gap               40
+        ///  1072 .. 1204   MakersButton     132
+        ///  1204 .. 1244   card margin       40
+        ///
+        /// Everything is top-anchored, so nothing above the tip board moved
+        /// when it arrived: TitlePlate, Caption and StatusRow keep the exact
+        /// positions they have always had. Card half-height is 622 against the
+        /// floor device's 910.8, so the card clears the screen by 289 units on
+        /// every aspect in the supported envelope.
+        ///
+        /// The tip board sits ABOVE Play. The card then reads top to bottom as
+        /// "this is the game, this is what your garden needs, here is
+        /// something to know, Play" - and the one action the screen exists for
+        /// is still the last and lowest thing, in the thumb zone.
         ///
         /// No close button. Every other panel has one because it was opened
         /// over something a child asked for; this was not, and a close disc
-        /// here could only do what Play already does. Play is the single exit.
+        /// here could only do what Play already does.
         ///
-        /// docs/UI.md §6 has the whole spec, including where a Settings button
-        /// goes when NEXT_TASKS.md §5 exists - one more row at the bottom and
-        /// the card grows to 960 x 1012.
+        /// docs/UI.md §6 and §6.3 have the whole spec, including where a
+        /// Settings button goes when NEXT_TASKS.md §5 exists: it takes the
+        /// right half of the makers row, exactly as Progress took the right
+        /// half of the badges row, and the card does not grow again.
         /// </summary>
         private static MainMenuScreen BuildMainMenuPanel(RectTransform canvasRect)
         {
@@ -1325,7 +1707,7 @@ namespace LGH.EditorTools
             backdrop.raycastTarget = true;
 
             Image card = MakeImage("Card", backdrop.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(960, 832));
+                Vector2.zero, new Vector2(960, 1244));
             card.sprite = ArtPack.Load("panel_cream");
             card.type = Image.Type.Sliced;
 
@@ -1374,15 +1756,64 @@ namespace LGH.EditorTools
             RectTransform statusRow = MakeGrid("StatusRow", cardRect, new Vector2(0, -420),
                 new Vector2(880, 132), new Vector2(208, 132), new Vector2(16, 0), 4);
 
+            // The tip board. panel_wood, not button_cream, and the pairing is
+            // not arbitrary: on this card wood means signage - the wordmark
+            // plate above is already wood - and cream means button. Two cream
+            // rounded rectangles stacked would read as two buttons of equal
+            // weight, one of which is a sentence.
+            //
+            // speech_bubble was the obvious sprite and is rejected: its bottom
+            // 9-slice border is 150 because the tail lives in it, which would
+            // force the band to at least 230 units and point the tail at
+            // nothing.
+            Image tipBoard = MakeImage("TipBoard", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, -692), new Vector2(800, 200));
+            tipBoard.sprite = ArtPack.Load("panel_wood");
+            tipBoard.type = Image.Type.Sliced;
+
+            // Tapping it gives the next tip, which is what earns it the touch
+            // target: it is something to tap on the one screen in the game
+            // that is pure waiting.
+            var tipButton = tipBoard.gameObject.AddComponent<Button>();
+            tipButton.targetGraphic = tipBoard;
+
+            // 144, not 84 or 120. A plant sprite is drawn to be read at 240 in
+            // a plot and turns to a green smear below about 144 - pechay is
+            // the one that fails first. The board's well is 152 units tall
+            // after its 24 insets, so 144 is the largest that fits, and a tip
+            // glyph is never smaller than that on either screen. If a future
+            // tip needs a sprite that fails at 144, change the sprite.
+            Image tipGlyph = MakeImage("Glyph", tipBoard.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                new Vector2(96, 0), new Vector2(144, 144));
+            tipGlyph.preserveAspect = true;
+            tipGlyph.raycastTarget = false;
+
+            // MidlineLeft: a one-line tip and a two-line tip both sit centred
+            // against the 144 glyph rather than one of them riding high.
+            TMP_Text tipText = MakeLabel("Text", tipBoard.rectTransform, Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero, 40, TextAlignmentOptions.MidlineLeft, wrap: true);
+            tipText.rectTransform.offsetMin = new Vector2(216, 24);
+            tipText.rectTransform.offsetMax = new Vector2(-32, -24);
+            tipText.color = Ink;
+
             // Hero, 560 x 200 - used once, here. A 140-tall button among
             // nothing else reads as one option out of several that were left
             // out, and this screen has exactly one thing to do. Its glyph is
             // the 120 disc rather than the 84 for the same reason: the glyph
             // is sized to the button.
             Button play = MakeButton("PlayButton", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0, -692), new Vector2(560, 200), "button_green", "Play", 48);
+                new Vector2(0, -932), new Vector2(560, 200), "button_green", "Play", 48);
             AddButtonGlyph(play, "btn_play", new Vector2(192, 24), new Vector2(-32, -24),
                 glyphSize: 120, glyphX: 100);
+
+            // The size ladder's secondary wide button, 560 x 132 - the role
+            // that has been unused since the badges row split in two. Cream,
+            // so it does not compete with the green hero above it, and the
+            // only route to the credits card there is.
+            Button makers = MakeButton("MakersButton", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, -1138), new Vector2(560, 132), "button_cream", "Who made this?", 40);
+            AddButtonGlyph(makers, "reward_heart", new Vector2(108, 14), new Vector2(-32, -14),
+                glyphSize: 64, glyphX: 66);
 
             var screen = backdrop.gameObject.AddComponent<MainMenuScreen>();
             var so = new SerializedObject(screen);
@@ -1390,6 +1821,11 @@ namespace LGH.EditorTools
             so.FindProperty("playButton").objectReferenceValue = play;
             so.FindProperty("captionLabel").objectReferenceValue = caption;
             so.FindProperty("statusRow").objectReferenceValue = statusRow;
+            so.FindProperty("tipBoard").objectReferenceValue = tipButton;
+            so.FindProperty("tipGlyph").objectReferenceValue = tipGlyph;
+            so.FindProperty("tipText").objectReferenceValue = tipText;
+            so.FindProperty("card").objectReferenceValue = cardRect;
+            so.FindProperty("makersButton").objectReferenceValue = makers;
             FillNeedGlyphs(so.FindProperty("needGlyphs"));
 
             // Passed in rather than left at its default so the menu's count of
@@ -1414,6 +1850,124 @@ namespace LGH.EditorTools
             for (int i = 0; i < names.Length; i++)
             {
                 property.GetArrayElementAtIndex(i).objectReferenceValue = ArtPack.Load(names[i]);
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // Developers
+        // ---------------------------------------------------------------------
+
+        /// <summary>
+        /// The credits card: who made this, on a screen a seven-year-old will
+        /// open by accident and want out of.
+        ///
+        /// The title, the subtitle and the close disc are byte-for-byte the
+        /// badges panel's, and the rows are the badge cell at 860 x 120. That
+        /// is the point: a child who has opened Badges has already learned
+        /// this card, and a novel per-screen layout would be a bug.
+        ///
+        /// Card-local vertical budget, card 960 x 1078, measured down from the
+        /// card's top edge:
+        ///
+        ///     0 ..   34   card margin
+        ///    34 ..  114   Title             80
+        ///   132 ..  180   Subtitle          48
+        ///   180 ..  212   gap               32
+        ///   212 ..  722   MakerGrid        510   (4 x 120 + 3 x 10)
+        ///   722 ..  762   gap               40
+        ///   762 ..  858   Note              96   (two lines at 32)
+        ///   858 ..  898   gap               40
+        ///   898 .. 1038   BackButton       140
+        ///  1038 .. 1078   card margin       40
+        ///
+        /// Two exits, which no other panel has, and it is deliberate. The 120
+        /// disc is where "out" lives on Quiz, Badges and Progress, so a child
+        /// who has used any of them will reach for it. The 560 x 140 Back
+        /// button exists because this is the only panel whose content a child
+        /// cannot read: the rows say nothing to a seven-year-old, so the way
+        /// out has to be a word and a picture rather than a disc in a corner.
+        ///
+        /// Both go to MainMenu, not Garden. See DevelopersScreen.
+        ///
+        /// The names are in <see cref="Makers"/> at the top of this file, and
+        /// that is the only place they are.
+        /// </summary>
+        private static DevelopersScreen BuildDevelopersPanel(RectTransform canvasRect)
+        {
+            Image backdrop = MakeImage("DevelopersPanel", canvasRect, Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero, stretch: true);
+            backdrop.sprite = ArtPack.Load("white");
+            backdrop.color = new Color(0.10f, 0.16f, 0.12f, 0.55f);
+            backdrop.raycastTarget = true;
+
+            Image card = MakeImage("Card", backdrop.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(960, 1078));
+            card.sprite = ArtPack.Load("panel_cream");
+            card.type = Image.Type.Sliced;
+
+            RectTransform cardRect = card.rectTransform;
+
+            TMP_Text title = MakeLabel("Title", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, -74), new Vector2(620, 80), 56, TextAlignmentOptions.Center);
+            title.text = "Who made this?";
+            title.color = Ink;
+
+            TMP_Text subtitle = MakeLabel("Subtitle", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, -156), new Vector2(720, 48), 32, TextAlignmentOptions.Center);
+            subtitle.text = "Our team";
+            subtitle.color = MutedInk;
+
+            Button close = MakeButton("CloseButton", cardRect, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-72, -72), new Vector2(120, 120), "btn_close", null, 0);
+            close.image.type = Image.Type.Simple;
+            close.image.preserveAspect = true;
+
+            // Four rows of 120 plus three 10-unit gaps is 510. Six rows is the
+            // ceiling - there is no ScrollRect on this card any more than
+            // there is on Badges, and a seventh maker is a backlog item rather
+            // than a content edit.
+            RectTransform makerGrid = MakeGrid("MakerGrid", cardRect, new Vector2(0, -212),
+                new Vector2(880, 510), new Vector2(860, 120), new Vector2(0, 10), 1);
+
+            TMP_Text note = MakeLabel("Note", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, -810), new Vector2(800, 96), 32, TextAlignmentOptions.Center, wrap: true);
+            note.text = NoteText;
+            note.color = MutedInk;
+
+            Button back = MakeButton("BackButton", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, -968), new Vector2(560, 140), "button_green", "Back", 48);
+            AddButtonGlyph(back, "btn_back", new Vector2(148, 16), new Vector2(-32, -16),
+                glyphSize: 84, glyphX: 86);
+
+            var screen = backdrop.gameObject.AddComponent<DevelopersScreen>();
+            var so = new SerializedObject(screen);
+            so.FindProperty("panel").objectReferenceValue = backdrop.gameObject;
+            so.FindProperty("closeButton").objectReferenceValue = close;
+            so.FindProperty("backButton").objectReferenceValue = back;
+            so.FindProperty("makerGrid").objectReferenceValue = makerGrid;
+            so.FindProperty("rowSprite").objectReferenceValue = ArtPack.Load("button_cream");
+            FillMakers(so.FindProperty("makers"));
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            backdrop.gameObject.SetActive(false);
+            return screen;
+        }
+
+        /// <summary>
+        /// Copies <see cref="Makers"/> into the panel's serialized array, so
+        /// the names live in one table in this file and nowhere else - not in
+        /// the scene, not in a prefab, not in a hand-made asset.
+        /// </summary>
+        private static void FillMakers(SerializedProperty property)
+        {
+            property.arraySize = Makers.Length;
+
+            for (int i = 0; i < Makers.Length; i++)
+            {
+                SerializedProperty element = property.GetArrayElementAtIndex(i);
+                element.FindPropertyRelative("name").stringValue = Makers[i].Name;
+                element.FindPropertyRelative("role").stringValue = Makers[i].Role;
+                element.FindPropertyRelative("glyph").objectReferenceValue = ArtPack.Load(Makers[i].Glyph);
             }
         }
 
@@ -1703,14 +2257,6 @@ namespace LGH.EditorTools
             toggleSo.FindProperty("soundOnSprite").objectReferenceValue = ArtPack.Load("btn_sound_on");
             toggleSo.FindProperty("soundOffSprite").objectReferenceValue = ArtPack.Load("btn_sound_off");
             toggleSo.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        private static void AddSceneToBuildSettings(string path)
-        {
-            var scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
-            scenes.RemoveAll(s => s.path == path);
-            scenes.Insert(0, new EditorBuildSettingsScene(path, true));
-            EditorBuildSettings.scenes = scenes.ToArray();
         }
 
         // ---------------------------------------------------------------------

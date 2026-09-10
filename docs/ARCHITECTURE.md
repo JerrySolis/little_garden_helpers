@@ -81,24 +81,34 @@ the child looking at?".
 
 ```
 Boot ──► MainMenu ──► Garden ◄──► Quiz
-                         ▲
-                         ├──────► Badges
-                         └──────► Progress
+            ▲            ▲
+            │            ├──────► Badges
+            │            └──────► Progress
+            └──────► Developers
 ```
 
 - **Boot** — from `Awake` until the garden has finished wiring itself up.
 - **MainMenu** — the first thing the app shows. A panel over the already-built
-  garden, not a scene: see [UI.md](UI.md) §6. It is entered once, from Boot, and
-  **nothing leads back to it** — Play is the only edge out, and there is no
-  route in from Garden. That is deliberate and its cost is written down in
-  UI.md; if the team ever wants it re-enterable, the two options are the Android
-  hardware Back button or a HUD disc the HUD has no room for.
+  garden, not a scene: see [UI.md](UI.md) §6. It is entered from Boot, and
+  **the only thing that leads back to it is the Developers panel it opened** —
+  Play is the only edge out to the garden, and there is **no route in from
+  Garden**. That limit is deliberate and its cost is written down in UI.md; if
+  the team ever wants it re-enterable from the garden, the two options are the
+  Android hardware Back button or a HUD disc the HUD has no room for. The
+  credits panel does not quietly become a hub.
 - **Garden** — the normal state; the plots, the seed picker and the HUD.
 - **Quiz** / **Badges** / **Progress** — panels laid *over* the garden in the
   same scene. The garden is never unloaded, so the profile and the growing
   plants survive. **Progress** is read-only: it draws `PlayerStats` and
   `QuizHistory` and writes nothing back, so it can be rebuilt from scratch on
   every open with no state to keep in step.
+- **Developers** — the credits card, a panel like the other three, and the one
+  panel opened from the **menu** rather than from the garden. **Both its exits
+  call `GoTo(GameState.MainMenu)`, not `GoTo(GameState.Garden)`.** Every other
+  panel's close goes to the garden, so pattern-matching gets this wrong, and
+  the failure is invisible in code review and obvious to a child: they tap the
+  credits from the menu and land in the garden having never pressed Play. See
+  [UI.md](UI.md) §6.1.
 
 `GardenScreen.Start` ends in `GoTo(GameState.MainMenu)` — or
 `GoTo(GameState.Garden)` if no `MainMenuScreen` is wired, the same null-check
@@ -227,8 +237,35 @@ Garden.unity
         ├── BadgesPanel
         ├── ProgressPanel
         ├── MainMenuPanel      the launch screen (UI.md §6)
+        ├── DevelopersPanel    the credits card (UI.md §6.1)
         └── AchievementToast
 ```
+
+There are **two** scenes, and `Loading.unity` is build index 0. It is the one
+screen in the game that has to be a scene rather than a panel, because it is on
+screen before the thing it is loading exists — see [UI.md](UI.md) §6.2. Its
+scenery is the same `BuildWorld` call the garden makes, so the hand-off has no
+visible cut.
+
+```
+Loading.unity                   build index 0
+├── --- SYSTEMS ---
+│   └── EventSystem            nothing here is tappable; the canvas wants one
+├── --- WORLD ---
+│   ├── Main Camera            orthographic, solid sky colour, AudioListener
+│   └── WorldCanvas            BuildWorld again — identical to Garden's
+└── --- UI ---
+    └── Canvas                 LoadingScreen, Overlay, 1080x1920
+        ├── TitlePlate         the wordmark
+        ├── TipCard            Head, Glyph, Text
+        ├── MeterFrame         MeterFill (Filled, horizontal, from the left)
+        └── MeterLabel
+```
+
+**No `AudioManager`, so the loading scene is silent**, and that is correct: the
+first sound in the game should be the child's own first tap. It loads Garden
+with `LoadSceneMode.Single`, so there is never a frame with two
+`AudioListener`s or two `EventSystem`s.
 
 Two notes that are easy to trip over:
 
@@ -239,26 +276,34 @@ Two notes that are easy to trip over:
 - **Panels are built last** so they are the final siblings and therefore draw
   over the garden. Their backdrops also absorb taps, or a child could hit a plot
   through an open panel. If you reorder them, that is what you are changing.
-  **`MainMenuPanel` goes after the other three and before the toast:**
-  `GardenScreen.Start` calls `CheckAchievements()` before it leaves Boot, so a
-  badge can be announced while the menu is on screen, and the toast has to
-  outrank it.
+  **`MainMenuPanel` goes after the other three, `DevelopersPanel` after the
+  menu, and the toast after all five:** `GardenScreen.Start` calls
+  `CheckAchievements()` before it leaves Boot, so a badge can be announced
+  while the menu is on screen, and the toast has to outrank it. The credits
+  panel is opened from the menu, so it has to outrank the menu.
 
 ---
 
 ## 4. The scene is generated, not hand-assembled
 
 > **Run `Little Garden Helpers → Build Sample Garden Scene`.
-> Do not hand-edit `Garden.unity` in the editor — the next rebuild deletes your
-> work without asking.**
+> Do not hand-edit `Garden.unity` or `Loading.unity` in the editor — the next
+> rebuild deletes your work without asking.**
 
-`Scripts/Editor/SampleGardenBuilder.cs` builds the crop assets, the starter quiz
-and badges, the `GardenPlot` prefab, the scene, and every reference between
-them. To change the scene, **change that file, re-run the menu item, then check
-the result in Play mode.**
+`Scripts/Editor/SampleGardenBuilder.cs` builds the crop assets, the starter
+quiz, badges, sounds and tips, the `GardenPlot` prefab, **both scenes**, the
+build-settings order, and every reference between them. To change a scene,
+**change that file, re-run the menu item, then check the result in Play mode.**
 
 The same applies to starter content: a new starter question is an edit to
-`Scripts/Editor/QuizContent.cs`, not a hand-made asset committed by one person.
+`Scripts/Editor/QuizContent.cs`, and a twenty-first tip is an edit to
+`Scripts/Editor/TipContent.cs` — not a hand-made asset committed by one person.
+
+**The build-settings order is stated, not accumulated.** `SetBuildSettings`
+writes `Loading` at index 0 and `Garden` at index 1 outright. The function it
+replaced inserted each scene at index 0 as it was built, which made the *last*
+scene built the one the APK opened on — and an APK that opens on the garden
+looks exactly like a loading screen that did not work.
 
 Why generate it: anyone can rebuild the scene identically, three people are not
 merging a 180 KB YAML file, and a broken scene is a re-run rather than an

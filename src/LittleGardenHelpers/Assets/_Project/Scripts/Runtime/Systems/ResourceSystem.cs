@@ -29,7 +29,22 @@ namespace LGH.Runtime
 
         private static AchievementCatalogueAsset _achievements;
         private static SoundLibrary _sounds;
+        private static TipsAsset _tips;
         private static bool _loaded;
+        private static int _stepsDone;
+
+        /// <summary>
+        /// How many steps the content load is broken into.
+        ///
+        /// Resources.LoadAll is synchronous - the frame does not return until
+        /// it comes back - so a single call cannot be shown as progress. Broken
+        /// into steps, a caller can run one per frame and draw a bar between
+        /// them. See <see cref="LoadNextStep"/> and docs/UI.md §6.2.
+        /// </summary>
+        public const int StepCount = 5;
+
+        /// <summary>Content steps finished so far, 0 to <see cref="StepCount"/>.</summary>
+        public static int StepsDone => _stepsDone;
 
         /// <summary>
         /// Every crop that can be grown, in the order the seed picker draws
@@ -73,31 +88,106 @@ namespace LGH.Runtime
         }
 
         /// <summary>
-        /// Loads once. Safe to call from anywhere, as often as you like.
+        /// The "Did you know?" tips, or null if none have been authored.
+        ///
+        /// The loading screen and the menu's tip board share this one asset
+        /// rather than each running its own Resources.Load - which is also why
+        /// they can never disagree about which tip is the current one.
         /// </summary>
-        public static void EnsureLoaded()
+        public static TipsAsset Tips
         {
-            if (_loaded) return;
-            Reload();
+            get { EnsureLoaded(); return _tips; }
         }
 
         /// <summary>
-        /// Clears and re-reads everything under Resources/.
+        /// The tip set already loaded, without forcing the rest of the content
+        /// to load with it.
         ///
-        /// Runs before any scene object's Awake, so the first thing to ask for
-        /// a crop never waits and never finds an empty catalogue. It clears
-        /// first rather than appending, because entering Play mode with domain
-        /// reload turned off leaves the previous session's contents in place.
+        /// The loading screen is the one caller that wants this, because it is
+        /// *driving* the load a step at a time. Asking through <see cref="Tips"/>
+        /// finishes the whole load on the spot - exactly right for every other
+        /// caller - which would collapse the content phase into frame one and
+        /// leave the bar with nothing left to report.
+        /// </summary>
+        public static TipsAsset LoadedTips => _tips;
+
+        /// <summary>
+        /// Loads once. Safe to call from anywhere, as often as you like.
+        ///
+        /// Finishes whatever <see cref="LoadNextStep"/> has not got to yet, so
+        /// a script that asks for a crop while the loading screen is still
+        /// stepping gets a complete catalogue rather than a half-filled one.
+        /// This is the contract the class comment promises: whichever script
+        /// asks first triggers the load, and nothing can read it too early.
+        /// </summary>
+        public static void EnsureLoaded()
+        {
+            while (!_loaded) LoadNextStep();
+        }
+
+        /// <summary>
+        /// Runs the next content step and returns true once they are all done.
+        ///
+        /// Called once a frame by the loading screen so the bar can move
+        /// between two blocking Resources.LoadAll calls. Running it after the
+        /// last step is a no-op, so a caller may keep calling it.
+        /// </summary>
+        public static bool LoadNextStep()
+        {
+            if (_loaded) return true;
+
+            switch (_stepsDone)
+            {
+                // Tips first: it is the only piece of content the loading
+                // screen itself puts on screen, and it wants it on frame one.
+                case 0: _tips = LoadSingle<TipsAsset>("tip set"); break;
+                case 1: LoadPlants(); break;
+                case 2: LoadQuizzes(); break;
+                case 3: _achievements = LoadSingle<AchievementCatalogueAsset>("badge catalogue"); break;
+
+                // Last: 20 clips behind a 12 MB pack, and nothing needs a sound
+                // until the child's first tap, which is a whole scene away.
+                case 4: _sounds = LoadSingle<SoundLibrary>("sound library"); break;
+            }
+
+            _stepsDone++;
+            _loaded = _stepsDone >= StepCount;
+            return _loaded;
+        }
+
+        /// <summary>
+        /// Clears and re-reads everything under Resources/, right now.
+        /// </summary>
+        public static void Reload()
+        {
+            Unload();
+            EnsureLoaded();
+        }
+
+        /// <summary>
+        /// Forgets everything, so the next read loads it again.
+        ///
+        /// Runs before any scene object's Awake. It does not load anything any
+        /// more - that is the loading screen's job now, under a moving bar -
+        /// but it still has to run, because entering Play mode with domain
+        /// reload turned off leaves the previous session's contents in place
+        /// and the static dictionaries would never be re-read.
         /// </summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        public static void Reload()
+        public static void Unload()
         {
             Plants.Clear();
             OrderedPlants.Clear();
             Quizzes.Clear();
             _achievements = null;
             _sounds = null;
+            _tips = null;
+            _stepsDone = 0;
+            _loaded = false;
+        }
 
+        private static void LoadPlants()
+        {
             foreach (PlantDefinitionAsset asset in Resources.LoadAll<PlantDefinitionAsset>(""))
             {
                 if (asset == null) continue;
@@ -117,19 +207,15 @@ namespace LGH.Runtime
                 int byOrder = a.displayOrder.CompareTo(b.displayOrder);
                 return byOrder != 0 ? byOrder : string.CompareOrdinal(a.displayName, b.displayName);
             });
+        }
 
+        private static void LoadQuizzes()
+        {
             foreach (QuizAsset asset in Resources.LoadAll<QuizAsset>(""))
             {
                 if (asset == null || Quizzes.ContainsKey(asset.id)) continue;
                 Quizzes[asset.id] = asset;
             }
-
-            // One badge catalogue and one sound library. If a second ever turns
-            // up it is a mistake, so say so rather than silently picking one.
-            _achievements = LoadSingle<AchievementCatalogueAsset>("badge catalogue");
-            _sounds = LoadSingle<SoundLibrary>("sound library");
-
-            _loaded = true;
         }
 
         private static T LoadSingle<T>(string label) where T : Object
@@ -157,7 +243,8 @@ namespace LGH.Runtime
             Debug.Log(
                 $"[ResourceSystem] Loaded {OrderedPlants.Count} crops, {Quizzes.Count} quiz(zes), " +
                 $"{(_achievements != null ? 1 : 0)} badge catalogue, " +
-                $"{(_sounds != null ? _sounds.Count : 0)} sound(s).");
+                $"{(_sounds != null ? _sounds.Count : 0)} sound(s), " +
+                $"{(_tips != null ? _tips.Count : 0)} tip(s).");
 #endif
         }
     }

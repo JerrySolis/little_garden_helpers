@@ -433,6 +433,68 @@ These are the gaps where **building is cheaper than revising the manuscript**.
   hand-authored), each with its own `lessonPages` -
   `AchievementCondition.LessonRead` already counts them and
   `GardenService.CompleteLesson` already records them.
+- [ ] **Add a Developers ("Who made this?") panel.** `[S]` `[ALPHA]` **MANUSCRIPT**
+  *Designed in* `docs/UI.md` *§6.1, with the wiring in §6.5A and the flow in
+  §6.0. Preview it at true size with* `node preview-ui.mjs credits 0.703`.
+  Verified absent today: `GameState` has six values and none is a credits
+  screen, and nothing under `Scripts/` or `Art/Pack/` mentions credits or
+  developers.
+  **What it is:** a 960 x 1078 `panel_cream` card with four 860 x 120 maker
+  rows - *exactly* `AchievementsScreen.BuildCell`, reused rather than
+  reinvented - each carrying a garden tool as the maker's avatar, plus a note
+  block and a 560 x 140 **Back** button beside the usual 120 close disc.
+  **Zero new art.** **No `LGH.Core` change**, so no test change.
+  **The one thing that is easy to get wrong:** its close and Back call
+  `GoTo(GameState.MainMenu)`, **not** `GoTo(GameState.Garden)`. Every other
+  panel goes to the garden, so pattern-matching produces a bug that is
+  invisible in review and obvious to a child. `docs/ARCHITECTURE.md` §2.2's
+  *"nothing leads back to it"* needs one clause added in the same change.
+  **Blocked on Jerry for content, not for design:** the other three names as
+  they want them spelled, whether AI assistance is credited, and whether the
+  school is named. Also check Ch. III's menu-item list, if it has one - the
+  manuscript is `E:\Capstone - Miles.zip` and could not be opened from the
+  machine this was designed on.
+  **Built 2026-09-10, unverified in Play mode.** `DevelopersScreen.cs`,
+  `GameState.Developers` and `BuildDevelopersPanel` are in; the names are
+  placeholders in the `Makers` table at the top of `SampleGardenBuilder.cs` and
+  are the only thing left. Tick this once Jerry has run the generator, played
+  the round trip menu → credits → Back → menu, and put the real names in.
+- [ ] **Add a Loading scene with rotating garden tips.** `[M]` `[BETA]` **MANUSCRIPT**
+  *Designed in* `docs/UI.md` *§6.2 (twenty starter tips written out), §6.3 (what
+  it changes on the main menu) and §6.5B (wiring). Preview with*
+  `node preview-ui.mjs loading 0.703`.
+  **This is the one screen in the game that has to be a scene**, and §6.2 gives
+  the argument: a loading screen must be drawn *before* the thing it loads
+  exists, which a panel cannot be. `Loading.unity` goes to build index 0, Garden
+  to 1, and `AddSceneToBuildSettings` needs an explicit index instead of its
+  current "insert at 0".
+  **What it is:** the garden's own sky, hills, fence and walkway (same
+  `BuildWorld`, so the hand-off has no cut), the wordmark on `panel_wood`, one
+  "Did you know?" tip, and a real 480 x 120 meter driven from
+  `AsyncOperation.progress` mapped through `/ 0.9` so it cannot stall at 90%.
+  **Zero new art.**
+  **The honest part:** a seven-year-old reads about one word a second, so a
+  six-word tip needs five to seven seconds and the load takes one or two. The
+  tip is therefore **never finished on this screen**, and the fix is not to
+  make the child wait - it is that the same tip carries onto the **main menu's
+  tip board**, where the dwell is the child's own and tapping gives the next
+  one. That grows the menu card from 832 to 1244 and moves `PlayButton` to
+  (0, -932); nothing above the tip board moves.
+  **Touches `LGH.Core`:** `TipBag` (a shuffle bag) plus its EditMode test.
+  **Does not touch `SaveData`** - the bag's state is three `PlayerPrefs` keys,
+  the same argument §5 makes for mute.
+  **Built 2026-09-10, unverified in Play mode.** `TipBag` + 13 EditMode tests,
+  `TipsAsset`, `TipContent`, `TipStore`, `LoadingScreen`, `BuildLoadingScene`
+  and the menu's tip board are in; `SetBuildSettings` states Loading 0 /
+  Garden 1 outright. Tick this once Jerry has run the generator and watched a
+  cold start on a real tablet.
+  **One thing the design's §6.2 argument got wrong about this codebase:**
+  `ResourceSystem.Reload` carries `[RuntimeInitializeOnLoadMethod(BeforeSceneLoad)]`,
+  so `Resources.LoadAll` already runs behind the Android splash rather than at
+  Garden activation. `LoadingScreen.Start` still starts the async load before
+  asking for tips - it costs nothing and stays correct if that attribute ever
+  goes - but the freeze-at-full it was meant to prevent is prevented by the
+  attribute, not by the ordering. Profile a cold start before believing either.
 
 ---
 

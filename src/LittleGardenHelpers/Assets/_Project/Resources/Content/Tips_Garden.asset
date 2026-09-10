@@ -1,0 +1,76 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 940bba2f534b4c24faaa78015b9389d4, type: 3}
+  m_Name: Tips_Garden
+  m_EditorClassIdentifier: LGH.Runtime::LGH.Runtime.TipsAsset
+  id: garden
+  tips:
+  - id: tip_water_daily
+    text: Plants drink water every day.
+    glyph: {fileID: 21300000, guid: 1c6d1a4c69c1798458fc3c3a42a63eb8, type: 3}
+  - id: tip_water_soil
+    text: Water the soil, not the leaves.
+    glyph: {fileID: 21300000, guid: 535c1b4c42cfc7b4682f579e303c10e1, type: 3}
+  - id: tip_water_morning
+    text: Water early in the morning.
+    glyph: {fileID: 21300000, guid: d8c772895ba96a148b6cbb962086f709, type: 3}
+  - id: tip_water_toomuch
+    text: Too much water hurts the roots.
+    glyph: {fileID: 21300000, guid: 535c1b4c42cfc7b4682f579e303c10e1, type: 3}
+  - id: tip_weed_steal
+    text: Weeds steal food from your plants.
+    glyph: {fileID: 21300000, guid: 77de034962fe8c546a98b6d97ec9fed7, type: 3}
+  - id: tip_weed_root
+    text: Pull a weed out with its root.
+    glyph: {fileID: 21300000, guid: e2885b662daec884ba904d6d5fcd630e, type: 3}
+  - id: tip_sun_food
+    text: Plants make food from sunlight.
+    glyph: {fileID: 21300000, guid: d8c772895ba96a148b6cbb962086f709, type: 3}
+  - id: tip_sun_lots
+    text: Most vegetables need lots of sun.
+    glyph: {fileID: 21300000, guid: d8c772895ba96a148b6cbb962086f709, type: 3}
+  - id: tip_plant_needs
+    text: A plant needs soil, water and sun.
+    glyph: {fileID: 21300000, guid: 683fbda56ce2b594381b87088e89786a, type: 3}
+  - id: tip_seed_deep
+    text: Do not plant a seed too deep.
+    glyph: {fileID: 21300000, guid: a18974faf4645d449870da5abfd6a20d, type: 3}
+  - id: tip_soil_good
+    text: Good soil is soft and dark.
+    glyph: {fileID: 21300000, guid: 6b2804a975f159248a657e920c1d9bb0, type: 3}
+  - id: tip_soil_dry
+    text: Dry soil turns pale and hard.
+    glyph: {fileID: 21300000, guid: 26df4e869bd3e2049a76cc23a07e155f, type: 3}
+  - id: tip_tomato
+    text: Tomatoes turn from green to red.
+    glyph: {fileID: 21300000, guid: 77d66e907379f614e96e44945cdee688, type: 3}
+  - id: tip_eggplant
+    text: Eggplant grows shiny and purple.
+    glyph: {fileID: 21300000, guid: d82303ab3eb71c040afced1f1d42e4c4, type: 3}
+  - id: tip_okra
+    text: Okra tastes best when it is small.
+    glyph: {fileID: 21300000, guid: 5eb2f64291fbb7b4d8048f92fa8e3aeb, type: 3}
+  - id: tip_pechay
+    text: Pechay leaves are ready in one month.
+    glyph: {fileID: 21300000, guid: 18ce1310c532a6f43856826dcdfb91fb, type: 3}
+  - id: tip_harvest
+    text: Pick ripe food so more can grow.
+    glyph: {fileID: 21300000, guid: 740cd54ba1c570141a28995d0da1038b, type: 3}
+  - id: tip_butterfly
+    text: Butterflies help flowers make seeds.
+    glyph: {fileID: 21300000, guid: 4897beb29e73cc541bc5b67492cefbf4, type: 3}
+  - id: tip_hands
+    text: Wash your hands after gardening.
+    glyph: {fileID: 21300000, guid: 46472992dd88efe40ad4a49c94f3cf6e, type: 3}
+  - id: tip_basket
+    text: Carry picked food in a basket.
+    glyph: {fileID: 21300000, guid: 00b0f7f93870f97468ccee6053e53a6d, type: 3}

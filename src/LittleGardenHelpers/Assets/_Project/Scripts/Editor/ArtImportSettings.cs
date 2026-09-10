@@ -23,6 +23,24 @@ namespace LGH.EditorTools
         private const string ArtRoot = "Assets/_Project/Art/";
 
         /// <summary>
+        /// A release's wallpaper override, which lives outside Art/ because it
+        /// has to be under Resources/ for the game to load it.
+        ///
+        /// It has to be covered here too. Without it a dropped-in PNG imports
+        /// as a plain Texture2D rather than a Sprite, Resources.Load&lt;Sprite&gt;
+        /// returns null, and §6.7's layer 1 silently never fires - the swap
+        /// mechanism would look broken for the exact "drop in a PNG, ship"
+        /// case it exists to serve.
+        /// </summary>
+        private const string WallpaperOverrideRoot = "Assets/_Project/Resources/Wallpaper/";
+
+        /// <summary>
+        /// Any full-screen backdrop, in the pack or dropped in by a release.
+        /// Both live in a folder called Wallpaper.
+        /// </summary>
+        private static bool IsWallpaper(string path) => path.Contains("/Wallpaper/");
+
+        /// <summary>
         /// Sprites drawn to be stretched, and the border to slice them on:
         /// left, bottom, right, top in pixels. The numbers come from the
         /// corner radius the art tool draws (tools/art/sprites/ui.mjs), so if
@@ -56,7 +74,7 @@ namespace LGH.EditorTools
 
         private void OnPreprocessTexture()
         {
-            if (!assetPath.StartsWith(ArtRoot)) return;
+            if (!assetPath.StartsWith(ArtRoot) && !assetPath.StartsWith(WallpaperOverrideRoot)) return;
 
             // importSettingsMissing is true only before the .meta exists, i.e.
             // the very first time Unity sees this file.
@@ -79,7 +97,15 @@ namespace LGH.EditorTools
         [MenuItem("Little Garden Helpers/Apply Art Import Settings", priority = 21)]
         public static void ApplyToAll()
         {
-            string[] guids = AssetDatabase.FindAssets("t:Texture2D", new[] { ArtRoot.TrimEnd('/') });
+            var roots = new List<string> { ArtRoot.TrimEnd('/') };
+
+            // Normally empty - the override folder ships holding only a
+            // .gitkeep - but if a release has dropped a wallpaper in, the
+            // repair hatch has to be able to reach it too.
+            string overrideRoot = WallpaperOverrideRoot.TrimEnd('/');
+            if (AssetDatabase.IsValidFolder(overrideRoot)) roots.Add(overrideRoot);
+
+            string[] guids = AssetDatabase.FindAssets("t:Texture2D", roots.ToArray());
             int changed = 0;
 
             try
@@ -113,6 +139,30 @@ namespace LGH.EditorTools
             importer.alphaIsTransparency = true;
             importer.mipmapEnabled = false;
             importer.filterMode = FilterMode.Bilinear;
+
+            // The one place in this project where texture format is worth more
+            // than a megabyte, so it is the one place that pins it. Everything
+            // else keeps Unity's default: restyling 79 small sprites is a
+            // separate decision and not one to make in passing.
+            //
+            // ETC2_RGB4, not RGBA8. The wallpaper contract's R2 requires alpha
+            // 255 everywhere - a transparent wallpaper would show the camera's
+            // clear colour through it - so the alpha channel is provably dead
+            // weight, and dropping it halves the cost: 0.44 MB at 720x1280
+            // against 0.88. ETC2 needs OpenGL ES 3.0, which is guaranteed from
+            // API 18 and so is safe under this project's API 23 floor. ASTC 6x6
+            // would save ~0.05 MB more but is only guaranteed on ES 3.2, and on
+            // a device without it Unity falls back to uncompressed - 3.52 MB,
+            // the opposite of the point.
+            //
+            // One line to revisit if the team wants a different trade.
+            if (IsWallpaper(assetPath))
+            {
+                TextureImporterPlatformSettings android = importer.GetPlatformTextureSettings("Android");
+                android.overridden = true;
+                android.format = TextureImporterFormat.ETC2_RGB4;
+                importer.SetPlatformTextureSettings(android);
+            }
 
             string name = System.IO.Path.GetFileNameWithoutExtension(assetPath);
             bool tiled = IsTiled(name);

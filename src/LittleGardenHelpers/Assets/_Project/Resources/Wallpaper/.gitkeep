@@ -1,0 +1,13 @@
+This folder is intentionally empty.
+
+Drop a release's wallpaper here as `loading_wallpaper.png` to override the
+pack default (`Art/Pack/Wallpaper/wallpaper_default.png`). Nothing here means
+the pack default is what a child sees, which is why a fresh clone looks right.
+
+Check a candidate first:
+
+    cd tools/art && node check-wallpaper.mjs <the file> --helper
+
+The rules it enforces, and why each one exists, are in docs/UI.md 6.7.
+Old wallpapers belong in art/wallpapers/ - outside Resources/, so they are
+kept in the repo without being shipped in the APK.

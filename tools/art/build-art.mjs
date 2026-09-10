@@ -22,6 +22,7 @@ import { plotSprites } from './sprites/plots.mjs';
 import { iconSprites } from './sprites/icons.mjs';
 import { uiSprites } from './sprites/ui.mjs';
 import { worldSprites } from './sprites/world.mjs';
+import { wallpaperSprites } from './sprites/wallpaper.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '..', '..');
@@ -39,6 +40,7 @@ function allSprites() {
     ...iconSprites(),
     ...uiSprites(),
     ...worldSprites(),
+    ...wallpaperSprites(),
   ];
 }
 

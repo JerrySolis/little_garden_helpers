@@ -9,9 +9,20 @@
  *   node preview-ui.mjs 0.703 grey   ...in greyscale, for the colour-blind check
  *   node preview-ui.mjs menu         the main menu, same options
  *   node preview-ui.mjs menu 0.703
+ *   node preview-ui.mjs credits      the Developers panel over the garden
+ *   node preview-ui.mjs loading         the Loading scene, which has no
+ *                                    garden behind it
+ *   node preview-ui.mjs beta         ...the same scene with the girl helper,
+ *                                    which is the beta build's version
+ *   node preview-ui.mjs beta-boy     ...and with the boy, which is what the
+ *                                    next launch shows
  *
  * Arguments are order-free: a number is the scale, "grey" is greyscale, and
- * "menu" picks the main menu instead of the garden.
+ * "menu", "credits", "loading", "beta" or "beta-boy" picks a screen other than
+ * the garden.
+ *
+ * `tip=N` picks which starter tip the loading screen and the menu's tip board
+ * show, 0-based; the default is 0. `progress=0.55` sets the loading meter's fill.
  *
  * This is preview-plot.mjs's sibling and exists for the same reason: the
  * contact sheet shows every sprite at ~240px and flatters all of them. The HUD
@@ -36,11 +47,42 @@ import { uiSprites } from './sprites/ui.mjs';
 import { iconSprites } from './sprites/icons.mjs';
 import { plotSprites } from './sprites/plots.mjs';
 import { plantSprites } from './sprites/plants.mjs';
+import { worldSprites } from './sprites/world.mjs';
+import { wallpaperSprites } from './sprites/wallpaper.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = join(HERE, '..', '..', 'docs', 'art');
 
-const all = [...uiSprites(), ...iconSprites(), ...plotSprites(), ...plantSprites()];
+const all = [...uiSprites(), ...iconSprites(), ...plotSprites(), ...plantSprites(), ...worldSprites(),
+  ...wallpaperSprites()];
+
+/**
+ * The starter tip set - docs/UI.md section 6.2, "Loading scene". Kept here so the
+ * preview shows a real string rather than lorem: the longest of these is what
+ * decides whether the tip board wraps to two lines.
+ */
+const TIPS = [
+  ['Plants drink water every day.', 'hint_water'],
+  ['Water the soil, not the leaves.', 'icon_water_drop'],
+  ['Water early in the morning.', 'icon_sun'],
+  ['Too much water hurts the roots.', 'icon_water_drop'],
+  ['Weeds steal food from your plants.', 'hint_weed'],
+  ['Pull a weed out with its root.', 'weed'],
+  ['Plants make food from sunlight.', 'icon_sun'],
+  ['Most vegetables need lots of sun.', 'icon_sun'],
+  ['A plant needs soil, water and sun.', 'tool_seed_packet'],
+  ['Do not plant a seed too deep.', 'hint_plant'],
+  ['Good soil is soft and dark.', 'soil'],
+  ['Dry soil turns pale and hard.', 'soil_dry'],
+  ['Tomatoes turn from green to red.', 'tomato_3_ripe'],
+  ['Eggplant grows shiny and purple.', 'eggplant_3_ripe'],
+  ['Okra tastes best when it is small.', 'okra_3_ripe'],
+  ['Pechay leaves are ready in one month.', 'pechay_3_ripe'],
+  ['Pick ripe food so more can grow.', 'hint_harvest'],
+  ['Butterflies help flowers make seeds.', 'butterfly'],
+  ['Wash your hands after gardening.', 'tool_glove'],
+  ['Carry picked food in a basket.', 'tool_basket'],
+];
 
 function get(name) {
   const sprite = all.find((s) => s.name === name);
@@ -59,6 +101,29 @@ function fit(name, x, y, w, h) {
   const s = get(name);
   const k = Math.min(w / s.w, h / s.h);
   return `<g transform="translate(${x + (w - s.w * k) / 2} ${y + (h - s.h * k) / 2}) scale(${k})">${s.body}</g>`;
+}
+
+/**
+ * Greedy word wrap at roughly TextMeshPro's width for this weight - 0.48 em a
+ * character, which is what "Welcome! Let's plant a seed." at 40 measures.
+ * Close enough to answer "does this tip need two lines", which is the only
+ * question the preview is asked.
+ */
+function wrap(t, size, wellWidth) {
+  const perChar = size * 0.48;
+  const lines = [];
+  let line = '';
+  for (const word of t.split(' ')) {
+    const next = line === '' ? word : `${line} ${word}`;
+    if (next.length * perChar > wellWidth && line !== '') {
+      lines.push(line);
+      line = word;
+    } else {
+      line = next;
+    }
+  }
+  if (line !== '') lines.push(line);
+  return lines;
 }
 
 const text = (t, x, y, size, anchor = 'start', fill = INK) =>
@@ -192,10 +257,12 @@ function mainMenu() {
   // The shared panel backdrop: white at (0.10, 0.16, 0.12, 0.55).
   parts.push(`<rect width="${W}" height="${H}" fill="rgb(26,41,31)" fill-opacity="0.55"/>`);
 
-  // Card 960 x 832, centred on the canvas: left 60, top 544.
+  // Card 960 x 1244, centred on the canvas: left 60, top 338. It was 832
+  // before the tip board and the makers button; every child is top-anchored,
+  // so nothing above the tip board moved.
   const L = 60;
-  const T = 544;
-  parts.push(stretch('panel_cream', L, T, 960, 832));
+  const T = 338;
+  parts.push(stretch('panel_cream', L, T, 960, 1244));
 
   // Title plate: panel_wood 800 x 260, 40 below the card's top edge.
   parts.push(stretch('panel_wood', L + 80, T + 40, 800, 260));
@@ -240,26 +307,211 @@ function mainMenu() {
     parts.push(text(String(count), cx + 158, cy + 82, 48, 'middle'));
   });
 
+  // The tip board, 800 x 200 on panel_wood, card-local 592..792. The tip the
+  // loading screen showed is still here, so a child who could not finish reading
+  // it during the load has not lost it. Tapping it gives the next one.
+  const tip = TIPS[tipIndex()];
+  parts.push(stretch('panel_wood', L + 80, T + 592, 800, 200));
+  parts.push(fit(tip[1], L + 96, T + 620, 144, 144));
+  wrap(tip[0], 40, 552).forEach((line, i) => {
+    parts.push(text(line, L + 296, T + 592 + 74 + i * 48, 40));
+  });
+
   // Play: the hero button, 560 x 200, with the 120 play disc at x 40..160.
-  parts.push(`<g transform="translate(260 ${T + 592})">`);
+  parts.push(`<g transform="translate(260 ${T + 832})">`);
   parts.push(stretch('button_green', 0, 0, 560, 200));
   parts.push(fit('btn_play', 40, 40, 120, 120));
   parts.push(text('Play', 360, 118, 48, 'middle'));
+  parts.push(`</g>`);
+
+  // The one secondary row: the route to the Developers panel. Cream, so it
+  // does not compete with the hero, and 560 x 132 - the size ladder's
+  // secondary wide button, unused since the badges row split.
+  parts.push(`<g transform="translate(260 ${T + 1072})">`);
+  parts.push(stretch('button_cream', 0, 0, 560, 132));
+  parts.push(fit('reward_heart', 44, 34, 64, 64));
+  parts.push(text('Who made this?', 324, 80, 40, 'middle'));
   parts.push(`</g>`);
 
   return parts;
 }
 
 // ---------------------------------------------------------------------------
+// The Developers panel - docs/UI.md section 6, DevelopersPanel
+//
+// Drawn over the dimmed garden like every other panel, because that is what a
+// child sees: the main menu is hidden underneath it.
+// ---------------------------------------------------------------------------
+
+const MAKERS = [
+  ['Jerry Solis', 'Programmer', 'tool_trowel'],
+  ['[Team member]', 'Artist', 'tool_watering_can'],
+  ['[Team member]', 'Designer', 'tool_basket'],
+  ['[Adviser]', 'Teacher', 'icon_book'],
+];
+
+function creditsPanel() {
+  const parts = gardenScreen();
+  parts.push(`<rect width="${W}" height="${H}" fill="rgb(26,41,31)" fill-opacity="0.55"/>`);
+
+  // Card 960 x 1078, centred: left 60, top 421.
+  const L = 60;
+  const T = 421;
+  parts.push(stretch('panel_cream', L, T, 960, 1078));
+
+  parts.push(text('Who made this?', 540, T + 94, 56, 'middle'));
+  parts.push(text('Our team', 540, T + 167, 32, 'middle', 'rgb(97,89,75)'));
+  parts.push(fit('btn_close', L + 828, T + 12, 120, 120));
+
+  // Four 860 x 120 rows, 10 apart, starting 212 down. That is exactly the
+  // badge row - same cell, same spacing, same 88 glyph - so this panel is
+  // AchievementsScreen.BuildCell with different strings in it.
+  MAKERS.forEach(([name, role, glyph], i) => {
+    const top = T + 212 + i * 130;
+    parts.push(stretch('button_cream', L + 50, top, 860, 120));
+    parts.push(fit(glyph, L + 74, top + 16, 88, 88));
+    parts.push(text(name, L + 182, top + 48, 40));
+    parts.push(text(role, L + 182, top + 98, 32, 'start', 'rgb(97,89,75)'));
+  });
+
+  parts.push(text('Made for our school project.', 540, T + 792, 32, 'middle', 'rgb(97,89,75)'));
+  parts.push(text('Thank you for playing!', 540, T + 840, 32, 'middle', 'rgb(97,89,75)'));
+
+  parts.push(`<g transform="translate(260 ${T + 898})">`);
+  parts.push(stretch('button_green', 0, 0, 560, 140));
+  parts.push(fit('btn_back', 44, 28, 84, 84));
+  parts.push(text('Back', 354, 88, 48, 'middle'));
+  parts.push(`</g>`);
+
+  return parts;
+}
+
+// ---------------------------------------------------------------------------
+// The Loading scene - docs/UI.md section 6.2, "Loading scene"
+//
+// The one screen in the game with no garden behind it, because the garden does
+// not exist yet. It draws the same sky, hills, ground and fence at the same
+// horizon the world canvas uses, so the hand-off to the garden has no jump.
+// ---------------------------------------------------------------------------
+
+function loadingScene(helper = null, wallpaper = false) {
+  const parts = [`<rect width="${W}" height="${H}" fill="${C.sky}"/>`];
+
+  // The wallpaper replaces the whole world canvas - docs/UI.md §6.7. Anchor-
+  // stretched to the canvas exactly as Sky and Ground are, so nothing is ever
+  // cropped and nothing is ever letterboxed; the price is up to 11% of aspect
+  // distortion across the supported envelope, which the contract makes
+  // invisible by forbidding motifs whose shape matters.
+  if (wallpaper) {
+    parts.push(stretch('wallpaper_default', 0, 0, W, H));
+    parts.push(...loadingUi(helper));
+    return parts;
+  }
+
+  // Horizon at +400, the same constant SampleGardenBuilder uses.
+  const HORIZON = y(400);
+  parts.push(stretch('bg_hills', -80, HORIZON - 260, 1240, 300));
+  parts.push(`<rect x="0" y="${HORIZON + 20}" width="${W}" height="${H - HORIZON - 20}" fill="${C.grass}"/>`);
+  for (let i = 0; i < 4; i++) parts.push(fit('fence', -80 + i * 320, HORIZON - 142, 320, 170));
+  // The same set dressing and walkway the garden has, at the same positions,
+  // so the hand-off to the garden is the plots appearing rather than a cut.
+  parts.push(fit('tree', 540 - 390 - 190, HORIZON - 20 - 380, 380, 380));
+  parts.push(fit('bush', 540 + 400 - 150, HORIZON - 28 - 150, 300, 150));
+  parts.push(fit('sign', 540 + 175 - 100, HORIZON - 24 - 200, 200, 200));
+  // The walkway is at the garden's own -560, 250 tall. the loading scene's world is the
+  // garden's world, built by the same code: the hand-off is then the plots and
+  // the HUD appearing over a backdrop that never moved, so no cross-fade is
+  // needed and there is one description of the scenery, not two.
+  for (let i = 0; i < 5; i++) parts.push(fit('tile_soil_path', -80 + i * 250, y(-560) - 250, 250, 250));
+
+  // The stack is 876 tall and hangs from +600, which is what keeps the meter
+  // label off the walkway: ink on tile_soil_path is 2.26:1 and unreadable,
+  // ink on grass is 5.94:1.
+  //
+  // There is no app_mark here. The Android splash showed it for two seconds
+  // immediately before this screen drew; repeating it is the same picture
+  // twice, and the wordmark plate is the thing the splash could not carry.
+  parts.push(...loadingUi(helper));
+  return parts;
+}
+
+/**
+ * Everything on the Loading scene's UI canvas: wordmark, tip card, meter,
+ * label and the helper. Shared by both backdrops, because §6.7 changes what is
+ * *behind* this screen and nothing at all about the screen itself.
+ */
+function loadingUi(helper) {
+  const parts = [];
+  parts.push(stretch('panel_wood', 140, y(760), 800, 260));
+  parts.push(text('Little Garden', 540, y(760) + 116, 56, 'middle'));
+  parts.push(text('Helpers', 540, y(760) + 183, 56, 'middle'));
+
+  // The tip card, 880 x 352.
+  const tip = TIPS[tipIndex()];
+  const CT = y(300);
+  parts.push(stretch('panel_cream', 100, CT, 880, 352));
+  parts.push(text('Did you know?', 540, CT + 76, 40, 'middle', 'rgb(97,89,75)'));
+  parts.push(fit(tip[1], 140, CT + 132, 160, 160));
+  // The text well is 620 x 200 and the type is midline-left, so one line and
+  // two lines both centre against the glyph beside them.
+  const tipLines = wrap(tip[0], 40, 620);
+  tipLines.forEach((line, i) => {
+    parts.push(text(line, 320, CT + 112 + (200 - tipLines.length * 48) / 2 + 36 + i * 48, 40));
+  });
+
+  // The meter, 480 x 120 - 4:1, because Image.Type.Filled does not slice.
+  const MT = y(-92);
+  const fillArg = process.argv.find((a) => a.startsWith('progress='));
+  const p = fillArg ? Number(fillArg.slice(9)) : 0.55;
+  parts.push(stretch('meter_frame', 300, MT, 480, 120));
+  parts.push(`<clipPath id="loadfill"><rect x="300" y="${MT}" width="${480 * p}" height="120"/></clipPath>`);
+  parts.push(`<g clip-path="url(#loadfill)">${stretch('meter_fill_growth', 300, MT, 480, 120)}</g>`);
+  parts.push(text('Getting your garden ready', 540, y(-236) + 30, 32, 'middle'));
+
+  // The helper - docs/UI.md section 6.6. One 390 x 390 Image at (0, -700), so
+  // the rect is -505..-895 and the drawn figure inside it is -521..-877.
+  //
+  // Below the walkway on purpose, and centre-anchored to match it. Skin
+  // (#C98A5E) on tile_soil_path (#A97C50) is 1.28:1 at the same hue, so the
+  // bare arms and legs vanish on the path - the hat brim may cross its near
+  // edge (gold on soil is 2.35:1 and the brim is a 146 px shape), nothing
+  // else may. The tightest clearance is the waving hand at -579, 19 units
+  // below the walkway's -560.
+  // One rect serves both children: they are the same body at the same drawn
+  // height, so every clearance above is true of either.
+  if (helper) parts.push(fit(`kid_helper_${helper}`, 345, y(-505), 390, 390));
+
+  return parts;
+}
+
+function tipIndex() {
+  const arg = process.argv.find((a) => a.startsWith('tip='));
+  return arg ? Number(arg.slice(4)) % TIPS.length : 0;
+}
+
+// ---------------------------------------------------------------------------
 
 const args = process.argv.slice(2);
 const grey = args.includes('grey');
-const menu = args.includes('menu');
-const scaleArg = args.find((a) => a !== 'grey' && a !== 'menu' && !Number.isNaN(Number(a)));
+const SCREENS = {
+  menu: [mainMenu, 'menu-tip-preview.png'],
+  credits: [creditsPanel, 'credits-preview.png'],
+  loading: [() => loadingScene(null), 'loading-preview.png'],
+  wall: [() => loadingScene('girl', true), 'loading-wallpaper-preview.png'],
+  // The beta build's loading screen. A separate output file on purpose: §6.2
+  // embeds loading-preview.png and Kai built the scene against it, so the two
+  // PNGs side by side are the flip-to-compare, for free.
+  beta: [() => loadingScene('girl'), 'loading-beta-preview.png'],
+  'beta-boy': [() => loadingScene('boy'), 'loading-beta-boy-preview.png'],
+};
+const which = args.find((a) => a in SCREENS) ?? 'ui';
+const scaleArg = args.find((a) => !(a in SCREENS) && a !== 'grey'
+  && !a.includes('=') && !Number.isNaN(Number(a)));
 const scale = Number(scaleArg ?? 1) || 1;
 
-const parts = menu ? mainMenu() : gardenScreen();
-const OUT = join(OUT_DIR, menu ? 'menu-preview.png' : 'ui-preview.png');
+const [draw, file] = SCREENS[which] ?? [gardenScreen, 'ui-preview.png'];
+const parts = draw();
+const OUT = join(OUT_DIR, file);
 
 let svg = doc(W, H, parts.join('\n'));
 if (grey) svg = svg.replace('<svg ', '<svg style="filter:grayscale(1)" ');
@@ -270,4 +522,4 @@ writeFileSync(OUT, new Resvg(svg, {
   font: { loadSystemFonts: true },
 }).render().asPng());
 
-console.log(`${menu ? 'menu' : 'ui'} preview at ${scale}x${grey ? ' (greyscale)' : ''} -> ${OUT}`);
+console.log(`${which} preview at ${scale}x${grey ? ' (greyscale)' : ''} -> ${OUT}`);
