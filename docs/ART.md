@@ -23,6 +23,7 @@ output.
 | Plot preview at true size | `docs/art/plot-preview.png` |
 | Garden screen preview at true size | `docs/art/ui-preview.png` |
 | Main menu preview at true size | `docs/art/menu-preview.png` |
+| Splash screen, publisher then title | `docs/art/splash-studio-mark-preview.png`, `docs/art/splash-app-mark-preview.png` |
 | Loading screen, with and without a helper | `docs/art/loading-preview.png`, `docs/art/loading-beta-preview.png`, `docs/art/loading-beta-boy-preview.png` |
 | Loading screen on the wallpaper | `docs/art/loading-wallpaper-preview.png` |
 | Wallpaper validator | `tools/art/check-wallpaper.mjs` |
@@ -36,7 +37,7 @@ page — they need `git lfs pull` and nothing else. Node is only needed to
 
 ## What is in it
 
-79 sprites, in eight groups:
+80 sprites, in eight groups:
 
 - **Plot** (7) — the soil bed watered, dry and with a planting hole; the timber
   raised-bed frame; a weed and a weed patch; a clay pot.
@@ -46,10 +47,11 @@ page — they need `git lfs pull` and nothing else. Node is only needed to
   harvest.
 - **Tools** (5) — watering can, trowel, glove, basket, seed packet.
 - **Rewards** (6) — coin, star, badge, heart, sun, water drop.
-- **UI** (29) — buttons, panels, meters, round icon buttons, quiz marks, a
-  speech bubble, the lesson book glyph, the 1×1 white fill, and the app mark
+- **UI** (30) — buttons, panels, meters, round icon buttons, quiz marks, a
+  speech bubble, the lesson book glyph, the 1×1 white fill, the app mark
   (`app_mark` plus the two Android adaptive-icon layers `app_icon_bg` and
-  `app_icon_fg` — see "The app mark" below).
+  `app_icon_fg`) and the studio mark (`studio_mark`) — see "The app mark, and
+  the studio mark" below.
 - **Wallpaper** (1) — `wallpaper_default`, the Loading scene's backdrop. It is the
   one sprite in the pack meant to be **replaced** rather than edited: a release
   drops a new wallpaper in and ships. [UI.md](UI.md) §6.7 has the contract a
@@ -85,6 +87,11 @@ node preview-ui.mjs loading 0.703       # the loading screen
 node preview-ui.mjs beta 0.703          # ...with the girl helper in it
 node preview-ui.mjs beta-boy 0.703      # ...and with the boy
 node preview-ui.mjs wall 0.703          # ...on the swappable wallpaper instead
+
+node preview-ui.mjs splash 0.703             # the publisher logo on the real
+                                             # near-black splash background
+node preview-ui.mjs splash 0.703 mark=app_mark  # ...the title logo after it
+node preview-ui.mjs splash 0.703 size=324    # ...at half size, the shrink test
 
 node check-wallpaper.mjs                # is the pack wallpaper still legal?
 node check-wallpaper.mjs mine.png --helper   # is a candidate one?
@@ -139,6 +146,11 @@ Add an entry to the relevant module in `tools/art/sprites/`, returning
 Then rebuild with `--sheet` and *look at the contact sheet* — it is the only
 practical way to catch a sprite that is technically fine and visually illegible.
 
+If the sprite needs words in it — which so far only `studio_mark` does —
+take the glyphs from `lib/letters.mjs` and never emit an `<svg:text>`
+element: `resvg` would render it with the build machine's fonts and the pack
+would stop being reproducible. See "The app mark, and the studio mark".
+
 **A filtered build truncates the manifest.** `build-art.mjs` rewrites
 `art/asset-pack.json` from whatever survived the filter, so
 `node build-art.mjs tomato` leaves a one-sprite manifest behind. Filter while
@@ -167,23 +179,53 @@ removed: the pack covers everything the game draws, and a menu item that
 regenerated ten unused binaries was just clutter. It is in the git history if
 anyone wants it back.
 
-## The app mark
+## The app mark, and the studio mark
 
-Three sprites in the UI group are the game's identity rather than furniture,
-and they are wired into Player Settings by
+Four sprites in the UI group are identity rather than furniture, and they are
+wired into Player Settings by
 **Little Garden Helpers → Apply Player Settings**, not by hand:
 
 | Sprite | Where it goes |
 |---|---|
-| `app_mark` | Splash-screen logo, Windows standalone icon, and the mark beside the wordmark on the Main Menu |
+| `app_mark` | Splash-screen logo #2, Windows standalone icon, and the mark beside the wordmark on the Main Menu |
 | `app_icon_bg` | Android adaptive icon, background layer |
 | `app_icon_fg` | Android adaptive icon, foreground layer |
+| `studio_mark` | Splash-screen logo #1 — "New Normal Studio", the publisher mark |
 
-**No lettering, on purpose.** An icon is read at 48 dp, where a word is a grey
-smear — and `resvg` renders text with whatever font the building machine
-happens to have installed, which would break the pack's "byte-identical on any
-machine" guarantee. The game's name goes on the Main Menu in TextMeshPro type,
-where Unity owns the font.
+The splash draw mode is **All Sequential**, so the two logos play one after the
+other, publisher then title, 2s each. Both are square 512s so Unity draws them
+at the same size and the pair reads as one sequence.
+
+![The publisher logo on the splash](art/splash-studio-mark-preview.png)
+
+**No lettering on the app mark, on purpose.** There are two separate reasons,
+and only one of them is absolute:
+
+1. An icon is read at 48 dp, where a word is a grey smear. This is why
+   `app_mark` carries no name — the game's name goes on the Main Menu in
+   TextMeshPro type, where Unity owns the font.
+2. `resvg` renders `<text>` with whatever font the building machine happens to
+   have installed, which would break the pack's "byte-identical on any machine"
+   guarantee.
+
+**The splash logo is the exception to (1), and never to (2).** A splash is
+full-screen, so a word is legible there; and Unity's splash draws *sprites and
+nothing else*, with no TextMeshPro fallback, so a name that is not baked into
+the PNG appears nowhere at all. `studio_mark` therefore has "NEW NORMAL
+STUDIO" in it — as hand-authored geometry from `tools/art/lib/letters.mjs`,
+not as `<text>`. **No sprite in this pack may ever emit an `<svg:text>`
+element.** If you need lettering, add glyphs to `letters.mjs`.
+
+**The splash background is the pack's one hostile background.**
+`m_SplashScreenBackgroundColor` is near-black (`C.splash`, #231F20), and an
+INK outline on that is 1.1:1 — it is simply not there. Both marks solve it the
+same way, with a light plate whose *fill* does the separating: `app_mark`'s
+rounded sky plate, and `studio_mark`'s cream disc. Check any new splash art
+with `node preview-ui.mjs splash 0.703`, never against the contact sheet.
+
+`studio_mark` is drawn for that one background and is not a general-purpose
+logo: its lettering is a cream fill with no outline, so on anything light the
+words disappear. A light-background variant would be a second sprite.
 
 **Two layers, on purpose.** `AndroidMinSdkVersion` is 26, and at 26+ adaptive
 is the *only* icon kind Unity 6 offers for Android. The launcher owns the

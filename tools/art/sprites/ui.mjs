@@ -10,6 +10,7 @@
 
 import { C, INK } from '../lib/palette.mjs';
 import { at, circle, drop, ellipse, leaf, line, path, poly, rect, stack, star, veinedLeaf, OUTLINE } from '../lib/svg.mjs';
+import { wordAt } from '../lib/letters.mjs';
 
 const S = 512;
 const M = S / 2;
@@ -193,6 +194,114 @@ const markPlate = () => stack(
 );
 
 // ---------------------------------------------------------------------------
+// The studio mark - "New Normal Studio", the publisher logo
+//
+// WHAT IT SAYS. companyName in ProjectSettings.asset is already "New Normal
+// Studio" and the Android bundle id is com.NewNormalStudio.LittleGardenHelpers,
+// so the name ships whether or not it has a mark. "The new normal" is the
+// phrase this team's own schooling was rearranged by, and it is also when
+// Filipino households took up home gardening in earnest - which is the game.
+// So the mark is a sunrise: a new sun over the same steady horizon. New, and
+// normal, in one picture.
+//
+// It is deliberately NOT another sprout. app_mark is the sprout; if the
+// publisher logo were one too, the two-logo splash sequence would look like a
+// stutter rather than like two names. Sunrise and sprout share the pack's
+// vocabulary - the sun of icon_sun, the hills of bg_hills - without being the
+// same drawing.
+//
+// THE CONTRAST DECISION, which is the whole problem. The splash background is
+// C.splash (#231F20), and an INK outline on that is 1.1:1 - it simply is not
+// there. Of the two ways out, this mark takes the plate: a cream disc holding
+// an INK-rimmed sky porthole. The bright fill is what separates the mark from
+// the near-black, exactly as markPlate() does for app_mark, so every shape
+// *inside* the seal keeps the pack's one INK outline at OUTLINE weight and
+// nothing about the style is special-cased.
+//
+// Inverting the ink instead was the alternative and it fails on its own terms:
+// a light outline reads beautifully against the black but disappears where it
+// crosses the sun (gold #FFD84D against any cream is under 1.5:1), so the mark
+// would have needed two inks anyway - one for the silhouette, one for the
+// interior. One plate is cheaper and it matches its sibling.
+//
+// The lettering is the exception, and only the lettering: cream and creamDark
+// fills with no outline, because a monoline stroke is ~11 units wide at cap 52
+// and an outline around it leaves no letter. See lib/letters.mjs. That is why
+// studio_mark is drawn for ONE known background and is not a general-purpose
+// logo - on anything light the words vanish.
+// ---------------------------------------------------------------------------
+
+const SEAL_OUTER = 150;   // cream keyline disc, the part that reads on black
+const SEAL_INNER = 134;   // the sky porthole inside it
+// Set against the wordmark by eye, not by arithmetic. It scales the seal's INK
+// lines to 10.6 rather than the pack's 10 - a deviation worth naming, and the
+// same one app_icon_fg already makes in the other direction at 0.88 (8.8).
+const SEAL_SCALE = 1.06;
+const SEAL_CY = 184;      // so the seal spans y 25..343 and the sprite y 25..496
+const SUN_CY = 27;        // sun centre, below the porthole's centre: rising
+const SUN_R = 56;
+
+/**
+ * The crest of the hills, from the porthole's left rim to its right rim.
+ *
+ * Both ends land exactly on the r=134 circle (106^2 + 82^2 = 134^2), and both
+ * ends arrive travelling *downhill* - the last control point of each half sits
+ * above its anchor. That is not styling, it is the fix for a real artifact: an
+ * end that arrives travelling uphill reverses against the arc that closes the
+ * shape and the fill comes out with a thin green horn poking through the rim.
+ * The first version of this sprite had exactly that on the right-hand side.
+ */
+const CREST = 'M-106 82 Q-60 36 0 58 Q56 62 106 82';
+const SHADE = 'M-83.3 105 Q0 85 83.3 105';
+
+/** Five rays, drawn INK-thick then gold-thinner - the MARK_STALK trick. */
+function sunRays() {
+  const spokes = [0, 40, -40, 80, -80].map((a) => {
+    const rad = (a * Math.PI) / 180;
+    const rOut = a === 0 ? 101 : 107; // the top ray stops short of the gloss
+    const p = (r) => [Math.sin(rad) * r, SUN_CY - Math.cos(rad) * r];
+    const [x1, y1] = p(73);
+    const [x2, y2] = p(rOut);
+    return `M${x1.toFixed(1)} ${y1.toFixed(1)} L${x2.toFixed(1)} ${y2.toFixed(1)}`;
+  });
+  return stack(
+    ...spokes.map((d) => path(d, { fill: 'none', stroke: INK, sw: 28 })),
+    ...spokes.map((d) => path(d, { fill: 'none', stroke: C.sun, sw: 16 })),
+  );
+}
+
+/**
+ * The seal, drawn about its own centre so the caller places it with at().
+ *
+ * The hills are paths that run from one edge of the porthole to the other and
+ * then close along its arc, rather than shapes behind a clip. Same reason
+ * markSubject() uses an ellipse for its soil: no clipPath means no element id,
+ * and no element id means the body can be inlined into the contact sheet and
+ * into preview-ui.mjs's single SVG without ever colliding with a neighbour.
+ */
+const studioSeal = () => stack(
+  circle(0, 0, SEAL_OUTER, { fill: C.cream, stroke: null }),
+  circle(0, 0, SEAL_INNER, { fill: C.sky }),
+
+  // Porthole gloss, in place of markPlate()'s top bar - family resemblance,
+  // kept small and high so it does not sit on the rays.
+  ellipse(0, -102, 58, 13, { fill: C.white, stroke: null, opacity: 0.35 }),
+
+  sunRays(),
+  circle(0, SUN_CY, SUN_R, { fill: C.sun }),
+  circle(0, SUN_CY - 18, 34, { fill: C.white, stroke: null, opacity: 0.28 }),
+
+  // The ground: two flat fills and then one stroke, rather than two outlined
+  // shapes. Filling first and stroking only the crest is the speech_bubble
+  // trick - it keeps the pack's INK line on the edge that needs to read and
+  // keeps it off the arc, where it would only double up on the porthole rim
+  // and where its round end caps would show as pips.
+  path(`${CREST} A${SEAL_INNER} ${SEAL_INNER} 0 0 1 -106 82 Z`, { fill: C.hill, stroke: null }),
+  path(`${SHADE} A${SEAL_INNER} ${SEAL_INNER} 0 0 1 -83.3 105 Z`, { fill: C.hillDark, stroke: null }),
+  path(CREST, { fill: 'none' }),
+);
+
+// ---------------------------------------------------------------------------
 
 export function uiSprites() {
   return [
@@ -277,14 +386,24 @@ export function uiSprites() {
     // Exported at 512 rather than the UI group's usual 256: these are icon and
     // splash art, and Unity would rather downscale than have Android upscale.
     //
-    // Three files rather than one, because Android decides how an icon is
-    // shaped and it needs the pieces separately:
+    // Four files. Three of them are the game's own mark, split up because
+    // Android decides how an icon is shaped and needs the pieces separately;
+    // the fourth is the publisher's, which is a different identity and is
+    // named studio_mark rather than app_mark_anything for that reason:
     //
     //   app_mark      the whole thing on its rounded plate. The splash logo,
     //                 the Windows standalone icon, and the mark that sits
     //                 beside the wordmark on the Main Menu.
     //   app_icon_bg   flat sky, full bleed, no corners.
     //   app_icon_fg   the sprout alone, on transparency.
+    //   studio_mark   "New Normal Studio", the publisher logo, which plays
+    //                 first on a two-logo splash. Square like app_mark on
+    //                 purpose: the splash is All Sequential, so two 512-square
+    //                 sprites are drawn at the same size and read as one
+    //                 sequence rather than as two unrelated pictures. It is
+    //                 the pack's only sprite with lettering in it - see the
+    //                 block above studioSeal() for why that is allowed here
+    //                 and nowhere else.
     //
     // The last two are the two layers of an Android adaptive icon. The launcher
     // owns the silhouette - circle, squircle, teardrop, whatever the phone's
@@ -304,6 +423,20 @@ export function uiSprites() {
     // outside that band is decoration the phone is allowed to crop.
     { name: 'app_icon_fg', group: 'UI', note: 'Android adaptive icon, foreground layer', w: S, h: S, out: 512,
       body: at(M, M, 0, 0.88, at(-M, -M, 0, 1, markSubject(MARK_GROUND - 24))) },
+
+    // Lettering is baked geometry, never <svg:text> - resvg would render text
+    // with the build machine's fonts and the pack would stop being
+    // byte-identical across machines. lib/letters.mjs holds the alphabet.
+    //
+    // Two weights of cream so the lockup has a hierarchy: the name at cap 52
+    // in cream (14.8:1 on C.splash), the descriptor at cap 34 in creamDark
+    // (11.4:1), letterspaced. Both are well past WCAG AA for large text.
+    { name: 'studio_mark', group: 'UI', note: 'Publisher splash logo - lettered, and drawn only for the near-black splash ground', w: S, h: S, out: 512,
+      body: stack(
+        at(M, SEAL_CY, 0, SEAL_SCALE, studioSeal()),
+        wordAt('NEW NORMAL', M, 382, 52, { fill: C.cream }),
+        wordAt('STUDIO', M, 462, 34, { fill: C.creamDark, track: 64 }),
+      ) },
 
     { name: 'speech_bubble', group: 'UI', note: 'Tip bubble, sliceable body', w: S, h: 384, out: 512,
       // The tail is filled after the panel so the panel's bottom outline does

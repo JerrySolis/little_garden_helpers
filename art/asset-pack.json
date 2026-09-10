@@ -1,7 +1,7 @@
 {
   "pack": "Little Garden Helpers 2D asset pack",
   "generatedBy": "tools/art/build-art.mjs",
-  "spriteCount": 79,
+  "spriteCount": 80,
   "sprites": [
     {
       "name": "soil",
@@ -728,6 +728,17 @@
       ],
       "png": "Assets/_Project/Art/Pack/UI/app_icon_fg.png",
       "svg": "art/svg/ui/app_icon_fg.svg"
+    },
+    {
+      "name": "studio_mark",
+      "group": "UI",
+      "note": "Publisher splash logo - lettered, and drawn only for the near-black splash ground",
+      "pixels": [
+        512,
+        512
+      ],
+      "png": "Assets/_Project/Art/Pack/UI/studio_mark.png",
+      "svg": "art/svg/ui/studio_mark.svg"
     },
     {
       "name": "speech_bubble",

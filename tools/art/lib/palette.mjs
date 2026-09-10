@@ -110,6 +110,19 @@ export const C = {
   action:     '#F2A03D', // the "do it" button
   actionDark: '#CE7C1D',
 
+  // The Unity splash-screen background. NOT a colour anything is drawn in -
+  // it is the ground the splash logos are drawn *on*, named here because
+  // preview-ui.mjs has to composite against it and this file is the only one
+  // in the tool allowed a hex code.
+  //
+  // It mirrors ProjectSettings.asset's m_SplashScreenBackgroundColor
+  // ({r: 0.137, g: 0.122, b: 0.125}). The two must move together: change the
+  // Player Setting and this preview starts lying about what a child sees.
+  //
+  // Near-black, which is why studio_mark and app_mark both sit on their own
+  // light plate. An INK (#3A3226) outline on this is 1.1:1 - invisible.
+  splash:     '#231F20',
+
   // --- world -------------------------------------------------------------
   sky:        '#A9DDF2',
   skyDeep:    '#7FC9E8',

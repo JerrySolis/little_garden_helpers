@@ -16,10 +16,13 @@
  *                                    which is the beta build's version
  *   node preview-ui.mjs beta-boy     ...and with the boy, which is what the
  *                                    next launch shows
+ *   node preview-ui.mjs splash       the Unity splash screen, publisher logo
+ *   node preview-ui.mjs splash mark=app_mark   ...the title logo that follows it
+ *   node preview-ui.mjs splash size=324        ...at half size, the shrink test
  *
  * Arguments are order-free: a number is the scale, "grey" is greyscale, and
- * "menu", "credits", "loading", "beta" or "beta-boy" picks a screen other than
- * the garden.
+ * "menu", "credits", "loading", "beta", "beta-boy" or "splash" picks a screen
+ * other than the garden.
  *
  * `tip=N` picks which starter tip the loading screen and the menu's tip board
  * show, 0-based; the default is 0. `progress=0.55` sets the loading meter's fill.
@@ -429,8 +432,9 @@ function loadingScene(helper = null, wallpaper = false) {
   // ink on grass is 5.94:1.
   //
   // There is no app_mark here. The Android splash showed it for two seconds
-  // immediately before this screen drew; repeating it is the same picture
-  // twice, and the wordmark plate is the thing the splash could not carry.
+  // immediately before this screen drew - as the second of its two logos,
+  // studio_mark then app_mark - so repeating it is the same picture twice, and
+  // the wordmark plate is the thing app_mark could not carry.
   parts.push(...loadingUi(helper));
   return parts;
 }
@@ -490,6 +494,45 @@ function tipIndex() {
 }
 
 // ---------------------------------------------------------------------------
+// The Unity splash screen
+//
+// The one "screen" in the game that no scene draws and no C# lays out: Unity's
+// own splash, configured by PlayerSettingsSetup.ApplySplash(). It matters here
+// for one reason - its background is near-black (C.splash, mirroring
+// ProjectSettings.asset's m_SplashScreenBackgroundColor), which is the single
+// hostile background in the whole project. INK on it is 1.1:1. Any mark that
+// goes here has to be checked against it rather than against the white of the
+// contact sheet, which flatters everything.
+//
+// Two honest limitations, both worth knowing before trusting this preview:
+//
+//   1. The logo BOX is an assumption. Unity scales a splash logo to fit the
+//      screen preserving aspect, and the exact fraction it picks is not
+//      something the repo can tell us. 60% of the canvas width is a plausible
+//      middle. Both logos are square 512s precisely so that whatever fraction
+//      Unity actually uses, it uses the same one for both and the sequence
+//      stays consistent - `size=` is here to check the mark still reads if
+//      Unity draws it smaller than this.
+//   2. Unity's own logo may also appear. showUnityLogo is deliberately left
+//      alone in PlayerSettingsSetup - see the comment there - so this preview
+//      shows our logo only.
+// ---------------------------------------------------------------------------
+
+function splashScreen() {
+  const arg = (k, dflt) => {
+    const a = process.argv.find((v) => v.startsWith(`${k}=`));
+    return a ? a.slice(k.length + 1) : dflt;
+  };
+  const box = Number(arg('size', 648));
+  const mark = arg('mark', 'studio_mark');
+
+  return [
+    `<rect width="${W}" height="${H}" fill="${C.splash}"/>`,
+    fit(mark, (W - box) / 2, (H - box) / 2, box, box),
+  ];
+}
+
+// ---------------------------------------------------------------------------
 
 const args = process.argv.slice(2);
 const grey = args.includes('grey');
@@ -503,6 +546,10 @@ const SCREENS = {
   // PNGs side by side are the flip-to-compare, for free.
   beta: [() => loadingScene('girl'), 'loading-beta-preview.png'],
   'beta-boy': [() => loadingScene('boy'), 'loading-beta-boy-preview.png'],
+  // Named after the mark, so `mark=app_mark` does not overwrite the publisher
+  // logo's preview - the two files side by side are the sequence check.
+  splash: [splashScreen,
+    `splash-${((args.find((a) => a.startsWith('mark=')) ?? 'mark=studio_mark').slice(5)).replace(/_/g, '-')}-preview.png`],
 };
 const which = args.find((a) => a in SCREENS) ?? 'ui';
 const scaleArg = args.find((a) => !(a in SCREENS) && a !== 'grey'

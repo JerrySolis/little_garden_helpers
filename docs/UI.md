@@ -988,7 +988,8 @@ to read before playing, one green button.
 ## 6.0 Where the two new screens sit
 
 ```
-  Android splash (app_mark, 2 s)          PlayerSettingsSetup, unchanged
+  Android splash (studio_mark then         PlayerSettingsSetup.ApplySplash
+  app_mark, 2 s each, 4 s total)
               │
               ▼
   ┌───────────────────────┐
@@ -1314,10 +1315,11 @@ Three numbers in that table are load-bearing:
   is allowed below -280.
 
 **There is no `app_mark` on this screen.** The Android splash showed it for two
-seconds immediately before this drew (`PlayerSettingsSetup.SplashLogoSeconds`);
-repeating it is the same picture twice. The wordmark is the thing the splash
-*cannot* carry — [ART.md](ART.md) explains why the mark has no lettering — so
-the wordmark is what this screen adds.
+seconds immediately before this drew, as the second of its two logos
+(`studio_mark` then `app_mark`, `PlayerSettingsSetup.SplashLogoSeconds` each);
+repeating it is the same picture twice. The wordmark is the thing `app_mark`
+*cannot* carry — [ART.md](ART.md) explains why the game's mark has no
+lettering — so the wordmark is what this screen adds.
 
 ### The progress affordance
 
@@ -2633,7 +2635,7 @@ small real win. But it is an addition and it should be described as one.
 > **`ArtImportSettings` does not pin texture compression** — it sets sprite,
 > transparent, no mipmaps, and leaves the format to Unity's default — there is
 > no `textureCompression`, `TextureImporterFormat` or
-> `SetPlatformTextureSettings` assignment anywhere in the file. For 79 small sprites that has never mattered.
+> `SetPlatformTextureSettings` assignment anywhere in the file. For 80 small sprites that has never mattered.
 > The wallpaper is the first asset in this project where the format choice is
 > worth more than a megabyte, so **check it in the Inspector once** and, if the
 > team wants it pinned, pin it there rather than per-asset.
@@ -3267,11 +3269,14 @@ crop numbers make true.
 | **Functional appropriateness** | Answers the panel's own "who built this and what did each of them do", inside the artefact rather than only in the manuscript. | Twenty teacher-checkable facts about real Philippine home-garden crops, shown on a screen that previously showed nothing — the *"teaches actual gardening"* claim, in the one place the game was silent. |
 
 **One open question this raises, and it is a number not a taste.** A cold start
-is now Unity logo + the 2 s `app_mark` splash + the loading screen (0.6–2 s) +
-a Play tap — roughly **five to six seconds before a child can do anything**.
-That may be fine and it may not; it has never been measured on the floor
-device. **The two knobs are `PlayerSettingsSetup.SplashLogoSeconds` (2 s, and
-Unity's floor is 2) and the 600 ms fill floor.** The loading screen did not
+is now Unity logo + a 4 s two-logo splash (`studio_mark`, then `app_mark`,
+2 s each) + the loading screen (0.6–2 s) + a Play tap — roughly **seven to
+eight seconds before a child can do anything**. That may be fine and it may
+not; it has never been measured on the floor device. **The knobs are
+`PlayerSettingsSetup.SplashLogoSeconds` (2 s, and Unity's floor is 2 per
+logo), how many logos are in `ApplySplash`, and the 600 ms fill floor.** The
+publisher mark added the largest single slice of that budget, and dropping back
+to one logo is deleting one array entry. The loading screen did not
 create this budget — it made it visible, and it is the first screen in it that
 does something useful with the time. Measure before tuning either.
 

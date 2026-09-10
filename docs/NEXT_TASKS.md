@@ -169,7 +169,9 @@ driven on a tablet.
   icon really is in the APK.
 - [x] **Set the splash screen (or disable it if the licence allows).** `[S]` `[ALPHA]`
   Done by the same menu item: `m_SplashScreenLogos` now carries `app_mark` for
-  2 s. `m_ShowUnitySplashLogo` is deliberately **left on** - whether it can be
+  2 s — and, since the studio mark landed, `studio_mark` for 2 s ahead of it,
+  publisher then title, 4 s in total. `m_ShowUnitySplashLogo` is deliberately
+  **left on** - whether it can be
   turned off is a licence question, not a code one, and putting an unverifiable
   claim into the repo is worse than an extra two seconds. If Unity Hub shows
   this seat as a tier that allows it, flip it in the Player Settings window.
