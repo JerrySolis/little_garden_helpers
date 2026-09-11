@@ -18,7 +18,7 @@ row marked **locked** means revising the manuscript before the defense.
 | Content authoring | ScriptableObjects (`PlantDefinitionAsset`, quiz banks, lessons, achievements) | Teammates add crops and quiz items in the Inspector — no code, no database. |
 | Data Tier | JSON via `JsonUtility` → `Application.persistentDataPath`, with `schemaVersion` | Satisfies the Data Tier in the Ch. III three-tier diagram. Not PlayerPrefs. |
 | Testing | Unity Test Framework **1.8.0**, EditMode tests against `LGH.Core` | Makes the Alpha Testing table and the ISO 25010 *maintainability* claim defensible with evidence. |
-| Build | Android APK, **Mono** backend for dev builds, **min API 26**, target API 36; Windows standalone for the "computers" claim | IL2CPP is painful on 4 GB RAM and is only required for Play Store distribution. |
+| Build | Android APK, **Mono + ARMv7** for dev builds and **IL2CPP + ARM64** for the beta build, **min API 26**, target API 36, **debug-signed**; Windows standalone for the "computers" claim | IL2CPP is painful on 4 GB RAM (10-20 min vs 36 s), so it is reserved for the build handed to beta participants, where a 32-bit-only APK would risk not installing on a 2023+ device at all. Debug-signing is accepted deliberately: side-loaded by hand, never Play Store. Both decided 2026-09-12. |
 | Version control | Git + GitHub, Git LFS for art/audio, UnityYAMLMerge | Three people sharing a Unity project without version control is the single largest project risk. |
 | Assets | Kenney.nl / OpenGameArt (CC0) sprites and SFX; plain Unity `AudioSource` | No middleware, no licensing questions at the defense. |
 

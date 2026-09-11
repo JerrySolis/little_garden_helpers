@@ -42,8 +42,49 @@ namespace LGH.Tests
             MaxWeedsBeforeStall = 3
         };
 
+        /// <summary>
+        /// A crop whose whole cycle outlasts one watering, which is the shape
+        /// every shipped crop has to have for watering to mean anything: three
+        /// stages needing 3000 effective seconds against 1000 seconds of water.
+        /// </summary>
+        private static PlantDefinition MultiStageThirstyCrop() => new PlantDefinition
+        {
+            Id = "thirsty-cycle",
+            StageDurationsSeconds = new[] { 600, 900, 1500 },
+            WaterDecayPerSecond = 1f / 1000f, // dry after 1000s
+            WeedSpawnIntervalSeconds = 1_000_000,
+            MaxWeedsBeforeStall = 3
+        };
+
         private static PlantState FreshPlant(PlantDefinition definition) =>
             GardenActions.Plant(0, definition, T0);
+
+        /// <summary>
+        /// Effective growth seconds a whole cycle needs, read off the crop
+        /// rather than written down here, so these tests keep testing the rule
+        /// after the growth times are re-tuned.
+        /// </summary>
+        private static int CycleSeconds(PlantDefinition definition)
+        {
+            int total = 0;
+            foreach (int stage in definition.StageDurationsSeconds) total += stage;
+            return total;
+        }
+
+        /// <summary>Real seconds one watering lasts, likewise read off the crop.</summary>
+        private static double SecondsToDryOut(PlantDefinition definition) =>
+            1d / definition.WaterDecayPerSecond;
+
+        /// <summary>Effective growth banked so far, across every completed stage.</summary>
+        private static double GrowthBanked(PlantState state, PlantDefinition definition)
+        {
+            double total = state.SecondsIntoStage;
+            for (int i = 0; i < state.StageIndex && i < definition.StageCount; i++)
+            {
+                total += definition.DurationOfStage(i);
+            }
+            return total;
+        }
 
         [Test]
         public void Advance_PartialStage_BanksProgressWithoutAdvancing()
@@ -156,6 +197,75 @@ namespace LGH.Tests
 
             Assert.AreEqual(1500f, plant.SecondsIntoStage, 1f);
             Assert.IsFalse(GrowthSimulator.NeedsWater(plant));
+        }
+
+        /// <summary>
+        /// The manuscript's central claim, as a test: growth is attention-based,
+        /// not a timer that runs to completion on its own. A crop left alone for
+        /// twice its whole cycle is still not harvestable, whether the absence
+        /// arrives as one long tick (the app was closed) or as many short ones
+        /// (the child watched it). Pair this with
+        /// Advance_WateredThroughTheSameElapsedTime_Matures: the only difference
+        /// between the two is the watering.
+        /// </summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        public void Advance_LeftUnwateredForAWholeCycle_NeverMatures(bool inOneTick)
+        {
+            PlantDefinition def = MultiStageThirstyCrop();
+            int cycle = CycleSeconds(def);
+            double dryOut = SecondsToDryOut(def);
+            Assert.Less(dryOut, cycle,
+                "This crop stays watered for longer than it takes to grow, so it can " +
+                "mature untended and the test below proves nothing. Re-tune the crop.");
+
+            PlantState plant = FreshPlant(def);
+            long deadline = T0 + 2L * cycle;
+
+            if (inOneTick)
+            {
+                GrowthSimulator.Advance(plant, def, deadline);
+            }
+            else
+            {
+                for (long t = T0 + 60; t <= deadline; t += 60) GrowthSimulator.Advance(plant, def, t);
+            }
+
+            Assert.Less(plant.StageIndex, def.StageCount);
+            Assert.IsFalse(plant.IsHarvestable);
+            Assert.IsFalse(GardenActions.TryHarvest(plant, def, deadline));
+            Assert.IsTrue(GrowthSimulator.NeedsWater(plant));
+
+            // Growth stopped the moment the water did, no matter how long the
+            // child stayed away afterwards.
+            Assert.AreEqual(dryOut, GrowthBanked(plant, def), 2d);
+        }
+
+        /// <summary>
+        /// The contrast case. Same crop, same elapsed wall-clock time, watered
+        /// as it dries - and now it ripens. Together with the test above, this
+        /// is what says the crop needs the child.
+        /// </summary>
+        [Test]
+        public void Advance_WateredThroughTheSameElapsedTime_Matures()
+        {
+            PlantDefinition def = MultiStageThirstyCrop();
+            int cycle = CycleSeconds(def);
+            long deadline = T0 + 2L * cycle;
+
+            // Half a meter at a time, so the plant is never left standing at
+            // exactly zero water while float rounding decides the outcome.
+            int wateringInterval = (int)(SecondsToDryOut(def) / 2d);
+
+            PlantState plant = FreshPlant(def);
+            for (long t = T0 + wateringInterval; t <= deadline; t += wateringInterval)
+            {
+                GardenActions.Water(plant, def, t);
+            }
+            GrowthSimulator.Advance(plant, def, deadline);
+
+            Assert.AreEqual(def.StageCount, plant.StageIndex);
+            Assert.IsTrue(plant.IsHarvestable);
         }
 
         [Test]

@@ -27,11 +27,11 @@ Nothing below can be committed safely until this group is done. The sprite pack
 has been moved in the working tree to a path that **no code and no document
 references**, and 190 files are sitting uncommitted in one undifferentiated blob.
 
-> **Status as of `5e64774`:** five of the six are done. The pack is back at
+> **Status as of `892cfff`:** all six are done. The pack is back at
 > `Assets/_Project/Art/Pack/` and committed, the 190-file blob was split into
-> four commits, and the WAVs went through LFS. **Only the normalize fix is
-> still open** - and because the commits landed ahead of it, the bad flag is now
-> in history rather than in the working tree.
+> four commits, the WAVs went through LFS, and the normalize fix landed -
+> `AudioImportSettings.cs:254` clears `m_Normalize`, and all 20 `.wav.meta`
+> files now carry `normalize: 0`.
 
 - [x] **Move the sprite pack back to `Assets/_Project/Art/Pack/`.** `[S]` `[ALPHA]`
   In the Unity **Project window** (not Explorer - Unity must move the `.meta`
@@ -133,10 +133,9 @@ references**, and 190 files are sitting uncommitted in one undifferentiated blob
 ~~**No APK has ever been produced.**~~ **One has.**
 `Builds/Little-Garden-Helpers-1.0.apk`, 29.5 MB, Mono2x / ARMv7, min SDK 26,
 target SDK 36, debug-signed, with the app icon and splash mark in it. Every
-settings item in this group is closed; what is left is the two things the
-Editor genuinely cannot do for you - putting it on real hardware, and the two
-DECISIONs below, which are a team's to take rather than a build's to default
-into.
+settings item in this group is closed, and it has been installed and driven on
+two real tablets. What is left is the two DECISIONs below, which are a team's
+to take rather than a build's to default into.
 
 Every row of the manuscript's Alpha Testing table is still written past-tense
 as "Passed", and none of them can be honestly recorded until that APK has been
@@ -155,7 +154,7 @@ driven on a tablet.
   **Little Garden Helpers -> Apply Player Settings**
   (`Scripts/Editor/PlayerSettingsSetup.cs`) that wires them in.
   `m_BuildTargetPlatformIcons` now has an **Android** entry with all six
-  adaptive slots (432/324/216/162/108/48) carrying background + foreground, and
+  adaptive slots (432/324/216/162/108/81) carrying background + foreground, and
   `m_BuildTargetIcons` has the Standalone entry filled at all eight sizes.
   *One thing the backlog assumed wrongly:* Android does **not** offer Legacy or
   Round icon kinds here. `AndroidMinSdkVersion` is 26, and at 26+ adaptive is
@@ -170,11 +169,11 @@ driven on a tablet.
 - [x] **Set the splash screen (or disable it if the licence allows).** `[S]` `[ALPHA]`
   Done by the same menu item: `m_SplashScreenLogos` now carries `app_mark` for
   2 s — and, since the studio mark landed, `studio_mark` for 2 s ahead of it,
-  publisher then title, 4 s in total. `m_ShowUnitySplashLogo` is deliberately
-  **left on** - whether it can be
-  turned off is a licence question, not a code one, and putting an unverifiable
-  claim into the repo is worse than an extra two seconds. If Unity Hub shows
-  this seat as a tier that allows it, flip it in the Player Settings window.
+  publisher then title, 4 s in total. `m_ShowUnitySplashLogo` was **turned off
+  in `4beec88`** - `ProjectSettings.asset:21` reads `0`. Whether this seat's
+  tier actually permits that is still unverified; it is a licence question, not
+  a code one. Confirm the tier in Unity Hub, or flip it back in the Player
+  Settings window until somebody has.
 
 > **The icon, the splash and the missing wordmark are one problem, not three.**
 > `docs/UI.md` §6 puts the game's name on the Main Menu in type - which the
@@ -194,7 +193,7 @@ driven on a tablet.
   rerun of **Build Sample Garden Scene**. Left undone deliberately: that
   rewrites `Garden.unity` wholesale, and the Main Menu layout is currently
   somebody else's uncommitted work.
-- [ ] **Produce the first APK and install it on two real Android devices.** `[M]` `[ALPHA]`
+- [x] **Produce the first APK and install it on two real Android devices.** `[M]` `[ALPHA]`
   **The APK exists.** `Builds/Little-Garden-Helpers-1.0.apk`, **29.5 MB on
   disk** (112.7 MB uncompressed), Mono2x / ARMv7, min SDK 26, target SDK 36,
   debug-signed. Built by **Little Garden Helpers -> Build Android APK**
@@ -210,12 +209,16 @@ driven on a tablet.
   spaces - and Gradle 9.1 with the bundled OpenJDK built it without complaint.
   `docs/TECH_STACK.md` inconsistency #3 is closed; nobody needs to move the
   repo.
-  **What is left on this item is the part only a person can do:** `adb install`
-  it on two real tablets and drive the loop. Check specifically:
-  the launcher icon shows the sprout and not a flat sky square (see the icon
-  item above), the splash shows the mark, the screen stays portrait, and the
-  garden is legible at the device's real dp.
-- [ ] **DECISION: scripting backend and target architecture for the beta build.** `[M]` `[BETA]`
+  **Installed and driven on two real tablets** (Jerry, 2026-09-12), which was
+  the part only a person could do. All four checks pass: the launcher icon
+  shows the sprout and not a flat sky square, the splash shows the mark, the
+  screen stays portrait, and the garden is legible at the device's real dp.
+  This also retires the last unverified claim in the icon and splash items
+  above - they are now confirmed on hardware, not just asserted from the asset.
+  *Still to record for the defence:* the two device models and their Android
+  versions, and the frame-rate, cold-start and memory figures section 6 asks
+  for. The install is done; the measurement is a separate item.
+- [x] **DECISION: scripting backend and target architecture for the beta build.** `[M]` `[BETA]`
   Current: `scriptingBackend Android: 0` (**Mono**) and
   `AndroidTargetArchitectures: 1` (**ARMv7 only**).
   - **(a) Keep Mono + ARMv7.** Cost: nothing. Risk: 32-bit-only binary. Some
@@ -229,20 +232,28 @@ driven on a tablet.
   - **Recommended:** (a) for internal Alpha iteration, (b) as a one-off for the
     build actually handed to the 30 beta participants. Decide *before* you
     borrow the devices, not on the morning.
-  > **Still open - Jerry's call, not the developer's.** The first APK was built
-  > on **(a) as it stands**, unchanged: nothing in Player Settings was touched
-  > except icons, splash and target SDK. Switching to (b) is one line in
-  > `PlayerSettingsSetup` plus an NDK download, and should be done as a
-  > separate, timed build so the 10-20 minute figure above is measured rather
-  > than quoted.
-- [ ] **Set up a release keystore, or accept debug-signed APKs and write that down.** `[S]` `[BETA]`
+  > **DECIDED 2026-09-12 (Jerry) - the recommended split: (a) now, (b) for the
+  > beta build.** Alpha iteration stays on **Mono + ARMv7**, which is what the
+  > first APK was built on, unchanged: nothing in Player Settings was touched
+  > except icons, splash and target SDK. The build handed to the 30 beta
+  > participants is **IL2CPP + ARM64**, produced as a separate, timed build so
+  > the 10-20 minute figure above is measured rather than quoted. Switching is
+  > one line in `PlayerSettingsSetup` plus an NDK download.
+  > **Two things this decision obliges:** do the IL2CPP build *before* the
+  > devices are borrowed, not on the morning; and re-run the two-tablet install
+  > check against it, because it is a different binary from the Mono one that
+  > passed on hardware.
+- [x] **Set up a release keystore, or accept debug-signed APKs and write that down.** `[S]` `[BETA]`
   `androidUseCustomKeystore: 0`, `AndroidKeystoreName:` empty. Fine for a
   side-loaded capstone; record the choice so the panel is not surprised.
-  > **Still open - Jerry's call.** The first APK is **debug-signed**, because
-  > that is what the settings already said and defaulting into a signing choice
-  > is exactly what this item exists to prevent. Two consequences to write down
-  > either way: a debug-signed APK cannot be updated in place by a release-signed
-  > one (testers must uninstall first), and it can never go on Google Play.
+  > **DECIDED 2026-09-12 (Jerry): accept debug-signed for the capstone, and
+  > record it.** `androidUseCustomKeystore` stays `0`; no release keystore will
+  > be generated. This is deliberate rather than defaulted-into, which is what
+  > the item existed to ensure. The two consequences, written down so the panel
+  > is not surprised: a debug-signed APK **cannot be updated in place** by a
+  > release-signed one - testers must uninstall first - and it **can never go on
+  > Google Play**. Both are acceptable for a side-loaded capstone handed out in
+  > person, which is the only distribution this project plans.
 - [x] **Set `AndroidTargetSdkVersion` explicitly.** `[S]` `[BETA]`
   Pinned to **36** (Android 16) by `PlayerSettingsSetup.Apply`. 36 rather than
   the highest number in the SDK folder: `platforms/` holds `android-34`,
@@ -265,8 +276,10 @@ driven on a tablet.
 
 **The most serious gameplay gap found.** The growth *engine* is excellent:
 wall-clock integration from `LastTickUnix`, piecewise over the whole absence,
-backwards clocks re-anchor without rewinding, 12 EditMode tests. The *content
-values* make all of it invisible.
+backwards clocks re-anchor without rewinding, and 15 EditMode tests - including
+the unwatered/watered pair added for the L338 item below, which proves the
+engine enforces exactly the rule the manuscript claims. The *content values*
+make all of it invisible.
 
 Every crop in `Resources/Content/` matures in **2-4 minutes**:
 
@@ -313,7 +326,7 @@ So, precisely:
 > stated reason that is false.
 
 - [ ] **DECISION: what a real growth cycle is for a two-week beta.** `[S]` `[BETA]` **MANUSCRIPT**
-  Edit the `Crops` table at `Scripts/Editor/SampleGardenBuilder.cs:57-63`, then
+  Edit the `Crops` table at `Scripts/Editor/SampleGardenBuilder.cs:64-70`, then
   run `Little Garden Helpers -> Rebuild Crop Assets` (it rewrites the four assets
   without touching the scene).
   - **(a) Leave as-is.** Cost: the manuscript's "simulate real-world plant
@@ -335,14 +348,45 @@ So, precisely:
   so an unattended crop visibly fails to ripen on time. Until that holds,
   watering and weeding are decoration and the Alpha table's "Watering" and
   "Weed Removal" rows test nothing.
-- [ ] **Add a Core test that a crop cannot mature without being re-watered.** `[S]` `[DEFENCE]`
-  In `Tests/EditMode/GrowthSimulatorTests.cs`. The rule "a plant left alone for
-  its full cycle is *not* harvestable" is the manuscript's claim expressed as a
-  test - better defence evidence than any of the current 12 growth tests.
-- [ ] **Add a debug time-skip so long cycles stay demonstrable.** `[S]` `[DEFENCE]`
-  An editor-only menu item in `Scripts/Editor/` that adds N hours to every
-  plant's `LastTickUnix` in the loaded profile. Editor-only, so it cannot ship -
-  `LGH.Editor` is already `"includePlatforms": ["Editor"]`.
+- [x] **Add a Core test that a crop cannot mature without being re-watered.** `[S]` `[DEFENCE]`
+  Done as a **pair**, which is stronger evidence than the negative alone: same
+  crop, same elapsed wall-clock time, the only difference is the watering.
+  `GrowthSimulatorTests.cs:213` `Advance_LeftUnwateredForAWholeCycle_NeverMatures`
+  runs twice the full cycle unwatered and asserts not-harvestable, and
+  `:250` `Advance_WateredThroughTheSameElapsedTime_Matures` ripens it. The
+  negative runs both as one long tick *and* as 60 s ticks, so it also pins
+  growth to the wall clock rather than to frames. Both read cycle length and
+  dry-out length **off the plant definition**, so the L315 re-tune cannot
+  invalidate them. EditMode **95/95** (was 92 tests), regenerated into
+  `docs/test-results/editmode-results.xml`.
+  > **Read this before quoting the test at the panel.** The test defends the
+  > *simulator rule*. It does **not** yet describe the shipped game: with
+  > cycles at 135-240 s against `secondsToDryOut: 300` and a weed stall at
+  > 3 x 120 = 360 s, **every one of the four crops ripens untended on a single
+  > watering**. A panelist who plants a tomato and walks away comes back to a
+  > ripe tomato. The re-tune below is what makes the claim true of the product;
+  > until then the honest sentence is "the engine enforces it", not "the game
+  > demonstrates it". The guard at `GrowthSimulatorTests.cs:218` fails loudly if
+  > a re-tune gets this wrong - but it guards the test's own crop, not the
+  > shipped `.asset` values, which `LGH.Core` cannot see. Covering those needs a
+  > PlayMode or Editor test and is a separate item.
+- [x] **Add a debug time-skip so long cycles stay demonstrable.** `[S]` `[DEFENCE]`
+  `Scripts/Editor/DebugTimeSkip.cs` - **Little Garden Helpers -> Debug -> Skip
+  Ahead 1 Hour / 6 Hours / 1 Day**, put under a `Debug/` submenu so nobody
+  mistakes them for a build step. Works in Play mode (ages the live profile,
+  then runs the same `CatchUpAllPlants()` the game runs on resume) and out of it
+  (edits the saved profile). `SkipHours(int)` is public, so it is also drivable
+  with `-executeMethod`. Cannot ship: `LGH.Editor.asmdef` is
+  `"includePlatforms": ["Editor"]`, so the class does not exist in a player
+  build. Verified headlessly - one skip moved `LastTickUnix` by exactly 3600 s
+  on all four plants. *The Play-mode path is compile-verified only and still
+  wants a click-through.*
+  > **The original wording of this item had the sign backwards** and is
+  > corrected above: growth is `now - LastTickUnix`, so *adding* hours makes a
+  > plant younger and skips nothing. The menu **subtracts**.
+  > **No reset.** A skip persists to the profile, so the garden stays aged after
+  > a demo. A "Reset Profile" debug item is the obvious companion and is not
+  > built.
 
 ---
 
@@ -470,8 +514,9 @@ These are the gaps where **building is cheaper than revising the manuscript**.
   exists, which a panel cannot be. `Loading.unity` goes to build index 0, Garden
   to 1, and `AddSceneToBuildSettings` needs an explicit index instead of its
   current "insert at 0".
-  **What it is:** the garden's own sky, hills, fence and walkway (same
-  `BuildWorld`, so the hand-off has no cut), the wordmark on `panel_wood`, one
+  **What it is:** a full-bleed §6.7 wallpaper - not `BuildWorld`'s sky, hills
+  and fence as first planned (`SampleGardenBuilder.cs:868-872`) - the wordmark
+  on `panel_wood`, one
   "Did you know?" tip, and a real 480 x 120 meter driven from
   `AsyncOperation.progress` mapped through `/ 0.9` so it cannot stall at 90%.
   **Zero new art.**
@@ -565,8 +610,9 @@ is not realistic for three students. Each needs an explicit decision, and every
 - [ ] **DECISION: persist the mute setting.** `[S]` `[BETA]`
   Flagged as open in `docs/AUDIO.md` and `docs/ARCHITECTURE.md` section 8. Today
   `AudioManager` sets `_muted = false` in `Awake` and drives
-  `AudioListener.volume`; nothing is stored, and the project has zero
-  `PlayerPrefs` calls anywhere.
+  `AudioListener.volume`; nothing is stored. *Correction:* the project no longer
+  has zero `PlayerPrefs` calls - `TipStore.cs:40-58` and `HelperStore.cs:37-41`
+  both use it, so option (c) below already has precedent in the repo.
   - **(a) Leave session-only.** Cost: a teacher re-mutes thirty tablets every
     morning. That is precisely an ISO/IEC 25010 *usability* finding, arriving in
     your own evaluation data.
@@ -671,15 +717,20 @@ describes. *Performance efficiency* has no evidence at all.
 Small, but `docs/ARCHITECTURE.md` states "if the code and this document
 disagree, the code is right and this document is a bug". Several are bugs now.
 
-- [ ] **`docs/TECH_STACK.md` - Known doc inconsistency #5 is stale.** `[S]`
+- [x] **`docs/TECH_STACK.md` - Known doc inconsistency #5 is stale.** `[S]`
   It says Android Build Support is not installed. It is -
-  `Editor/Data/PlaybackEngines/AndroidPlayer` exists. Delete the item.
+  `Editor/Data/PlaybackEngines/AndroidPlayer` exists. ~~Delete the item.~~
+  **Closed a different way:** `docs/TECH_STACK.md:94` is struck through and
+  marked **Resolved** rather than deleted, matching how item #3 was already
+  closed in the same list. Both numbers are still cited from here - #3 by the
+  repo-path item and #6 by the min-SDK item, both in section 1 - so deleting
+  entries outright would break those references.
 - [ ] **`docs/TECH_STACK.md` - the "Assets" row is wrong.** `[S]`
   It says "Kenney.nl / OpenGameArt (CC0) sprites and SFX". Both packs are now
   original, code-generated work (`tools/art/`, `tools/audio/`), which is a
   *stronger* provenance answer for the panel. Fix the row to say so - this is
   free credit currently being given away.
-- [ ] **`docs/TECH_STACK.md` - Build row says "min API 23".** `[S]`
+- [x] **`docs/TECH_STACK.md` - Build row says "min API 23".** `[S]`
   The project is set to 26. See section 1.
 - [ ] **`docs/TECH_STACK.md` - DOTween is listed as "free, not yet added".** `[S]`
   It is still not added and `FeedbackLayer.cs` now hand-rolls its feedback
@@ -702,10 +753,10 @@ disagree, the code is right and this document is a bug". Several are bugs now.
 
 1. ~~**Section 0 in full**~~ **Done.** The pack is back, the blob is split, and
    the normalize flag is off on all 20 clips.
-2. **Section 1** - settings and the APK itself are done; what remains is
-   `adb install` on two real tablets, and the backend and keystore DECISIONs.
-   Until the APK has been *driven on hardware*, the Alpha Testing table is
-   still fiction.
+2. ~~**Section 1**~~ **Effectively done.** Settings, the APK, the two-tablet
+   install and both DECISIONs are closed; the Alpha Testing table can now be
+   written from real runs instead of fiction. Only `app_mark` beside the
+   wordmark is still open, and it is `[S]`, not `[ALPHA]`.
 3. **Section 2** - the growth-cycle re-tune is one table edit plus one menu
    item, and it is what makes the project's headline claim true.
 4. **Section 3: Progress panel, then Main Menu** - the two cheapest ways to

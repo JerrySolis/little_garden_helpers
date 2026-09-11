@@ -1,466 +1,628 @@
 <?xml version="1.0" encoding="utf-8"?>
-<test-run id="2" testcasecount="70" result="Passed" total="70" passed="70" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.0972143">
-  <test-suite type="TestSuite" id="1000" name="Little Garden Helpers" fullname="Little Garden Helpers" runstate="Runnable" testcasecount="70" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.097214" total="70" passed="70" failed="0" inconclusive="0" skipped="0" asserts="0">
+<test-run id="2" testcasecount="95" result="Passed" total="95" passed="95" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.1743069">
+  <test-suite type="TestSuite" id="1000" name="Little Garden Helpers" fullname="Little Garden Helpers" runstate="Runnable" testcasecount="95" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.174307" total="95" passed="95" failed="0" inconclusive="0" skipped="0" asserts="0">
     <properties>
       <property name="platform" value="EditMode" />
     </properties>
-    <test-suite type="Assembly" id="1080" name="LGH.Tests.EditMode.dll" fullname="C:/Users/My PC/source/repos/Game development/little_garden_helpers/src/LittleGardenHelpers/Library/ScriptAssemblies/LGH.Tests.EditMode.dll" runstate="Runnable" testcasecount="70" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.089159" total="70" passed="70" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <test-suite type="Assembly" id="1109" name="LGH.Tests.EditMode.dll" fullname="C:/Users/My PC/source/repos/Game development/little_garden_helpers/src/LittleGardenHelpers/Library/ScriptAssemblies/LGH.Tests.EditMode.dll" runstate="Runnable" testcasecount="95" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.162748" total="95" passed="95" failed="0" inconclusive="0" skipped="0" asserts="0">
       <properties>
-        <property name="_PID" value="26980" />
+        <property name="_PID" value="10276" />
         <property name="_APPDOMAIN" value="Unity Child Domain" />
         <property name="platform" value="EditMode" />
         <property name="EditorOnly" value="True" />
       </properties>
-      <test-suite type="TestSuite" id="1081" name="LGH" fullname="LGH" runstate="Runnable" testcasecount="70" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.087867" total="70" passed="70" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <test-suite type="TestSuite" id="1110" name="LGH" fullname="LGH" runstate="Runnable" testcasecount="95" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.158347" total="95" passed="95" failed="0" inconclusive="0" skipped="0" asserts="0">
         <properties />
-        <test-suite type="TestSuite" id="1082" name="Tests" fullname="LGH.Tests" runstate="Runnable" testcasecount="70" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.087116" total="70" passed="70" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <test-suite type="TestSuite" id="1111" name="Tests" fullname="LGH.Tests" runstate="Runnable" testcasecount="95" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.157315" total="95" passed="95" failed="0" inconclusive="0" skipped="0" asserts="0">
           <properties />
-          <test-suite type="TestFixture" id="1001" name="AchievementServiceTests" fullname="LGH.Tests.AchievementServiceTests" classname="LGH.Tests.AchievementServiceTests" runstate="Runnable" testcasecount="12" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.044500" total="12" passed="12" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <test-suite type="TestFixture" id="1001" name="AchievementServiceTests" fullname="LGH.Tests.AchievementServiceTests" classname="LGH.Tests.AchievementServiceTests" runstate="Runnable" testcasecount="12" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.047257" total="12" passed="12" failed="0" inconclusive="0" skipped="0" asserts="0">
             <properties />
-            <test-case id="1002" name="CountCondition_UnlocksOnlyOnceTheThresholdIsMet" fullname="LGH.Tests.AchievementServiceTests.CountCondition_UnlocksOnlyOnceTheThresholdIsMet" methodname="CountCondition_UnlocksOnlyOnceTheThresholdIsMet" classname="LGH.Tests.AchievementServiceTests" runstate="Runnable" seed="2088232438" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.022717" asserts="0">
+            <test-case id="1002" name="CountCondition_UnlocksOnlyOnceTheThresholdIsMet" fullname="LGH.Tests.AchievementServiceTests.CountCondition_UnlocksOnlyOnceTheThresholdIsMet" methodname="CountCondition_UnlocksOnlyOnceTheThresholdIsMet" classname="LGH.Tests.AchievementServiceTests" runstate="Runnable" seed="2136613667" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.018940" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1003" name="Evaluate_IsIdempotent_SoTapsDoNotRepeatTheToast" fullname="LGH.Tests.AchievementServiceTests.Evaluate_IsIdempotent_SoTapsDoNotRepeatTheToast" methodname="Evaluate_IsIdempotent_SoTapsDoNotRepeatTheToast" classname="LGH.Tests.AchievementServiceTests" runstate="Runnable" seed="817687381" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000852" asserts="0">
+            <test-case id="1003" name="Evaluate_IsIdempotent_SoTapsDoNotRepeatTheToast" fullname="LGH.Tests.AchievementServiceTests.Evaluate_IsIdempotent_SoTapsDoNotRepeatTheToast" methodname="Evaluate_IsIdempotent_SoTapsDoNotRepeatTheToast" classname="LGH.Tests.AchievementServiceTests" runstate="Runnable" seed="200615486" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.001085" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1011" name="Evaluate_ReturnsEveryBadgeEarnedAtOnce" fullname="LGH.Tests.AchievementServiceTests.Evaluate_ReturnsEveryBadgeEarnedAtOnce" methodname="Evaluate_ReturnsEveryBadgeEarnedAtOnce" classname="LGH.Tests.AchievementServiceTests" runstate="Runnable" seed="965524585" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000206" asserts="0">
+            <test-case id="1011" name="Evaluate_ReturnsEveryBadgeEarnedAtOnce" fullname="LGH.Tests.AchievementServiceTests.Evaluate_ReturnsEveryBadgeEarnedAtOnce" methodname="Evaluate_ReturnsEveryBadgeEarnedAtOnce" classname="LGH.Tests.AchievementServiceTests" runstate="Runnable" seed="1831357289" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000221" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1004" name="HarvestedCrop_NeedsThatParticularCrop" fullname="LGH.Tests.AchievementServiceTests.HarvestedCrop_NeedsThatParticularCrop" methodname="HarvestedCrop_NeedsThatParticularCrop" classname="LGH.Tests.AchievementServiceTests" runstate="Runnable" seed="807160392" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000316" asserts="0">
+            <test-case id="1004" name="HarvestedCrop_NeedsThatParticularCrop" fullname="LGH.Tests.AchievementServiceTests.HarvestedCrop_NeedsThatParticularCrop" methodname="HarvestedCrop_NeedsThatParticularCrop" classname="LGH.Tests.AchievementServiceTests" runstate="Runnable" seed="894891298" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000329" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1007" name="HarvestedCrop_WithNoCropId_NeverUnlocks" fullname="LGH.Tests.AchievementServiceTests.HarvestedCrop_WithNoCropId_NeverUnlocks" methodname="HarvestedCrop_WithNoCropId_NeverUnlocks" classname="LGH.Tests.AchievementServiceTests" runstate="Runnable" seed="1682574795" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000153" asserts="0">
+            <test-case id="1007" name="HarvestedCrop_WithNoCropId_NeverUnlocks" fullname="LGH.Tests.AchievementServiceTests.HarvestedCrop_WithNoCropId_NeverUnlocks" methodname="HarvestedCrop_WithNoCropId_NeverUnlocks" classname="LGH.Tests.AchievementServiceTests" runstate="Runnable" seed="111605744" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000185" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1005" name="HarvestedEveryCrop_NeedsTheWholeCatalogue" fullname="LGH.Tests.AchievementServiceTests.HarvestedEveryCrop_NeedsTheWholeCatalogue" methodname="HarvestedEveryCrop_NeedsTheWholeCatalogue" classname="LGH.Tests.AchievementServiceTests" runstate="Runnable" seed="209546935" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000366" asserts="0">
+            <test-case id="1005" name="HarvestedEveryCrop_NeedsTheWholeCatalogue" fullname="LGH.Tests.AchievementServiceTests.HarvestedEveryCrop_NeedsTheWholeCatalogue" methodname="HarvestedEveryCrop_NeedsTheWholeCatalogue" classname="LGH.Tests.AchievementServiceTests" runstate="Runnable" seed="1219209696" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000517" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1006" name="HarvestedEveryCrop_WithNoCatalogue_StaysLocked" fullname="LGH.Tests.AchievementServiceTests.HarvestedEveryCrop_WithNoCatalogue_StaysLocked" methodname="HarvestedEveryCrop_WithNoCatalogue_StaysLocked" classname="LGH.Tests.AchievementServiceTests" runstate="Runnable" seed="1837999863" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000190" asserts="0">
+            <test-case id="1006" name="HarvestedEveryCrop_WithNoCatalogue_StaysLocked" fullname="LGH.Tests.AchievementServiceTests.HarvestedEveryCrop_WithNoCatalogue_StaysLocked" methodname="HarvestedEveryCrop_WithNoCatalogue_StaysLocked" classname="LGH.Tests.AchievementServiceTests" runstate="Runnable" seed="70198219" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000233" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1009" name="LessonRead_CountsCompletedLessons" fullname="LGH.Tests.AchievementServiceTests.LessonRead_CountsCompletedLessons" methodname="LessonRead_CountsCompletedLessons" classname="LGH.Tests.AchievementServiceTests" runstate="Runnable" seed="580958741" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000270" asserts="0">
+            <test-case id="1009" name="LessonRead_CountsCompletedLessons" fullname="LGH.Tests.AchievementServiceTests.LessonRead_CountsCompletedLessons" methodname="LessonRead_CountsCompletedLessons" classname="LGH.Tests.AchievementServiceTests" runstate="Runnable" seed="460411123" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000340" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1010" name="PerfectQuiz_NeedsAFullScore" fullname="LGH.Tests.AchievementServiceTests.PerfectQuiz_NeedsAFullScore" methodname="PerfectQuiz_NeedsAFullScore" classname="LGH.Tests.AchievementServiceTests" runstate="Runnable" seed="591618226" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000840" asserts="0">
+            <test-case id="1010" name="PerfectQuiz_NeedsAFullScore" fullname="LGH.Tests.AchievementServiceTests.PerfectQuiz_NeedsAFullScore" methodname="PerfectQuiz_NeedsAFullScore" classname="LGH.Tests.AchievementServiceTests" runstate="Runnable" seed="264513445" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000830" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1008" name="PointsAndCoins_ReadFromTheProfileNotTheStats" fullname="LGH.Tests.AchievementServiceTests.PointsAndCoins_ReadFromTheProfileNotTheStats" methodname="PointsAndCoins_ReadFromTheProfileNotTheStats" classname="LGH.Tests.AchievementServiceTests" runstate="Runnable" seed="515274926" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000162" asserts="0">
+            <test-case id="1008" name="PointsAndCoins_ReadFromTheProfileNotTheStats" fullname="LGH.Tests.AchievementServiceTests.PointsAndCoins_ReadFromTheProfileNotTheStats" methodname="PointsAndCoins_ReadFromTheProfileNotTheStats" classname="LGH.Tests.AchievementServiceTests" runstate="Runnable" seed="1578518" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000169" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1013" name="Progress01_NeverExceedsOne" fullname="LGH.Tests.AchievementServiceTests.Progress01_NeverExceedsOne" methodname="Progress01_NeverExceedsOne" classname="LGH.Tests.AchievementServiceTests" runstate="Runnable" seed="893505704" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000892" asserts="0">
+            <test-case id="1013" name="Progress01_NeverExceedsOne" fullname="LGH.Tests.AchievementServiceTests.Progress01_NeverExceedsOne" methodname="Progress01_NeverExceedsOne" classname="LGH.Tests.AchievementServiceTests" runstate="Runnable" seed="1142938691" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000924" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1012" name="Progress01_ReportsPartialProgress" fullname="LGH.Tests.AchievementServiceTests.Progress01_ReportsPartialProgress" methodname="Progress01_ReportsPartialProgress" classname="LGH.Tests.AchievementServiceTests" runstate="Runnable" seed="1501428936" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000168" asserts="0">
+            <test-case id="1012" name="Progress01_ReportsPartialProgress" fullname="LGH.Tests.AchievementServiceTests.Progress01_ReportsPartialProgress" methodname="Progress01_ReportsPartialProgress" classname="LGH.Tests.AchievementServiceTests" runstate="Runnable" seed="624255550" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000157" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
           </test-suite>
-          <test-suite type="TestFixture" id="1019" name="GardenServiceTests" fullname="LGH.Tests.GardenServiceTests" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" testcasecount="16" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.009681" total="16" passed="16" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <test-suite type="TestFixture" id="1019" name="GardenServiceTests" fullname="LGH.Tests.GardenServiceTests" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" testcasecount="16" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.010287" total="16" passed="16" failed="0" inconclusive="0" skipped="0" asserts="0">
             <properties />
-            <test-case id="1034" name="CompleteQuiz_RecordsTheAttemptAndPaysOnce" fullname="LGH.Tests.GardenServiceTests.CompleteQuiz_RecordsTheAttemptAndPaysOnce" methodname="CompleteQuiz_RecordsTheAttemptAndPaysOnce" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" seed="1727731144" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000228" asserts="0">
+            <test-case id="1034" name="CompleteQuiz_RecordsTheAttemptAndPaysOnce" fullname="LGH.Tests.GardenServiceTests.CompleteQuiz_RecordsTheAttemptAndPaysOnce" methodname="CompleteQuiz_RecordsTheAttemptAndPaysOnce" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" seed="651314731" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000246" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1032" name="MixedGarden_EachPlotGrowsOnItsOwnSchedule" fullname="LGH.Tests.GardenServiceTests.MixedGarden_EachPlotGrowsOnItsOwnSchedule" methodname="MixedGarden_EachPlotGrowsOnItsOwnSchedule" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" seed="1312069156" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.003836" asserts="0">
+            <test-case id="1032" name="MixedGarden_EachPlotGrowsOnItsOwnSchedule" fullname="LGH.Tests.GardenServiceTests.MixedGarden_EachPlotGrowsOnItsOwnSchedule" methodname="MixedGarden_EachPlotGrowsOnItsOwnSchedule" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" seed="1725937978" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.004720" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1033" name="NewProfile_HasNoSeedChosenYet" fullname="LGH.Tests.GardenServiceTests.NewProfile_HasNoSeedChosenYet" methodname="NewProfile_HasNoSeedChosenYet" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" seed="214125995" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000146" asserts="0">
+            <test-case id="1033" name="NewProfile_HasNoSeedChosenYet" fullname="LGH.Tests.GardenServiceTests.NewProfile_HasNoSeedChosenYet" methodname="NewProfile_HasNoSeedChosenYet" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" seed="372194548" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000124" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1027" name="NextAction_PredictsWhatTheTapWillDo" fullname="LGH.Tests.GardenServiceTests.NextAction_PredictsWhatTheTapWillDo" methodname="NextAction_PredictsWhatTheTapWillDo" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" seed="1518034712" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000391" asserts="0">
+            <test-case id="1027" name="NextAction_PredictsWhatTheTapWillDo" fullname="LGH.Tests.GardenServiceTests.NextAction_PredictsWhatTheTapWillDo" methodname="NextAction_PredictsWhatTheTapWillDo" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" seed="2099943122" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000265" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1024" name="Tap_AfterHarvest_PlantsAgain" fullname="LGH.Tests.GardenServiceTests.Tap_AfterHarvest_PlantsAgain" methodname="Tap_AfterHarvest_PlantsAgain" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" seed="2014537005" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000183" asserts="0">
+            <test-case id="1024" name="Tap_AfterHarvest_PlantsAgain" fullname="LGH.Tests.GardenServiceTests.Tap_AfterHarvest_PlantsAgain" methodname="Tap_AfterHarvest_PlantsAgain" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" seed="1420950575" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000199" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1020" name="Tap_EmptyPlot_PlantsASeed" fullname="LGH.Tests.GardenServiceTests.Tap_EmptyPlot_PlantsASeed" methodname="Tap_EmptyPlot_PlantsASeed" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" seed="317707888" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000212" asserts="0">
+            <test-case id="1020" name="Tap_EmptyPlot_PlantsASeed" fullname="LGH.Tests.GardenServiceTests.Tap_EmptyPlot_PlantsASeed" methodname="Tap_EmptyPlot_PlantsASeed" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" seed="803949241" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000202" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1021" name="Tap_HealthyPlant_DoesNothingAndPaysNothing" fullname="LGH.Tests.GardenServiceTests.Tap_HealthyPlant_DoesNothingAndPaysNothing" methodname="Tap_HealthyPlant_DoesNothingAndPaysNothing" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" seed="46775177" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000174" asserts="0">
+            <test-case id="1021" name="Tap_HealthyPlant_DoesNothingAndPaysNothing" fullname="LGH.Tests.GardenServiceTests.Tap_HealthyPlant_DoesNothingAndPaysNothing" methodname="Tap_HealthyPlant_DoesNothingAndPaysNothing" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" seed="176145009" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000159" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1029" name="Tap_OnAnOccupiedPlot_IgnoresTheSelectedSeed" fullname="LGH.Tests.GardenServiceTests.Tap_OnAnOccupiedPlot_IgnoresTheSelectedSeed" methodname="Tap_OnAnOccupiedPlot_IgnoresTheSelectedSeed" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" seed="428427050" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000193" asserts="0">
+            <test-case id="1029" name="Tap_OnAnOccupiedPlot_IgnoresTheSelectedSeed" fullname="LGH.Tests.GardenServiceTests.Tap_OnAnOccupiedPlot_IgnoresTheSelectedSeed" methodname="Tap_OnAnOccupiedPlot_IgnoresTheSelectedSeed" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" seed="968305555" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000171" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1031" name="Tap_OnAPlantWhoseCropIsGone_IsHarmless" fullname="LGH.Tests.GardenServiceTests.Tap_OnAPlantWhoseCropIsGone_IsHarmless" methodname="Tap_OnAPlantWhoseCropIsGone_IsHarmless" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" seed="483160308" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000186" asserts="0">
+            <test-case id="1031" name="Tap_OnAPlantWhoseCropIsGone_IsHarmless" fullname="LGH.Tests.GardenServiceTests.Tap_OnAPlantWhoseCropIsGone_IsHarmless" methodname="Tap_OnAPlantWhoseCropIsGone_IsHarmless" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" seed="1600866956" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000197" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1026" name="Tap_OnlyAffectsTheTappedPlot" fullname="LGH.Tests.GardenServiceTests.Tap_OnlyAffectsTheTappedPlot" methodname="Tap_OnlyAffectsTheTappedPlot" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" seed="1702839453" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000150" asserts="0">
+            <test-case id="1026" name="Tap_OnlyAffectsTheTappedPlot" fullname="LGH.Tests.GardenServiceTests.Tap_OnlyAffectsTheTappedPlot" methodname="Tap_OnlyAffectsTheTappedPlot" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" seed="1986289503" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000146" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1023" name="Tap_RipePlant_HarvestsAndClearsThePlot" fullname="LGH.Tests.GardenServiceTests.Tap_RipePlant_HarvestsAndClearsThePlot" methodname="Tap_RipePlant_HarvestsAndClearsThePlot" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" seed="1951433274" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000189" asserts="0">
+            <test-case id="1023" name="Tap_RipePlant_HarvestsAndClearsThePlot" fullname="LGH.Tests.GardenServiceTests.Tap_RipePlant_HarvestsAndClearsThePlot" methodname="Tap_RipePlant_HarvestsAndClearsThePlot" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" seed="1203653323" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000193" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1022" name="Tap_ThirstyPlant_WatersItAndPays" fullname="LGH.Tests.GardenServiceTests.Tap_ThirstyPlant_WatersItAndPays" methodname="Tap_ThirstyPlant_WatersItAndPays" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" seed="1864815104" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000197" asserts="0">
+            <test-case id="1022" name="Tap_ThirstyPlant_WatersItAndPays" fullname="LGH.Tests.GardenServiceTests.Tap_ThirstyPlant_WatersItAndPays" methodname="Tap_ThirstyPlant_WatersItAndPays" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" seed="1894777084" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000157" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1028" name="Tap_UsesThePlantsOwnRules_NotTheSelectedSeeds" fullname="LGH.Tests.GardenServiceTests.Tap_UsesThePlantsOwnRules_NotTheSelectedSeeds" methodname="Tap_UsesThePlantsOwnRules_NotTheSelectedSeeds" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" seed="538595990" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000315" asserts="0">
+            <test-case id="1028" name="Tap_UsesThePlantsOwnRules_NotTheSelectedSeeds" fullname="LGH.Tests.GardenServiceTests.Tap_UsesThePlantsOwnRules_NotTheSelectedSeeds" methodname="Tap_UsesThePlantsOwnRules_NotTheSelectedSeeds" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" seed="1742625225" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000256" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1025" name="Tap_WeedyPlant_PullsAWeedBeforeWatering" fullname="LGH.Tests.GardenServiceTests.Tap_WeedyPlant_PullsAWeedBeforeWatering" methodname="Tap_WeedyPlant_PullsAWeedBeforeWatering" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" seed="1820698513" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000171" asserts="0">
+            <test-case id="1025" name="Tap_WeedyPlant_PullsAWeedBeforeWatering" fullname="LGH.Tests.GardenServiceTests.Tap_WeedyPlant_PullsAWeedBeforeWatering" methodname="Tap_WeedyPlant_PullsAWeedBeforeWatering" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" seed="2031264428" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000178" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1030" name="Tap_WithAnUnknownSeed_PlantsNothing" fullname="LGH.Tests.GardenServiceTests.Tap_WithAnUnknownSeed_PlantsNothing" methodname="Tap_WithAnUnknownSeed_PlantsNothing" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" seed="35314139" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000142" asserts="0">
+            <test-case id="1030" name="Tap_WithAnUnknownSeed_PlantsNothing" fullname="LGH.Tests.GardenServiceTests.Tap_WithAnUnknownSeed_PlantsNothing" methodname="Tap_WithAnUnknownSeed_PlantsNothing" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" seed="356599086" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000144" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1035" name="UnlockAchievement_IsIdempotent" fullname="LGH.Tests.GardenServiceTests.UnlockAchievement_IsIdempotent" methodname="UnlockAchievement_IsIdempotent" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" seed="424423587" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000290" asserts="0">
+            <test-case id="1035" name="UnlockAchievement_IsIdempotent" fullname="LGH.Tests.GardenServiceTests.UnlockAchievement_IsIdempotent" methodname="UnlockAchievement_IsIdempotent" classname="LGH.Tests.GardenServiceTests" runstate="Runnable" seed="1417652307" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000402" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
           </test-suite>
-          <test-suite type="TestFixture" id="1036" name="GrowthSimulatorTests" fullname="LGH.Tests.GrowthSimulatorTests" classname="LGH.Tests.GrowthSimulatorTests" runstate="Runnable" testcasecount="12" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.004514" total="12" passed="12" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <test-suite type="TestFixture" id="1036" name="GrowthSimulatorTests" fullname="LGH.Tests.GrowthSimulatorTests" classname="LGH.Tests.GrowthSimulatorTests" runstate="Runnable" testcasecount="15" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.009803" total="15" passed="15" failed="0" inconclusive="0" skipped="0" asserts="0">
             <properties />
-            <test-case id="1038" name="Advance_AcrossStageBoundary_CarriesRemainderIntoNextStage" fullname="LGH.Tests.GrowthSimulatorTests.Advance_AcrossStageBoundary_CarriesRemainderIntoNextStage" methodname="Advance_AcrossStageBoundary_CarriesRemainderIntoNextStage" classname="LGH.Tests.GrowthSimulatorTests" runstate="Runnable" seed="982364495" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000534" asserts="0">
+            <test-case id="1038" name="Advance_AcrossStageBoundary_CarriesRemainderIntoNextStage" fullname="LGH.Tests.GrowthSimulatorTests.Advance_AcrossStageBoundary_CarriesRemainderIntoNextStage" methodname="Advance_AcrossStageBoundary_CarriesRemainderIntoNextStage" classname="LGH.Tests.GrowthSimulatorTests" runstate="Runnable" seed="1659437434" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000503" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1042" name="Advance_ClockMovedBackwards_NeverRewindsProgress" fullname="LGH.Tests.GrowthSimulatorTests.Advance_ClockMovedBackwards_NeverRewindsProgress" methodname="Advance_ClockMovedBackwards_NeverRewindsProgress" classname="LGH.Tests.GrowthSimulatorTests" runstate="Runnable" seed="90211775" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000150" asserts="0">
+            <test-case id="1042" name="Advance_ClockMovedBackwards_NeverRewindsProgress" fullname="LGH.Tests.GrowthSimulatorTests.Advance_ClockMovedBackwards_NeverRewindsProgress" methodname="Advance_ClockMovedBackwards_NeverRewindsProgress" classname="LGH.Tests.GrowthSimulatorTests" runstate="Runnable" seed="84356198" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000184" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1041" name="Advance_IsIdempotent_OnceCaughtUp" fullname="LGH.Tests.GrowthSimulatorTests.Advance_IsIdempotent_OnceCaughtUp" methodname="Advance_IsIdempotent_OnceCaughtUp" classname="LGH.Tests.GrowthSimulatorTests" runstate="Runnable" seed="1005294751" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000101" asserts="0">
+            <test-case id="1041" name="Advance_IsIdempotent_OnceCaughtUp" fullname="LGH.Tests.GrowthSimulatorTests.Advance_IsIdempotent_OnceCaughtUp" methodname="Advance_IsIdempotent_OnceCaughtUp" classname="LGH.Tests.GrowthSimulatorTests" runstate="Runnable" seed="1173024455" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000128" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1040" name="Advance_LongAbsence_ClampsAtFinalStage" fullname="LGH.Tests.GrowthSimulatorTests.Advance_LongAbsence_ClampsAtFinalStage" methodname="Advance_LongAbsence_ClampsAtFinalStage" classname="LGH.Tests.GrowthSimulatorTests" runstate="Runnable" seed="2041375314" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000140" asserts="0">
+            <test-suite type="ParameterizedMethod" id="1047" name="Advance_LeftUnwateredForAWholeCycle_NeverMatures" fullname="LGH.Tests.GrowthSimulatorTests.Advance_LeftUnwateredForAWholeCycle_NeverMatures" classname="LGH.Tests.GrowthSimulatorTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.004657" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1045" name="Advance_LeftUnwateredForAWholeCycle_NeverMatures(True)" fullname="LGH.Tests.GrowthSimulatorTests.Advance_LeftUnwateredForAWholeCycle_NeverMatures(True)" methodname="Advance_LeftUnwateredForAWholeCycle_NeverMatures" classname="LGH.Tests.GrowthSimulatorTests" runstate="Runnable" seed="1485231147" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.003938" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1046" name="Advance_LeftUnwateredForAWholeCycle_NeverMatures(False)" fullname="LGH.Tests.GrowthSimulatorTests.Advance_LeftUnwateredForAWholeCycle_NeverMatures(False)" methodname="Advance_LeftUnwateredForAWholeCycle_NeverMatures" classname="LGH.Tests.GrowthSimulatorTests" runstate="Runnable" seed="451299924" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000105" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1040" name="Advance_LongAbsence_ClampsAtFinalStage" fullname="LGH.Tests.GrowthSimulatorTests.Advance_LongAbsence_ClampsAtFinalStage" methodname="Advance_LongAbsence_ClampsAtFinalStage" classname="LGH.Tests.GrowthSimulatorTests" runstate="Runnable" seed="442701150" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000184" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1037" name="Advance_PartialStage_BanksProgressWithoutAdvancing" fullname="LGH.Tests.GrowthSimulatorTests.Advance_PartialStage_BanksProgressWithoutAdvancing" methodname="Advance_PartialStage_BanksProgressWithoutAdvancing" classname="LGH.Tests.GrowthSimulatorTests" runstate="Runnable" seed="1830511267" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000128" asserts="0">
+            <test-case id="1037" name="Advance_PartialStage_BanksProgressWithoutAdvancing" fullname="LGH.Tests.GrowthSimulatorTests.Advance_PartialStage_BanksProgressWithoutAdvancing" methodname="Advance_PartialStage_BanksProgressWithoutAdvancing" classname="LGH.Tests.GrowthSimulatorTests" runstate="Runnable" seed="1628962986" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000144" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1043" name="Advance_WhenWaterRunsOut_GrowthStopsAtThatMoment" fullname="LGH.Tests.GrowthSimulatorTests.Advance_WhenWaterRunsOut_GrowthStopsAtThatMoment" methodname="Advance_WhenWaterRunsOut_GrowthStopsAtThatMoment" classname="LGH.Tests.GrowthSimulatorTests" runstate="Runnable" seed="1426067533" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000232" asserts="0">
+            <test-case id="1048" name="Advance_WateredThroughTheSameElapsedTime_Matures" fullname="LGH.Tests.GrowthSimulatorTests.Advance_WateredThroughTheSameElapsedTime_Matures" methodname="Advance_WateredThroughTheSameElapsedTime_Matures" classname="LGH.Tests.GrowthSimulatorTests" runstate="Runnable" seed="1597698481" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000269" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1045" name="Advance_WhenWeedsReachThreshold_GrowthStalls" fullname="LGH.Tests.GrowthSimulatorTests.Advance_WhenWeedsReachThreshold_GrowthStalls" methodname="Advance_WhenWeedsReachThreshold_GrowthStalls" classname="LGH.Tests.GrowthSimulatorTests" runstate="Runnable" seed="2106032735" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000198" asserts="0">
+            <test-case id="1043" name="Advance_WhenWaterRunsOut_GrowthStopsAtThatMoment" fullname="LGH.Tests.GrowthSimulatorTests.Advance_WhenWaterRunsOut_GrowthStopsAtThatMoment" methodname="Advance_WhenWaterRunsOut_GrowthStopsAtThatMoment" classname="LGH.Tests.GrowthSimulatorTests" runstate="Runnable" seed="1596277121" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000230" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1039" name="Advance_WhileAppWasClosed_GrowsOnTheWallClock" fullname="LGH.Tests.GrowthSimulatorTests.Advance_WhileAppWasClosed_GrowsOnTheWallClock" methodname="Advance_WhileAppWasClosed_GrowsOnTheWallClock" classname="LGH.Tests.GrowthSimulatorTests" runstate="Runnable" seed="166101934" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000166" asserts="0">
+            <test-case id="1049" name="Advance_WhenWeedsReachThreshold_GrowthStalls" fullname="LGH.Tests.GrowthSimulatorTests.Advance_WhenWeedsReachThreshold_GrowthStalls" methodname="Advance_WhenWeedsReachThreshold_GrowthStalls" classname="LGH.Tests.GrowthSimulatorTests" runstate="Runnable" seed="1478763737" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000238" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1046" name="RemoveWeed_ClearsOneWeed_AndReportsWhenThereAreNone" fullname="LGH.Tests.GrowthSimulatorTests.RemoveWeed_ClearsOneWeed_AndReportsWhenThereAreNone" methodname="RemoveWeed_ClearsOneWeed_AndReportsWhenThereAreNone" classname="LGH.Tests.GrowthSimulatorTests" runstate="Runnable" seed="2065773626" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000183" asserts="0">
+            <test-case id="1039" name="Advance_WhileAppWasClosed_GrowsOnTheWallClock" fullname="LGH.Tests.GrowthSimulatorTests.Advance_WhileAppWasClosed_GrowsOnTheWallClock" methodname="Advance_WhileAppWasClosed_GrowsOnTheWallClock" classname="LGH.Tests.GrowthSimulatorTests" runstate="Runnable" seed="1706606502" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000150" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1048" name="StageProgress01_StaysWithinRange" fullname="LGH.Tests.GrowthSimulatorTests.StageProgress01_StaysWithinRange" methodname="StageProgress01_StaysWithinRange" classname="LGH.Tests.GrowthSimulatorTests" runstate="Runnable" seed="1425396471" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000257" asserts="0">
+            <test-case id="1050" name="RemoveWeed_ClearsOneWeed_AndReportsWhenThereAreNone" fullname="LGH.Tests.GrowthSimulatorTests.RemoveWeed_ClearsOneWeed_AndReportsWhenThereAreNone" methodname="RemoveWeed_ClearsOneWeed_AndReportsWhenThereAreNone" classname="LGH.Tests.GrowthSimulatorTests" runstate="Runnable" seed="1425970569" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000181" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1047" name="TryHarvest_OnlySucceedsWhenMature" fullname="LGH.Tests.GrowthSimulatorTests.TryHarvest_OnlySucceedsWhenMature" methodname="TryHarvest_OnlySucceedsWhenMature" classname="LGH.Tests.GrowthSimulatorTests" runstate="Runnable" seed="2123768596" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000222" asserts="0">
+            <test-case id="1052" name="StageProgress01_StaysWithinRange" fullname="LGH.Tests.GrowthSimulatorTests.StageProgress01_StaysWithinRange" methodname="StageProgress01_StaysWithinRange" classname="LGH.Tests.GrowthSimulatorTests" runstate="Runnable" seed="72867946" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000193" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1044" name="Water_RefillsMeter_AndLetsGrowthResume" fullname="LGH.Tests.GrowthSimulatorTests.Water_RefillsMeter_AndLetsGrowthResume" methodname="Water_RefillsMeter_AndLetsGrowthResume" classname="LGH.Tests.GrowthSimulatorTests" runstate="Runnable" seed="2012535561" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000186" asserts="0">
+            <test-case id="1051" name="TryHarvest_OnlySucceedsWhenMature" fullname="LGH.Tests.GrowthSimulatorTests.TryHarvest_OnlySucceedsWhenMature" methodname="TryHarvest_OnlySucceedsWhenMature" classname="LGH.Tests.GrowthSimulatorTests" runstate="Runnable" seed="2044353645" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000109" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1044" name="Water_RefillsMeter_AndLetsGrowthResume" fullname="LGH.Tests.GrowthSimulatorTests.Water_RefillsMeter_AndLetsGrowthResume" methodname="Water_RefillsMeter_AndLetsGrowthResume" classname="LGH.Tests.GrowthSimulatorTests" runstate="Runnable" seed="1803653372" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000186" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
           </test-suite>
-          <test-suite type="TestFixture" id="1014" name="PlayerStatsTests" fullname="LGH.Tests.PlayerStatsTests" classname="LGH.Tests.PlayerStatsTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.002315" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <test-suite type="TestFixture" id="1053" name="LoadProgressTests" fullname="LGH.Tests.LoadProgressTests" classname="LGH.Tests.LoadProgressTests" runstate="Runnable" testcasecount="9" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.003833" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0">
             <properties />
-            <test-case id="1016" name="HarvestStats_SurviveThePlotBeingCleared" fullname="LGH.Tests.PlayerStatsTests.HarvestStats_SurviveThePlotBeingCleared" methodname="HarvestStats_SurviveThePlotBeingCleared" classname="LGH.Tests.PlayerStatsTests" runstate="Runnable" seed="1723750457" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000141" asserts="0">
+            <test-case id="1056" name="BothFinished_IsFullAndReady" fullname="LGH.Tests.LoadProgressTests.BothFinished_IsFullAndReady" methodname="BothFinished_IsFullAndReady" classname="LGH.Tests.LoadProgressTests" runstate="Runnable" seed="1661160796" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000240" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1018" name="Migrate_OldSaveWithoutStats_GetsAnEmptySetOfThem" fullname="LGH.Tests.PlayerStatsTests.Migrate_OldSaveWithoutStats_GetsAnEmptySetOfThem" methodname="Migrate_OldSaveWithoutStats_GetsAnEmptySetOfThem" classname="LGH.Tests.PlayerStatsTests" runstate="Runnable" seed="1322406025" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000297" asserts="0">
+            <test-case id="1055" name="ContentLoadedButSceneNotReady_IsNotFull" fullname="LGH.Tests.LoadProgressTests.ContentLoadedButSceneNotReady_IsNotFull" methodname="ContentLoadedButSceneNotReady_IsNotFull" classname="LGH.Tests.LoadProgressTests" runstate="Runnable" seed="1261541422" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000532" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1017" name="RecordHarvest_KeepsCropIdsUnique" fullname="LGH.Tests.PlayerStatsTests.RecordHarvest_KeepsCropIdsUnique" methodname="RecordHarvest_KeepsCropIdsUnique" classname="LGH.Tests.PlayerStatsTests" runstate="Runnable" seed="1556033355" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000150" asserts="0">
+            <test-case id="1058" name="FillNeverGoesBackwards_AsEitherPhaseAdvances" fullname="LGH.Tests.LoadProgressTests.FillNeverGoesBackwards_AsEitherPhaseAdvances" methodname="FillNeverGoesBackwards_AsEitherPhaseAdvances" classname="LGH.Tests.LoadProgressTests" runstate="Runnable" seed="2011443139" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000757" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1015" name="Tap_RecordsWhatTheChildActuallyDid" fullname="LGH.Tests.PlayerStatsTests.Tap_RecordsWhatTheChildActuallyDid" methodname="Tap_RecordsWhatTheChildActuallyDid" classname="LGH.Tests.PlayerStatsTests" runstate="Runnable" seed="739679181" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000655" asserts="0">
+            <test-case id="1059" name="NoStepsToRun_CountsAsLoaded" fullname="LGH.Tests.LoadProgressTests.NoStepsToRun_CountsAsLoaded" methodname="NoStepsToRun_CountsAsLoaded" classname="LGH.Tests.LoadProgressTests" runstate="Runnable" seed="322271657" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000112" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1061" name="OutOfRangeInputs_AreClamped" fullname="LGH.Tests.LoadProgressTests.OutOfRangeInputs_AreClamped" methodname="OutOfRangeInputs_AreClamped" classname="LGH.Tests.LoadProgressTests" runstate="Runnable" seed="712692758" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000108" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1062" name="PhasesAdvanceIndependently" fullname="LGH.Tests.LoadProgressTests.PhasesAdvanceIndependently" methodname="PhasesAdvanceIndependently" classname="LGH.Tests.LoadProgressTests" runstate="Runnable" seed="1240279809" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000127" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1054" name="SceneDoneButContentNotLoaded_IsNotFull" fullname="LGH.Tests.LoadProgressTests.SceneDoneButContentNotLoaded_IsNotFull" methodname="SceneDoneButContentNotLoaded_IsNotFull" classname="LGH.Tests.LoadProgressTests" runstate="Runnable" seed="1272595455" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000149" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1060" name="SceneProgressAHairUnderCeiling_IsStillReady" fullname="LGH.Tests.LoadProgressTests.SceneProgressAHairUnderCeiling_IsStillReady" methodname="SceneProgressAHairUnderCeiling_IsStillReady" classname="LGH.Tests.LoadProgressTests" runstate="Runnable" seed="1099783877" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000101" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1057" name="SceneProgressAtCeiling_CountsAsWholeScenePhase" fullname="LGH.Tests.LoadProgressTests.SceneProgressAtCeiling_CountsAsWholeScenePhase" methodname="SceneProgressAtCeiling_CountsAsWholeScenePhase" classname="LGH.Tests.LoadProgressTests" runstate="Runnable" seed="1550996772" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000132" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
           </test-suite>
-          <test-suite type="TestFixture" id="1074" name="QuizRewardTests" fullname="LGH.Tests.QuizRewardTests" classname="LGH.Tests.QuizRewardTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.001762" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <test-suite type="TestFixture" id="1014" name="PlayerStatsTests" fullname="LGH.Tests.PlayerStatsTests" classname="LGH.Tests.PlayerStatsTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.002297" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
             <properties />
-            <test-case id="1077" name="ADifferentQuiz_StillPaysInFull" fullname="LGH.Tests.QuizRewardTests.ADifferentQuiz_StillPaysInFull" methodname="ADifferentQuiz_StillPaysInFull" classname="LGH.Tests.QuizRewardTests" runstate="Runnable" seed="1448559068" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000163" asserts="0">
+            <test-case id="1016" name="HarvestStats_SurviveThePlotBeingCleared" fullname="LGH.Tests.PlayerStatsTests.HarvestStats_SurviveThePlotBeingCleared" methodname="HarvestStats_SurviveThePlotBeingCleared" classname="LGH.Tests.PlayerStatsTests" runstate="Runnable" seed="169531472" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000160" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1079" name="CompleteLesson_IsRecordedOnce" fullname="LGH.Tests.QuizRewardTests.CompleteLesson_IsRecordedOnce" methodname="CompleteLesson_IsRecordedOnce" classname="LGH.Tests.QuizRewardTests" runstate="Runnable" seed="2124846888" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000132" asserts="0">
+            <test-case id="1018" name="Migrate_OldSaveWithoutStats_GetsAnEmptySetOfThem" fullname="LGH.Tests.PlayerStatsTests.Migrate_OldSaveWithoutStats_GetsAnEmptySetOfThem" methodname="Migrate_OldSaveWithoutStats_GetsAnEmptySetOfThem" classname="LGH.Tests.PlayerStatsTests" runstate="Runnable" seed="216327107" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000310" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1075" name="FirstCompletion_PaysInFull" fullname="LGH.Tests.QuizRewardTests.FirstCompletion_PaysInFull" methodname="FirstCompletion_PaysInFull" classname="LGH.Tests.QuizRewardTests" runstate="Runnable" seed="453258975" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000139" asserts="0">
+            <test-case id="1017" name="RecordHarvest_KeepsCropIdsUnique" fullname="LGH.Tests.PlayerStatsTests.RecordHarvest_KeepsCropIdsUnique" methodname="RecordHarvest_KeepsCropIdsUnique" classname="LGH.Tests.PlayerStatsTests" runstate="Runnable" seed="264201693" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000158" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1078" name="HasCompletedQuiz_ReflectsHistory" fullname="LGH.Tests.QuizRewardTests.HasCompletedQuiz_ReflectsHistory" methodname="HasCompletedQuiz_ReflectsHistory" classname="LGH.Tests.QuizRewardTests" runstate="Runnable" seed="617134951" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000166" asserts="0">
-              <properties>
-                <property name="retryIteration" value="0" />
-                <property name="repeatIteration" value="0" />
-              </properties>
-            </test-case>
-            <test-case id="1076" name="Retake_PaysLessAndNoCoins" fullname="LGH.Tests.QuizRewardTests.Retake_PaysLessAndNoCoins" methodname="Retake_PaysLessAndNoCoins" classname="LGH.Tests.QuizRewardTests" runstate="Runnable" seed="2111551778" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000243" asserts="0">
+            <test-case id="1015" name="Tap_RecordsWhatTheChildActuallyDid" fullname="LGH.Tests.PlayerStatsTests.Tap_RecordsWhatTheChildActuallyDid" methodname="Tap_RecordsWhatTheChildActuallyDid" classname="LGH.Tests.PlayerStatsTests" runstate="Runnable" seed="1093248735" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000674" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
           </test-suite>
-          <test-suite type="TestFixture" id="1064" name="QuizSessionTests" fullname="LGH.Tests.QuizSessionTests" classname="LGH.Tests.QuizSessionTests" runstate="Runnable" testcasecount="9" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.006177" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <test-suite type="TestFixture" id="1088" name="QuizRewardTests" fullname="LGH.Tests.QuizRewardTests" classname="LGH.Tests.QuizRewardTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.001849" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
             <properties />
-            <test-case id="1067" name="Answer_CorrectChoice_CountsOnce" fullname="LGH.Tests.QuizSessionTests.Answer_CorrectChoice_CountsOnce" methodname="Answer_CorrectChoice_CountsOnce" classname="LGH.Tests.QuizSessionTests" runstate="Runnable" seed="1669927023" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.001568" asserts="0">
+            <test-case id="1091" name="ADifferentQuiz_StillPaysInFull" fullname="LGH.Tests.QuizRewardTests.ADifferentQuiz_StillPaysInFull" methodname="ADifferentQuiz_StillPaysInFull" classname="LGH.Tests.QuizRewardTests" runstate="Runnable" seed="1639738870" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000179" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1068" name="Answer_Twice_IsIgnoredSoHammeringCannotFarmPoints" fullname="LGH.Tests.QuizSessionTests.Answer_Twice_IsIgnoredSoHammeringCannotFarmPoints" methodname="Answer_Twice_IsIgnoredSoHammeringCannotFarmPoints" classname="LGH.Tests.QuizSessionTests" runstate="Runnable" seed="2116274148" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000181" asserts="0">
+            <test-case id="1093" name="CompleteLesson_IsRecordedOnce" fullname="LGH.Tests.QuizRewardTests.CompleteLesson_IsRecordedOnce" methodname="CompleteLesson_IsRecordedOnce" classname="LGH.Tests.QuizRewardTests" runstate="Runnable" seed="1766101327" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000152" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1069" name="Answer_WrongChoice_DoesNotCountButStillExplains" fullname="LGH.Tests.QuizSessionTests.Answer_WrongChoice_DoesNotCountButStillExplains" methodname="Answer_WrongChoice_DoesNotCountButStillExplains" classname="LGH.Tests.QuizSessionTests" runstate="Runnable" seed="580005335" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000883" asserts="0">
+            <test-case id="1089" name="FirstCompletion_PaysInFull" fullname="LGH.Tests.QuizRewardTests.FirstCompletion_PaysInFull" methodname="FirstCompletion_PaysInFull" classname="LGH.Tests.QuizRewardTests" runstate="Runnable" seed="626285036" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000204" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1071" name="AnsweringTheLastQuestion_CompletesTheQuiz" fullname="LGH.Tests.QuizSessionTests.AnsweringTheLastQuestion_CompletesTheQuiz" methodname="AnsweringTheLastQuestion_CompletesTheQuiz" classname="LGH.Tests.QuizSessionTests" runstate="Runnable" seed="714269372" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000309" asserts="0">
+            <test-case id="1092" name="HasCompletedQuiz_ReflectsHistory" fullname="LGH.Tests.QuizRewardTests.HasCompletedQuiz_ReflectsHistory" methodname="HasCompletedQuiz_ReflectsHistory" classname="LGH.Tests.QuizRewardTests" runstate="Runnable" seed="2061486993" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000151" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1066" name="EmptyQuiz_IsCompleteImmediately" fullname="LGH.Tests.QuizSessionTests.EmptyQuiz_IsCompleteImmediately" methodname="EmptyQuiz_IsCompleteImmediately" classname="LGH.Tests.QuizSessionTests" runstate="Runnable" seed="897183736" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000177" asserts="0">
-              <properties>
-                <property name="retryIteration" value="0" />
-                <property name="repeatIteration" value="0" />
-              </properties>
-            </test-case>
-            <test-case id="1072" name="MixedRun_ScoresOnlyTheCorrectAnswers" fullname="LGH.Tests.QuizSessionTests.MixedRun_ScoresOnlyTheCorrectAnswers" methodname="MixedRun_ScoresOnlyTheCorrectAnswers" classname="LGH.Tests.QuizSessionTests" runstate="Runnable" seed="825610306" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000181" asserts="0">
-              <properties>
-                <property name="retryIteration" value="0" />
-                <property name="repeatIteration" value="0" />
-              </properties>
-            </test-case>
-            <test-case id="1065" name="NewSession_StartsOnTheFirstQuestion" fullname="LGH.Tests.QuizSessionTests.NewSession_StartsOnTheFirstQuestion" methodname="NewSession_StartsOnTheFirstQuestion" classname="LGH.Tests.QuizSessionTests" runstate="Runnable" seed="1908041315" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000295" asserts="0">
-              <properties>
-                <property name="retryIteration" value="0" />
-                <property name="repeatIteration" value="0" />
-              </properties>
-            </test-case>
-            <test-case id="1070" name="Next_RequiresTheCurrentQuestionToBeAnswered" fullname="LGH.Tests.QuizSessionTests.Next_RequiresTheCurrentQuestionToBeAnswered" methodname="Next_RequiresTheCurrentQuestionToBeAnswered" classname="LGH.Tests.QuizSessionTests" runstate="Runnable" seed="1972977938" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000233" asserts="0">
-              <properties>
-                <property name="retryIteration" value="0" />
-                <property name="repeatIteration" value="0" />
-              </properties>
-            </test-case>
-            <test-case id="1073" name="ProgressLabel_ReadsNaturally" fullname="LGH.Tests.QuizSessionTests.ProgressLabel_ReadsNaturally" methodname="ProgressLabel_ReadsNaturally" classname="LGH.Tests.QuizSessionTests" runstate="Runnable" seed="1531333526" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000412" asserts="0">
+            <test-case id="1090" name="Retake_PaysLessAndNoCoins" fullname="LGH.Tests.QuizRewardTests.Retake_PaysLessAndNoCoins" methodname="Retake_PaysLessAndNoCoins" classname="LGH.Tests.QuizRewardTests" runstate="Runnable" seed="870363101" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000209" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
           </test-suite>
-          <test-suite type="TestFixture" id="1049" name="QuizValidatorTests" fullname="LGH.Tests.QuizValidatorTests" classname="LGH.Tests.QuizValidatorTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.005754" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <test-suite type="TestFixture" id="1078" name="QuizSessionTests" fullname="LGH.Tests.QuizSessionTests" classname="LGH.Tests.QuizSessionTests" runstate="Runnable" testcasecount="9" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.005052" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0">
             <properties />
-            <test-case id="1053" name="Score_CountsOnlyCorrectAnswers" fullname="LGH.Tests.QuizValidatorTests.Score_CountsOnlyCorrectAnswers" methodname="Score_CountsOnlyCorrectAnswers" classname="LGH.Tests.QuizValidatorTests" runstate="Runnable" seed="357773212" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000870" asserts="0">
+            <test-case id="1081" name="Answer_CorrectChoice_CountsOnce" fullname="LGH.Tests.QuizSessionTests.Answer_CorrectChoice_CountsOnce" methodname="Answer_CorrectChoice_CountsOnce" classname="LGH.Tests.QuizSessionTests" runstate="Runnable" seed="848197829" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.001217" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1054" name="Score_WithFewerAnswersThanQuestions_ScoresWhatWasAnswered" fullname="LGH.Tests.QuizValidatorTests.Score_WithFewerAnswersThanQuestions_ScoresWhatWasAnswered" methodname="Score_WithFewerAnswersThanQuestions_ScoresWhatWasAnswered" classname="LGH.Tests.QuizValidatorTests" runstate="Runnable" seed="2071952778" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000237" asserts="0">
+            <test-case id="1082" name="Answer_Twice_IsIgnoredSoHammeringCannotFarmPoints" fullname="LGH.Tests.QuizSessionTests.Answer_Twice_IsIgnoredSoHammeringCannotFarmPoints" methodname="Answer_Twice_IsIgnoredSoHammeringCannotFarmPoints" classname="LGH.Tests.QuizSessionTests" runstate="Runnable" seed="1612134902" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000130" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1050" name="Validate_CorrectChoice_IsMarkedCorrect" fullname="LGH.Tests.QuizValidatorTests.Validate_CorrectChoice_IsMarkedCorrect" methodname="Validate_CorrectChoice_IsMarkedCorrect" classname="LGH.Tests.QuizValidatorTests" runstate="Runnable" seed="1635376088" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.003268" asserts="0">
+            <test-case id="1083" name="Answer_WrongChoice_DoesNotCountButStillExplains" fullname="LGH.Tests.QuizSessionTests.Answer_WrongChoice_DoesNotCountButStillExplains" methodname="Answer_WrongChoice_DoesNotCountButStillExplains" classname="LGH.Tests.QuizSessionTests" runstate="Runnable" seed="705325206" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000783" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1052" name="Validate_OutOfRangeChoice_IsWrongRatherThanThrowing" fullname="LGH.Tests.QuizValidatorTests.Validate_OutOfRangeChoice_IsWrongRatherThanThrowing" methodname="Validate_OutOfRangeChoice_IsWrongRatherThanThrowing" classname="LGH.Tests.QuizValidatorTests" runstate="Runnable" seed="2072211805" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000138" asserts="0">
+            <test-case id="1085" name="AnsweringTheLastQuestion_CompletesTheQuiz" fullname="LGH.Tests.QuizSessionTests.AnsweringTheLastQuestion_CompletesTheQuiz" methodname="AnsweringTheLastQuestion_CompletesTheQuiz" classname="LGH.Tests.QuizSessionTests" runstate="Runnable" seed="188665396" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000298" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1051" name="Validate_WrongChoice_StillReturnsTheExplanation" fullname="LGH.Tests.QuizValidatorTests.Validate_WrongChoice_StillReturnsTheExplanation" methodname="Validate_WrongChoice_StillReturnsTheExplanation" classname="LGH.Tests.QuizValidatorTests" runstate="Runnable" seed="1675150323" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000114" asserts="0">
+            <test-case id="1080" name="EmptyQuiz_IsCompleteImmediately" fullname="LGH.Tests.QuizSessionTests.EmptyQuiz_IsCompleteImmediately" methodname="EmptyQuiz_IsCompleteImmediately" classname="LGH.Tests.QuizSessionTests" runstate="Runnable" seed="107517286" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000153" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1086" name="MixedRun_ScoresOnlyTheCorrectAnswers" fullname="LGH.Tests.QuizSessionTests.MixedRun_ScoresOnlyTheCorrectAnswers" methodname="MixedRun_ScoresOnlyTheCorrectAnswers" classname="LGH.Tests.QuizSessionTests" runstate="Runnable" seed="702266306" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000220" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1079" name="NewSession_StartsOnTheFirstQuestion" fullname="LGH.Tests.QuizSessionTests.NewSession_StartsOnTheFirstQuestion" methodname="NewSession_StartsOnTheFirstQuestion" classname="LGH.Tests.QuizSessionTests" runstate="Runnable" seed="1087198701" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000275" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1084" name="Next_RequiresTheCurrentQuestionToBeAnswered" fullname="LGH.Tests.QuizSessionTests.Next_RequiresTheCurrentQuestionToBeAnswered" methodname="Next_RequiresTheCurrentQuestionToBeAnswered" classname="LGH.Tests.QuizSessionTests" runstate="Runnable" seed="178727793" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000169" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1087" name="ProgressLabel_ReadsNaturally" fullname="LGH.Tests.QuizSessionTests.ProgressLabel_ReadsNaturally" methodname="ProgressLabel_ReadsNaturally" classname="LGH.Tests.QuizSessionTests" runstate="Runnable" seed="2108186559" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000297" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
           </test-suite>
-          <test-suite type="TestFixture" id="1055" name="RewardCalculatorTests" fullname="LGH.Tests.RewardCalculatorTests" classname="LGH.Tests.RewardCalculatorTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.004808" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <test-suite type="TestFixture" id="1063" name="QuizValidatorTests" fullname="LGH.Tests.QuizValidatorTests" classname="LGH.Tests.QuizValidatorTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.002909" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
             <properties />
-            <test-case id="1056" name="ForHarvest_PaysPointsAndCoins" fullname="LGH.Tests.RewardCalculatorTests.ForHarvest_PaysPointsAndCoins" methodname="ForHarvest_PaysPointsAndCoins" classname="LGH.Tests.RewardCalculatorTests" runstate="Runnable" seed="1566605816" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000143" asserts="0">
+            <test-case id="1067" name="Score_CountsOnlyCorrectAnswers" fullname="LGH.Tests.QuizValidatorTests.Score_CountsOnlyCorrectAnswers" methodname="Score_CountsOnlyCorrectAnswers" classname="LGH.Tests.QuizValidatorTests" runstate="Runnable" seed="384748341" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000980" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1060" name="ForQuiz_NonsenseInput_IsClampedInsteadOfExploited" fullname="LGH.Tests.RewardCalculatorTests.ForQuiz_NonsenseInput_IsClampedInsteadOfExploited" methodname="ForQuiz_NonsenseInput_IsClampedInsteadOfExploited" classname="LGH.Tests.RewardCalculatorTests" runstate="Runnable" seed="922757846" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000227" asserts="0">
+            <test-case id="1068" name="Score_WithFewerAnswersThanQuestions_ScoresWhatWasAnswered" fullname="LGH.Tests.QuizValidatorTests.Score_WithFewerAnswersThanQuestions_ScoresWhatWasAnswered" methodname="Score_WithFewerAnswersThanQuestions_ScoresWhatWasAnswered" classname="LGH.Tests.QuizValidatorTests" runstate="Runnable" seed="1873943648" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000358" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1058" name="ForQuiz_PartialRun_StillPaysSomething" fullname="LGH.Tests.RewardCalculatorTests.ForQuiz_PartialRun_StillPaysSomething" methodname="ForQuiz_PartialRun_StillPaysSomething" classname="LGH.Tests.RewardCalculatorTests" runstate="Runnable" seed="851372429" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.002611" asserts="0">
+            <test-case id="1064" name="Validate_CorrectChoice_IsMarkedCorrect" fullname="LGH.Tests.QuizValidatorTests.Validate_CorrectChoice_IsMarkedCorrect" methodname="Validate_CorrectChoice_IsMarkedCorrect" classname="LGH.Tests.QuizValidatorTests" runstate="Runnable" seed="734195377" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000176" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1057" name="ForQuiz_PerfectRun_AddsTheBonus" fullname="LGH.Tests.RewardCalculatorTests.ForQuiz_PerfectRun_AddsTheBonus" methodname="ForQuiz_PerfectRun_AddsTheBonus" classname="LGH.Tests.RewardCalculatorTests" runstate="Runnable" seed="1502559693" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000118" asserts="0">
+            <test-case id="1066" name="Validate_OutOfRangeChoice_IsWrongRatherThanThrowing" fullname="LGH.Tests.QuizValidatorTests.Validate_OutOfRangeChoice_IsWrongRatherThanThrowing" methodname="Validate_OutOfRangeChoice_IsWrongRatherThanThrowing" classname="LGH.Tests.QuizValidatorTests" runstate="Runnable" seed="566913810" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000133" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1059" name="ForQuiz_ZeroCorrect_PaysNothingButDoesNotGoNegative" fullname="LGH.Tests.RewardCalculatorTests.ForQuiz_ZeroCorrect_PaysNothingButDoesNotGoNegative" methodname="ForQuiz_ZeroCorrect_PaysNothingButDoesNotGoNegative" classname="LGH.Tests.RewardCalculatorTests" runstate="Runnable" seed="2004171918" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000306" asserts="0">
+            <test-case id="1065" name="Validate_WrongChoice_StillReturnsTheExplanation" fullname="LGH.Tests.QuizValidatorTests.Validate_WrongChoice_StillReturnsTheExplanation" methodname="Validate_WrongChoice_StillReturnsTheExplanation" classname="LGH.Tests.QuizValidatorTests" runstate="Runnable" seed="1363640364" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000106" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
           </test-suite>
-          <test-suite type="TestFixture" id="1061" name="SaveMigratorTests" fullname="LGH.Tests.SaveMigratorTests" classname="LGH.Tests.SaveMigratorTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.004319" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <test-suite type="TestFixture" id="1069" name="RewardCalculatorTests" fullname="LGH.Tests.RewardCalculatorTests" classname="LGH.Tests.RewardCalculatorTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.001906" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
             <properties />
-            <test-case id="1062" name="Migrate_LegacySaveWithoutVersion_IsBroughtToCurrent" fullname="LGH.Tests.SaveMigratorTests.Migrate_LegacySaveWithoutVersion_IsBroughtToCurrent" methodname="Migrate_LegacySaveWithoutVersion_IsBroughtToCurrent" classname="LGH.Tests.SaveMigratorTests" runstate="Runnable" seed="173451140" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000179" asserts="0">
+            <test-case id="1070" name="ForHarvest_PaysPointsAndCoins" fullname="LGH.Tests.RewardCalculatorTests.ForHarvest_PaysPointsAndCoins" methodname="ForHarvest_PaysPointsAndCoins" classname="LGH.Tests.RewardCalculatorTests" runstate="Runnable" seed="1326174368" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000149" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1063" name="Migrate_NullCollections_AreReplacedWithEmptyOnes" fullname="LGH.Tests.SaveMigratorTests.Migrate_NullCollections_AreReplacedWithEmptyOnes" methodname="Migrate_NullCollections_AreReplacedWithEmptyOnes" classname="LGH.Tests.SaveMigratorTests" runstate="Runnable" seed="2140206180" result="Passed" start-time="2026-09-09 20:02:17Z" end-time="2026-09-09 20:02:17Z" duration="0.000175" asserts="0">
+            <test-case id="1074" name="ForQuiz_NonsenseInput_IsClampedInsteadOfExploited" fullname="LGH.Tests.RewardCalculatorTests.ForQuiz_NonsenseInput_IsClampedInsteadOfExploited" methodname="ForQuiz_NonsenseInput_IsClampedInsteadOfExploited" classname="LGH.Tests.RewardCalculatorTests" runstate="Runnable" seed="290478556" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000260" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
-              <output><![CDATA[Saving results to: C:/Users/My PC/AppData/LocalLow/PLMun CITCS/Little Garden Helpers\TestResults.xml
+            </test-case>
+            <test-case id="1072" name="ForQuiz_PartialRun_StillPaysSomething" fullname="LGH.Tests.RewardCalculatorTests.ForQuiz_PartialRun_StillPaysSomething" methodname="ForQuiz_PartialRun_StillPaysSomething" classname="LGH.Tests.RewardCalculatorTests" runstate="Runnable" seed="294145022" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000275" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1071" name="ForQuiz_PerfectRun_AddsTheBonus" fullname="LGH.Tests.RewardCalculatorTests.ForQuiz_PerfectRun_AddsTheBonus" methodname="ForQuiz_PerfectRun_AddsTheBonus" classname="LGH.Tests.RewardCalculatorTests" runstate="Runnable" seed="637007876" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000128" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1073" name="ForQuiz_ZeroCorrect_PaysNothingButDoesNotGoNegative" fullname="LGH.Tests.RewardCalculatorTests.ForQuiz_ZeroCorrect_PaysNothingButDoesNotGoNegative" methodname="ForQuiz_ZeroCorrect_PaysNothingButDoesNotGoNegative" classname="LGH.Tests.RewardCalculatorTests" runstate="Runnable" seed="381891347" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000120" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1075" name="SaveMigratorTests" fullname="LGH.Tests.SaveMigratorTests" classname="LGH.Tests.SaveMigratorTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000980" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1076" name="Migrate_LegacySaveWithoutVersion_IsBroughtToCurrent" fullname="LGH.Tests.SaveMigratorTests.Migrate_LegacySaveWithoutVersion_IsBroughtToCurrent" methodname="Migrate_LegacySaveWithoutVersion_IsBroughtToCurrent" classname="LGH.Tests.SaveMigratorTests" runstate="Runnable" seed="1284581109" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000157" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1077" name="Migrate_NullCollections_AreReplacedWithEmptyOnes" fullname="LGH.Tests.SaveMigratorTests.Migrate_NullCollections_AreReplacedWithEmptyOnes" methodname="Migrate_NullCollections_AreReplacedWithEmptyOnes" classname="LGH.Tests.SaveMigratorTests" runstate="Runnable" seed="1521931207" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000154" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1094" name="TipBagTests" fullname="LGH.Tests.TipBagTests" classname="LGH.Tests.TipBagTests" runstate="Runnable" testcasecount="13" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.067875" total="13" passed="13" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1106" name="ACursorPastTheEndOfTheOrder_StartsOver" fullname="LGH.Tests.TipBagTests.ACursorPastTheEndOfTheOrder_StartsOver" methodname="ACursorPastTheEndOfTheOrder_StartsOver" classname="LGH.Tests.TipBagTests" runstate="Runnable" seed="1995541925" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000634" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1107" name="AnEmptyTipSet_DrawsNoTip" fullname="LGH.Tests.TipBagTests.AnEmptyTipSet_DrawsNoTip" methodname="AnEmptyTipSet_DrawsNoTip" classname="LGH.Tests.TipBagTests" runstate="Runnable" seed="1714629799" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000605" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1105" name="AnUnusableStoredOrder_ShufflesAFreshBag" fullname="LGH.Tests.TipBagTests.AnUnusableStoredOrder_ShufflesAFreshBag" classname="LGH.Tests.TipBagTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.001585" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1100" name="no stored order" fullname="LGH.Tests.TipBagTests.no stored order" methodname="AnUnusableStoredOrder_ShufflesAFreshBag" classname="LGH.Tests.TipBagTests" runstate="Runnable" seed="1034979037" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000753" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1101" name="wrong length" fullname="LGH.Tests.TipBagTests.wrong length" methodname="AnUnusableStoredOrder_ShufflesAFreshBag" classname="LGH.Tests.TipBagTests" runstate="Runnable" seed="1141462793" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000073" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1102" name="a duplicate index" fullname="LGH.Tests.TipBagTests.a duplicate index" methodname="AnUnusableStoredOrder_ShufflesAFreshBag" classname="LGH.Tests.TipBagTests" runstate="Runnable" seed="291815375" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000057" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1103" name="an index that is not a tip" fullname="LGH.Tests.TipBagTests.an index that is not a tip" methodname="AnUnusableStoredOrder_ShufflesAFreshBag" classname="LGH.Tests.TipBagTests" runstate="Runnable" seed="1236570105" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000052" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1104" name="a negative index" fullname="LGH.Tests.TipBagTests.a negative index" methodname="AnUnusableStoredOrder_ShufflesAFreshBag" classname="LGH.Tests.TipBagTests" runstate="Runnable" seed="170153511" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000050" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1098" name="ARestoredBag_CarriesOnWhereItLeftOff" fullname="LGH.Tests.TipBagTests.ARestoredBag_CarriesOnWhereItLeftOff" methodname="ARestoredBag_CarriesOnWhereItLeftOff" classname="LGH.Tests.TipBagTests" runstate="Runnable" seed="270177828" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000330" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1099" name="ARestoredBag_DoesNotRepeatTheTipItWasShowing" fullname="LGH.Tests.TipBagTests.ARestoredBag_DoesNotRepeatTheTipItWasShowing" methodname="ARestoredBag_DoesNotRepeatTheTipItWasShowing" classname="LGH.Tests.TipBagTests" runstate="Runnable" seed="97486227" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.005567" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1108" name="ASingleTip_RepeatsRatherThanFailing" fullname="LGH.Tests.TipBagTests.ASingleTip_RepeatsRatherThanFailing" methodname="ASingleTip_RepeatsRatherThanFailing" classname="LGH.Tests.TipBagTests" runstate="Runnable" seed="212803984" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000202" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1096" name="OneThousandDraws_NeverRepeatsTheTipBefore" fullname="LGH.Tests.TipBagTests.OneThousandDraws_NeverRepeatsTheTipBefore" methodname="OneThousandDraws_NeverRepeatsTheTipBefore" classname="LGH.Tests.TipBagTests" runstate="Runnable" seed="1874201823" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.002586" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1095" name="OneThousandDraws_ShowsEveryTipFiftyTimes" fullname="LGH.Tests.TipBagTests.OneThousandDraws_ShowsEveryTipFiftyTimes" methodname="OneThousandDraws_ShowsEveryTipFiftyTimes" classname="LGH.Tests.TipBagTests" runstate="Runnable" seed="1265630832" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.000286" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1097" name="ReshuffleSeam_DoesNotRepeat_AcrossManySeeds" fullname="LGH.Tests.TipBagTests.ReshuffleSeam_DoesNotRepeat_AcrossManySeeds" methodname="ReshuffleSeam_DoesNotRepeat_AcrossManySeeds" classname="LGH.Tests.TipBagTests" runstate="Runnable" seed="721622169" result="Passed" start-time="2026-09-11 18:21:08Z" end-time="2026-09-11 18:21:08Z" duration="0.051385" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Saving results to: C:/Users/My PC/AppData/LocalLow/New Normal Studio/Little Garden Helpers\TestResults.xml
 ]]></output>
             </test-case>
           </test-suite>
