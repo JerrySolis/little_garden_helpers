@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: LGH.Runtime::LGH.Runtime.QuizAsset
   id: garden-basics
   title: Garden Basics
+  displayOrder: 0
   lessonPages:
   - Plants are living things, just like us. They need water, sunlight, air and healthy soil to grow big and strong.
   - A seed is small, but a whole plant is hiding inside it. When you water a seed and give it sunlight, it wakes up and begins to grow.

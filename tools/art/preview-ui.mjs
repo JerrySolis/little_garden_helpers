@@ -128,7 +128,12 @@ function stretch(name, x, y, w, h) {
 let sliceId = 0;
 function slice(name, x, y, w, h, borders, ppuM = 1) {
   const s = get(name);
-  const [bl, bb, br, bt] = borders.map((b) => b / ppuM);
+  const [bl, bb, br, bt] = borders;
+
+  // ppuM scales how big a border is DRAWN, never which pixels belong to it.
+  // Dividing the source edges too - which this did first - re-slices the sprite
+  // somewhere else entirely and quietly draws a different button.
+  const [dl, db, dr, dt] = borders.map((b) => b / ppuM);
 
   // Source and destination column and row edges. The centre column and row
   // absorb whatever is left, and go negative only if the rect is smaller than
@@ -136,8 +141,8 @@ function slice(name, x, y, w, h, borders, ppuM = 1) {
   // that does it is wrong and should look wrong.
   const sx = [0, bl, s.w - br, s.w];
   const sy = [0, bt, s.h - bb, s.h];
-  const dx = [x, x + bl, x + w - br, x + w];
-  const dy = [y, y + bt, y + h - bb, y + h];
+  const dx = [x, x + dl, x + w - dr, x + w];
+  const dy = [y, y + dt, y + h - db, y + h];
 
   const out = [];
   for (let r = 0; r < 3; r++) {
@@ -449,7 +454,9 @@ function creditsPanel() {
   // AchievementsScreen.BuildCell with different strings in it.
   MAKERS.forEach(([name, role, glyph], i) => {
     const top = T + 212 + i * 130;
-    parts.push(stretch('button_cream', L + 50, top, 860, 120));
+    // ppuM 2 - docs/UI.md §6.9. At 1 the sprite's 64 borders do not fit a
+    // 120-tall row and the button's own outline is drawn through the Role line.
+    parts.push(slice('button_cream', L + 50, top, 860, 120, SLICE.button_cream, 2));
     parts.push(fit(glyph, L + 74, top + 16, 88, 88));
     parts.push(text(name, L + 182, top + 48, 40));
     parts.push(text(role, L + 182, top + 98, 32, 'start', 'rgb(97,89,75)'));
@@ -798,6 +805,118 @@ function quizCard() {
 }
 
 // ---------------------------------------------------------------------------
+// The Settings panel - docs/UI.md section 6.9
+//
+//   node preview-ui.mjs settings                 the four rows
+//   node preview-ui.mjs settings hold=0.6        ...mid hold on the teacher row
+//   node preview-ui.mjs settings step=confirm    the one confirmation in the game
+//   node preview-ui.mjs settings rows=2          before v3, with no profiles
+//
+// Drawn over the dimmed main menu, because that is where it is opened from.
+// ---------------------------------------------------------------------------
+
+function settingsPanel() {
+  const arg = (k, dflt) => {
+    const a = process.argv.find((v) => v.startsWith(`${k}=`));
+    return a ? a.slice(k.length + 1) : dflt;
+  };
+  const step = arg('step', 'default');
+  const hold = Number(arg('hold', '0'));
+  const rowCount = Number(arg('rows', '4'));
+  const muted = process.argv.includes('muted');
+
+  const parts = mainMenu();
+  parts.push(tintDefs());
+  parts.push(`<rect width="${W}" height="${H}" fill="rgb(26,41,31)" fill-opacity="0.55"/>`);
+
+  // Card 960 x (432 + grid). Four rows is 510 of grid and a 942 card.
+  const GRID = rowCount * 120 + (rowCount - 1) * 10;
+  const HC = 432 + GRID;
+  const L = 60;
+  const T = 960 - HC / 2;
+
+  parts.push(slice('panel_cream', L, T, 960, HC, SLICE.panel_cream));
+  parts.push(midText('Settings', 540, T + 74, 56));
+  parts.push(midText('For you and your teacher', 540, T + 156, 32, 'middle', MUTED));
+  parts.push(fit('btn_close', L + 828, T + 12, 120, 120));
+
+  // The four rows are AchievementsScreen.BuildCell again - 860 x 120, an 88
+  // glyph at 24, Title 40 and Detail 32 in the badge cell's own two bands.
+  const ROWS = [
+    [muted ? 'btn_sound_off' : 'btn_sound_on', 'Sound', muted ? 'Off' : 'On'],
+    ['reward_star', 'Switch gardener', 'Maria Angelica'],
+    ['hint_plant', 'Start a new garden', 'Your points and badges stay.'],
+    ['btn_locked', 'Gardeners', 'Hold to open.'],
+    // Before v3 there are no profiles, so rows 2 and 4 do not exist and the
+    // card is two rows shorter. The panel is built from a list for that reason.
+  ].filter((_, i) => (rowCount === 2 ? i === 0 || i === 2 : true));
+
+  ROWS.forEach(([glyph, title, detail], i) => {
+    const top = T + 212 + i * 130;
+    // pixelsPerUnitMultiplier 2, and it is a bug fix rather than a style: at
+    // ppuM 1 this sprite's 64-unit borders total 128 in a 120-tall row, so
+    // Unity clamps them and the button's dark base plate rides up through the
+    // Detail line. See docs/UI.md section 6.9, "The 120-tall row was broken".
+    parts.push(slice('button_cream', L + 50, top, 860, 120, SLICE.button_cream, 2));
+    parts.push(fit(glyph, L + 74, top + 16, 88, 88));
+    parts.push(text(title, L + 182, top + 48, 40));
+
+    // The teacher row's detail band holds the hold meter instead of its
+    // sentence while a finger is down. 208 x 52 is 4:1, which is what
+    // meter_frame and meter_fill_growth require - Image.Type.Filled does not
+    // slice, so any other ratio squashes the rounded caps (section 6).
+    if (title === 'Gardeners' && hold > 0) {
+      parts.push(stretch('meter_frame', L + 182, top + 60, 208, 52));
+      parts.push(`<clipPath id="holdfill"><rect x="${L + 182}" y="${top + 60}"`
+        + ` width="${208 * hold}" height="52"/></clipPath>`);
+      parts.push(`<g clip-path="url(#holdfill)">${stretch('meter_fill_growth', L + 182, top + 60, 208, 52)}</g>`);
+    } else {
+      parts.push(text(detail, L + 182, top + 98, 32, 'start', MUTED));
+    }
+  });
+
+  parts.push(`<g transform="translate(260 ${T + 212 + GRID + 40})">`);
+  parts.push(stretch('button_green', 0, 0, 560, 140));
+  parts.push(fit('btn_back', 44, 28, 84, 84));
+  parts.push(text('Back', 354, 88, 48, 'middle'));
+  parts.push('</g>');
+
+  if (step !== 'confirm') return parts;
+
+  // --- The one confirmation in the game -----------------------------------
+  parts.push(`<rect width="${W}" height="${H}" fill="rgb(26,41,31)" fill-opacity="0.55"/>`);
+
+  const CH = 680;
+  const CT = 960 - CH / 2;
+  parts.push(slice('panel_cream', 110, CT, 860, CH, SLICE.panel_cream));
+
+  parts.push(midText('Start a new garden?', 540, CT + 80, 56));
+
+  // The name gets its own line, which is what buys PROFILES.md its 14-character
+  // budget: a 14-character name inside the sentence would wrap it.
+  ['Maria Angelica', 'This empties your garden.', 'Your points and badges stay.']
+    .forEach((line, i) => parts.push(midText(line, 540, CT + 176 + i * 48, 40)));
+
+  // Safe first and larger; destructive second and smaller. Never side by side -
+  // section 4's "no destructive tap next to a common one".
+  parts.push(`<g transform="translate(260 ${CT + 336})">`);
+  parts.push(stretch('button_green', 0, 0, 560, 140));
+  parts.push(fit('btn_back', 44, 28, 84, 84));
+  parts.push(text('Keep my garden', 354, 88, 48, 'middle'));
+  parts.push('</g>');
+
+  // button_orange, not button_red: Ink on C.wrong is 3.15:1 and fails AA for a
+  // label. Orange is 5.93:1 and is already the game's caution colour.
+  parts.push(`<g transform="translate(260 ${CT + 508})">`);
+  parts.push(stretch('button_orange', 0, 0, 560, 132));
+  parts.push(fit('hint_plant', 44, 24, 84, 84));
+  parts.push(text('Start again', 354, 82, 40, 'middle'));
+  parts.push('</g>');
+
+  return parts;
+}
+
+// ---------------------------------------------------------------------------
 
 const args = process.argv.slice(2);
 const grey = args.includes('grey');
@@ -815,6 +934,8 @@ const SCREENS = {
   // can be flipped between rather than one that keeps being overwritten.
   quiz: [quizCard,
     `quiz-${(args.find((a) => a.startsWith('step=')) ?? 'step=lesson').slice(5)}-preview.png`],
+  settings: [settingsPanel,
+    `settings-${(args.find((a) => a.startsWith('step=')) ?? 'step=default').slice(5)}-preview.png`],
   // Named after the mark, so `mark=app_mark` does not overwrite the publisher
   // logo's preview - the two files side by side are the sequence check.
   splash: [splashScreen,

@@ -26,6 +26,7 @@ namespace LGH.Runtime
             new Dictionary<string, PlantDefinitionAsset>();
         private static readonly List<PlantDefinitionAsset> OrderedPlants = new List<PlantDefinitionAsset>();
         private static readonly Dictionary<string, QuizAsset> Quizzes = new Dictionary<string, QuizAsset>();
+        private static readonly List<QuizAsset> OrderedQuizzes = new List<QuizAsset>();
 
         private static AchievementCatalogueAsset _achievements;
         private static SoundLibrary _sounds;
@@ -73,6 +74,17 @@ namespace LGH.Runtime
             EnsureLoaded();
             Quizzes.TryGetValue(id ?? "", out QuizAsset asset);
             return asset;
+        }
+
+        /// <summary>
+        /// Every lesson, in the order the picker draws them: displayOrder
+        /// first, title to break ties. Same shape and same reason as
+        /// <see cref="AllPlants"/> - Resources.LoadAll promises no ordering,
+        /// and rows swapping places between two tablets looks like a bug.
+        /// </summary>
+        public static IReadOnlyList<QuizAsset> AllQuizzes
+        {
+            get { EnsureLoaded(); return OrderedQuizzes; }
         }
 
         /// <summary>The badge catalogue, or null if none has been authored.</summary>
@@ -179,6 +191,7 @@ namespace LGH.Runtime
             Plants.Clear();
             OrderedPlants.Clear();
             Quizzes.Clear();
+            OrderedQuizzes.Clear();
             _achievements = null;
             _sounds = null;
             _tips = null;
@@ -215,7 +228,14 @@ namespace LGH.Runtime
             {
                 if (asset == null || Quizzes.ContainsKey(asset.id)) continue;
                 Quizzes[asset.id] = asset;
+                OrderedQuizzes.Add(asset);
             }
+
+            OrderedQuizzes.Sort((a, b) =>
+            {
+                int byOrder = a.displayOrder.CompareTo(b.displayOrder);
+                return byOrder != 0 ? byOrder : string.CompareOrdinal(a.title, b.title);
+            });
         }
 
         private static T LoadSingle<T>(string label) where T : Object

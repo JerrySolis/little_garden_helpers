@@ -369,14 +369,27 @@ result still satisfies the rule.
 
 ### The learning panel
 
-**Learn & Play** below the garden opens the lesson-and-quiz panel. It reads four
-short lesson pages, then asks eight questions, then shows a score out of three
-stars. Answering wrong is not punished — the explanation is shown either way, so
-a wrong answer still teaches.
+**Learn & Play** below the garden opens the lesson-and-quiz panel. It offers
+three lessons to choose from — Garden Basics, Our Four Vegetables, and From Seed
+to Harvest — and each one reads four short lesson pages, then asks eight
+questions, then shows a score out of three stars. A lesson the child has already
+finished carries a tick, and can be retaken. Answering wrong is not punished —
+the explanation is shown either way, so a wrong answer still teaches.
 
-The content lives in `Assets/_Project/Resources/Content/Quiz_GardenBasics.asset` and is
-edited in the Inspector. Adding questions or writing a second quiz needs no code:
-**Assets → Create → Little Garden Helpers → Quiz**.
+The content lives in `Assets/_Project/Resources/Content/Quiz_*.asset` and is
+edited in the Inspector. Adding questions needs no code:
+**Assets → Create → Little Garden Helpers → Quiz**. Set **Display Order** so the
+picker's rows have a stable order.
+
+> **Three lessons is the ceiling, not a soft limit.** The picker reuses the
+> panel's three answer buttons, so a fourth lesson would be authored, imported,
+> loaded and unreachable. `QuizScreen` logs a loud error rather than hiding one
+> silently. A fourth needs a `ScrollRect` on that panel first — see
+> [LESSONS.md](LESSONS.md) §1 and [UI.md](UI.md) §6.8.
+>
+> Starter lessons are **generated**, not hand-authored: they come from
+> `Scripts/Editor/QuizContent.cs`, and **Build Sample Garden Scene** overwrites
+> the assets. An Inspector edit you want to keep goes in that file.
 
 Two rules worth keeping when you edit it:
 

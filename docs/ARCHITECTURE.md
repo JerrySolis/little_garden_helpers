@@ -370,7 +370,8 @@ for no benefit.
 | **A rule** (growth, scoring, a badge condition, save shape) | `Scripts/Core/` | **Write the EditMode test first.** A rule without a test is not done. Never `using UnityEngine` here. |
 | **A screen** (a new panel or menu) | `Scripts/Runtime/Views/` | Build it in `SampleGardenBuilder.cs`, not by hand in the scene. |
 | **A crop** | **Assets → Create → Little Garden Helpers → Plant Definition**, saved under `Resources/Content/` | Nothing else. No code, no scene edit, no list to drag it into — see §6.1. |
-| **A quiz question** | `Content/Quiz_GardenBasics.asset`, in the Inspector | Give it an explanation, and move the correct answer around between questions. |
+| **A quiz question** | one of the three `Content/Quiz_*.asset`, in the Inspector | Give it an explanation, and move the correct answer around between questions. Starter content is generated from `Scripts/Editor/QuizContent.cs`, so a rebuild overwrites an Inspector edit. |
+| **A whole lesson** | `Scripts/Editor/QuizContent.cs`, then rebuild | **Three is the ceiling** — the picker is the panel's three answer rows. A fourth needs a `ScrollRect` first, see [LESSONS.md](LESSONS.md) §1. |
 | **A badge** | `Content/Achievements.asset`, in the Inspector | If the condition is new, that condition is a *rule* — see row 1. |
 | **A sound** | a clip module in `tools/audio/clips/`, then **Apply Audio Import Settings** → **Create Sound Library** | Play it with `AudioManager.Play(SoundId.X)`, never a raw `AudioSource` on a view. A *new* sound also needs a constant in `SoundId` and a line in `SoundContent.ClipPaths` — see [AUDIO.md](AUDIO.md). Dropping your own recording beside the id in `Sounds.asset` also works, and is never overwritten. |
 | **A number that matters to gameplay** | `Scripts/Core/` or a ScriptableObject | Never as a literal in a MonoBehaviour. A designer must be able to change it without a programmer. |

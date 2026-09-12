@@ -1,0 +1,87 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1650ba56faec5b34f8cf0aecd40973c5, type: 3}
+  m_Name: Quiz_SeedToHarvest
+  m_EditorClassIdentifier: LGH.Runtime::LGH.Runtime.QuizAsset
+  id: seed-to-harvest
+  title: From Seed to Harvest
+  displayOrder: 2
+  lessonPages:
+  - 'Every plant grows in four steps: seed, sprout, leafy plant, and ripe. Watch your plot and you will see all four.'
+  - A seed is asleep. Water and warm soil wake it up. A small sprout pushes out of the ground and opens its first leaves.
+  - A plant only grows while it has water and no weeds. Dry soil or too many weeds make it stop and wait for you.
+  - When the food is ripe it is ready to pick. Pick it gently. On some plants, picking the ripe food helps new food grow.
+  questions:
+  - Id: s-first
+    Prompt: What comes first when a plant grows?
+    Choices:
+    - A seed
+    - A ripe fruit
+    - Many leaves
+    CorrectChoiceIndex: 0
+    Explanation: Every plant begins as a seed. The seed grows into a sprout.
+  - Id: s-wake
+    Prompt: What wakes a sleeping seed up?
+    Choices:
+    - A loud noise
+    - Cold ice
+    - Water and warm soil
+    CorrectChoiceIndex: 2
+    Explanation: A seed wakes up when the soil is warm and you give it water.
+  - Id: s-sprout
+    Prompt: What is a sprout?
+    Choices:
+    - A weed
+    - A baby plant with new leaves
+    - A ripe fruit
+    CorrectChoiceIndex: 1
+    Explanation: A sprout is a baby plant. Its first small leaves have opened.
+  - Id: s-leaves
+    Prompt: What do the leaves do for the plant?
+    Choices:
+    - They make food from sunlight
+    - They hold the water
+    - They keep the weeds away
+    CorrectChoiceIndex: 0
+    Explanation: Leaves catch sunlight and turn it into food for the plant.
+  - Id: s-dry
+    Prompt: Your plant is dry. Does it keep growing?
+    Choices:
+    - Yes, it grows faster
+    - Yes, it grows the same
+    - No, it waits for water
+    CorrectChoiceIndex: 2
+    Explanation: A plant only grows while it has water. Dry soil makes it wait.
+  - Id: s-weeds
+    Prompt: Too many weeds are growing in your plot. What happens?
+    Choices:
+    - The plant grows faster
+    - The plant stops growing
+    - Nothing changes
+    CorrectChoiceIndex: 1
+    Explanation: Weeds take the water and the food. Your plant stops growing.
+  - Id: s-pick
+    Prompt: What should you do with ripe food in your garden?
+    Choices:
+    - Leave it on the plant
+    - Pull the whole plant out
+    - Pick it gently
+    CorrectChoiceIndex: 2
+    Explanation: Pick ripe food gently. On some plants, more food then grows.
+  - Id: s-care
+    Prompt: You watered and weeded your plot today. What happens next?
+    Choices:
+    - Your plant keeps growing
+    - Your plant stops
+    - Your plant turns into a weed
+    CorrectChoiceIndex: 0
+    Explanation: Watering and weeding are what let a plant keep growing.

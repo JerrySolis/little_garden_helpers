@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using LGH.Core;
 using TMPro;
 using UnityEngine.UI;
@@ -303,18 +304,35 @@ namespace LGH.Runtime
 
         private void OpenQuiz()
         {
-            // The builder assigns the quiz, but fall back to whatever the
-            // ResourceSystem found so a hand-built scene still works.
-            QuizAsset asset = quiz != null ? quiz : ResourceSystem.Quiz("garden-basics");
-
-            if (quizScreen == null || asset == null)
+            if (quizScreen == null)
             {
-                Debug.LogError("[GardenScreen] Learn requested but no quiz screen or quiz asset is available.");
+                Debug.LogError("[GardenScreen] Learn requested but there is no quiz screen.");
                 _game.GoTo(GameState.Garden);
                 return;
             }
 
-            quizScreen.Open(asset);
+            // Every lesson under Resources/, in picker order. QuizScreen shows a
+            // chooser when there is more than one and opens straight into the
+            // lesson when there is not, so a second quiz asset is reachable the
+            // moment it exists - docs/LESSONS.md §6.
+            IReadOnlyList<QuizAsset> lessons = ResourceSystem.AllQuizzes;
+
+            if (lessons.Count > 0)
+            {
+                quizScreen.Open(lessons);
+                return;
+            }
+
+            // Nothing under Resources/: fall back to the asset the builder wired
+            // in, so a hand-built scene still works.
+            if (quiz == null)
+            {
+                Debug.LogError("[GardenScreen] Learn requested but no quiz asset is available.");
+                _game.GoTo(GameState.Garden);
+                return;
+            }
+
+            quizScreen.Open(quiz);
         }
 
         /// <summary>

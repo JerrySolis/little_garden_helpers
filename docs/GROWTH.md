@@ -532,6 +532,34 @@ meter — `GrowthSimulatorTests.Water_RefillsMeter_AndLetsGrowthResume:148`,
 production code, no test edits. Add one test that a freshly planted plot
 reports `StillGrowing`, not `Watered`.
 
+> ### Erratum — one test did break, and the audit above missed it
+>
+> **The sentence in bold is wrong as written and is left standing so the
+> correction has something to correct.** The audit swept the three tests that
+> *name* watering and did not sweep the ones that water in passing.
+> `AchievementServiceTests.Tap_RecordsWhatTheChildActuallyDid`
+> (`Tests/EditMode/AchievementServiceTests.cs:197`) is the fourth. It taps at
+> `T0 + 50` on a crop that decayed at `1/1000`, which is a meter at **0.95** —
+> comfortably above the new 0.9, so `NextAction` returned `StillGrowing`, the
+> tap watered nothing, and `Stats.Watered` stayed at 0 against an asserted 1.
+>
+> **The fix was to the test crop's data, not to production**, and that is the
+> right fix: `WaterDecayPerSecond` on that file's `"quick"` catalogue went
+> `1/1000` → **`1/250`**, so the same tap at `T0 + 50` now reads 0.80 and the
+> test asserts what its name says it asserts. `WaterTopUpThreshold` is 0.9 in
+> `Core/GardenActions.cs:16` exactly as specified, both call sites read it, and
+> nothing in §6's reasoning or its per-crop numbers changes.
+>
+> **What does change is how the next threshold is audited.** "Which tests
+> water?" is the wrong query and it is the one that missed this. The right one
+> is **"which tests construct a `WaterDecayPerSecond` and then advance the
+> clock?"** — a test can cross a water threshold while proving something about
+> badges, and this one did.
+>
+> Recorded rather than silently edited because §6 is the spec of record for a
+> constant that is now in `LGH.Core`, and a spec that quietly repairs its own
+> cost estimate is a spec nobody can check the next one against.
+
 ---
 
 ## 7. Daily gardening challenges

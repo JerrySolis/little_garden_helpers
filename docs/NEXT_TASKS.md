@@ -210,6 +210,13 @@ driven on a tablet.
   > loading screen makes the matching argument at `:876` ("the Android splash
   > showed it two seconds ago"). Recommend **closing this item as overtaken**
   > once Nico confirms in one line; do not build it just because it is listed.
+  > **Nico did not confirm - she disagrees (2026-09-12).** Her position: the
+  > signboard settles the game's *name*; the mark ties the *launcher icon* to
+  > the landing screen, a learnability link for a pre-reader who finds the app
+  > by its picture. It fits (494 of 720 units used on the plate) and clears
+  > contrast on wood. Positions recorded, neither picked - **this is now
+  > DECISION D13 for Jerry**: (a) close as overtaken (Tala), or (b) build it,
+  > `[S]` + a scene rebuild (Nico). Nothing downstream blocks on it.
 - [x] **Produce the first APK and install it on two real Android devices.** `[M]` `[ALPHA]`
   **The APK exists.** `Builds/Little-Garden-Helpers-1.0.apk`, **29.5 MB on
   disk** (112.7 MB uncompressed), Mono2x / ARMv7, min SDK 26, target SDK 36,
@@ -240,6 +247,16 @@ driven on a tablet.
   credits and helper) but **before `892cfff` and `ea31306`** - no built APK
   contains the studio splash or the final splash/player settings. Rebuild
   before the next demo or any splash claim.
+  *Update, 2026-09-12 23:xx:* Jerry reports having "verified the APK build",
+  but `Builds/` is unchanged (still 2026-09-11 04:56, 30,985,886 bytes), so
+  whatever was verified, **the only build artifact on disk now also predates
+  `63c263a`'s growth re-tune and lesson content**. That verification therefore
+  establishes nothing about the splash (D10), the re-tuned crops, or risk #4;
+  the Alpha table rows it can honestly support are only those true of the
+  04:56 binary: launch, main menu, icon, portrait, progress panel. The
+  Watering / Weed Removal / Plant Growth rows need a **new** build from
+  `63c263a` or later - and any Play verification of the re-tune needs the dev
+  profile wiped first, or the garden shows stale pre-re-tune plants.
 - [x] **DECISION: scripting backend and target architecture for the beta build.** `[M]` `[BETA]`
   Current: `scriptingBackend Android: 0` (**Mono**) and
   `AndroidTargetArchitectures: 1` (**ARMv7 only**).
@@ -352,12 +369,32 @@ So, precisely:
 > Whichever option is taken, fix the comment and the `displayOrder` alongside
 > the numbers: a fresh profile currently opens on the second-fastest crop, for a
 > stated reason that is false.
+> **Resolved in `63c263a`:** Pechay is first (`displayOrder: 0` in the asset)
+> and the comment now states the true reason (`SampleGardenBuilder.cs:69-74`).
+
+- [ ] **Move the crop table into `LGH.Core` as `CropDefaults` (GROWTH.md §3.4).** `[S]`
+  Deliberately deferred by Kai in `63c263a` to keep that change reviewable.
+  *Why: today the numbers live in an Editor class, so `LGH.Core` tests can only
+  see them via the generated assets; §3.4 argues the table is a rule, not a
+  build detail.* Land it **with the v3 schema work** (challenges + profiles),
+  not as its own churn. Owner: Kai. Touches `Scripts/Core/`,
+  `SampleGardenBuilder.CreateCrop`, `CropAssetTests`.
+  *Unblocked 2026-09-12 late (D9 answered) - rides §3's "v3 bump" item,
+  **after** Jerry's D1 verification run: this move writes the growth numbers
+  into `LGH.Core`, and unratified numbers do not get enshrined.*
 
 - [ ] **DECISION: what a real growth cycle is for a two-week beta.** `[S]` `[BETA]` **MANUSCRIPT**
-  *Verified still open 2026-09-12: the table still reads 30/60/90 etc. at
-  `SampleGardenBuilder.cs:66-69` and `docs/GROWTH.md` §3.1 has the replacement
-  numbers waiting. Ratify (c) and confirm GROWTH.md §13.1's visit model
-  (one session per weekday) before Kai types anything.*
+  *Status 2026-09-12 evening: option (c) is now **implemented and committed**
+  (`63c263a`) - Kai built it under a stated assumption, Jerry committed it, but
+  **Jerry has not formally answered this decision or confirmed GROWTH.md
+  §13.1's visit model** (one session per weekday - the load-bearing assumption
+  behind every number). The question is now keep-or-revert, not
+  design-from-options; rejecting (c) is a code revert. Kept unchecked until
+  Jerry says "keep" and confirms the visit model.*
+  *Confirmed by Jerry 2026-09-12 late: `63c263a` was a checkpoint, not
+  ratification. Closure path: the profile-wiped Play run on a fresh build
+  from `63c263a`+ (order-of-attack step 3) plus the §13.1 visit-model
+  confirm. The v3 bump's `CropDefaults` move waits on this.*
   Edit the `Crops` table at `Scripts/Editor/SampleGardenBuilder.cs:64-70`, then
   run `Little Garden Helpers -> Rebuild Crop Assets` (it rewrites the four assets
   without touching the scene).
@@ -372,10 +409,29 @@ So, precisely:
     sorts by `displayOrder`, so the fast crop stays first for a fresh profile.
     This is the only option that makes the two-week beta a genuine test of the
     mechanic.
-- [ ] **Re-tune `secondsToDryOut` and `weedSpawnIntervalSeconds` relative to the new cycle.** `[S]` `[BETA]`
-  Both live in `SampleGardenBuilder.CreateCrop` - now at `:299-301`, still the
-  uniform `300 / 120 / 3`; `docs/GROWTH.md` §3.1 gives per-crop values, so the
-  `Crops` tuple needs D and S columns rather than shared constants. The
+- [x] **Re-tune `secondsToDryOut` and `weedSpawnIntervalSeconds` relative to the new cycle.** `[S]` `[BETA]`
+  **Done in `63c263a` (Kai), Play-mode verification pending.** The `Crops`
+  tuple gained per-crop DryOut / WeedInterval / MaxWeeds columns
+  (`SampleGardenBuilder.cs:80-87`: Pechay 3 min / 120 / 50, Okra 44 h,
+  Tomato 68 h, Eggplant 92 h - exactly GROWTH.md §3.1) and the four assets
+  are regenerated (`Plant_Pechay.asset:24-25` reads `120` / `50`). The
+  acceptance criterion holds by construction and by test: G > max(D, S) per
+  crop is enforced **against the shipped `.asset` files** by the new
+  Editor-only `LGH.Tests.Content` assembly
+  (`Tests/EditMode/Content/CropAssetTests.cs`). GROWTH.md §6's
+  `WaterTopUpThreshold = 0.9f` also landed, shared by both call sites
+  (`GardenActions.cs:16`, `:43`; `GardenService.cs:108`), so the hint and the
+  refusal can never disagree. Evidence: EditMode **117/117** after Rebuild
+  Crop Assets (108/117 before - the 9 failures were the drift detector doing
+  its job), scratch `dotnet test` 99/99. One pre-existing test needed its
+  *test-crop data* fixed, not production
+  (`AchievementServiceTests.cs:197` watered at 0.95, above the new
+  threshold) - GROWTH.md §6's "no existing test breaks" claim was wrong; see
+  the §7 erratum item.
+  *Editor verification pending - Jerry: wipe the dev profile first (a stale
+  profile shows pre-re-tune plants), then Play: Pechay ripens in ~3 min
+  attended; a long crop plus `Debug -> Skip Ahead` shows it dry and
+  weed-stalled, not ripe.* The
   acceptance criterion is not "a weed appears" - one already does. It is that,
   on a plant left alone, **`WaterLevel01` must reach zero at least once and
   `WeedCount` must reach `maxWeedsBeforeStall` at least once before maturity**,
@@ -502,6 +558,41 @@ These are the gaps where **building is cheaper than revising the manuscript**.
   prerequisites before building: the growth re-tune, and GROWTH.md §6's
   `WaterTopUpThreshold` - without it "water 3 plants" is farmable by tapping.
   Bundle the schema bump with the §5 profiles decision.*
+  *Unblocked 2026-09-12 late: both prerequisites are in the tree (`63c263a`)
+  and D9 is answered (b). Rides **The v3 bump** below.*
+- [ ] **The v3 `SaveData` bump - one migration, three passengers.** `[M-L]` `[BETA]`
+  Now that D9 is (b), three deferred pieces ride one schema change, so
+  children's saves migrate **once**: (1) daily challenges - `ChallengeDay`
+  fields + two `PlayerStats` counters (GROWTH.md §7.6-§8); (2) per-child
+  profiles - real `PlayerName`, profile id, `FileSaveStore` keyed per profile;
+  (3) the `CropDefaults` move into `LGH.Core` (GROWTH.md §3.4, the §2 item).
+  **Split as two briefs:** *v3-A (Core + data):* schema `2 -> 3`, the three
+  passengers' data shapes, one migration, and - non-negotiable, before
+  anything else compiles - **a test that loads a captured, real v2 save file
+  as a fixture and asserts the migrated shape**, per the standing
+  `docs/ARCHITECTURE.md` rule. *v3-B (UI):* the profile-picker screen and the
+  Challenge panel (GROWTH.md §8).
+  **Preconditions before Kai types:** D1 closed by Jerry's profile-wiped
+  verification run (CropDefaults enshrines the growth numbers in Core - do
+  not enshrine unratified numbers), and Nico's profile data contract (v3-A)
+  plus her picker screen spec (v3-B). Owner: Kai. **MANUSCRIPT:** R11.
+  *Precondition check, 2026-09-13:* **the contract is MET** -
+  `docs/PROFILES.md` (Nico): 8 profiles + a "new gardener" slot, GUID
+  identity, `profiles/<id>.json` with no index file, names 1-14 chars,
+  **teacher types the name once at setup** with the child picking by avatar.
+  **D1 is NOT met** (Jerry's run not yet reported), and the run is also the
+  source of the **v2 fixture** the migration test needs - so v3-A stays
+  unbriefed. **Soft gate: D0** - PROFILES.md itself says the teacher-types
+  recommendation flips if the band is Grade 4-6; answer D0 before the
+  contract is locked into a schema. *v3-B note from the art:* a plant sprite
+  dies below ~144 units, so the picker must be a **tile grid, not a list**.
+  *Soft gate cleared 2026-09-13: **D0 ANSWERED (Jerry) - ages 6-12, Grade 3
+  reading level, fixed.** The Grade 4-6 flip PROFILES.md describes does not
+  apply; the teacher-types-names contract is locked as written, and Nico's
+  lesson string budgets are final. v3-A now waits on exactly one thing:
+  Jerry's run (D1 closure + the v2 fixture).*
+  *Consequence for the beta:* v3 lands before the IL2CPP beta build, and the
+  two-tablet install check re-runs after it.
   Functional Requirement #9 ("interactive mini-games and gardening challenges"),
   objective 1(d) ("time-based gardening challenges, missions, and tasks that
   encourage responsibility and consistent participation"), and Ch. I Scope. Not
@@ -512,14 +603,85 @@ These are the gaps where **building is cheaper than revising the manuscript**.
   `SaveData` schema bump, so **land it in the same change as any other schema
   work**. It is also the single strongest reason for a child to reopen the app
   across a two-week deployment.
-- [ ] **Author a second and third quiz asset.** `[S]` `[BETA]`
+- [x] **Author a second and third quiz asset.** `[S]` `[BETA]`
+  **Done in the working tree (Kai, 2026-09-13).**
+  `Quiz_GardenCrops.asset` and `Quiz_SeedToHarvest.asset` generated via
+  `QuizContent.cs` from `docs/LESSONS.md` §2-§3, verified **mechanically, not
+  by eye**: every string pulled from LESSONS.md's tables and searched in the
+  generated assets - **88 of 88 verbatim**, correct-answer sequences matching
+  LESSONS.md §1 for all three lessons. A new `QuizAssetTests.cs` guards the
+  content side; EditMode **130/130** (was 117), scratch `dotnet test` 99/99.
+  Reachability rides the Pick step below and its Play check.
   One `Quiz_GardenBasics.asset` is the entire learning content for two weeks
   with 25 students. Add two more via `Scripts/Editor/QuizContent.cs` (per
   `docs/ARCHITECTURE.md` section 4, starter content is generated, not
   hand-authored), each with its own `lessonPages` -
   `AchievementCondition.LessonRead` already counts them and
   `GardenService.CompleteLesson` already records them.
-- [ ] **Add a Developers ("Who made this?") panel.** `[S]` `[ALPHA]` **MANUSCRIPT**
+  *Content is now **fully written**: `docs/LESSONS.md` (Nico, 2026-09-12) -
+  lessons `garden-crops` and `seed-to-harvest` with every page, question,
+  answer and explanation, string budgets measured (§5), fact sourcing (§4),
+  and the build spec for Kai (§6). Generation is done (above); the Pick step
+  landed alongside it, so the content is reachable pending the Play check.*
+  *Economy watch (Nico): three first-time quizzes pay up to 24 coins where one
+  paid 8, against 5 for a harvest. Nothing is bought today so nothing breaks,
+  but that number is the natural funding for a shop's first purchase - reprice
+  then, not now (LESSONS.md §7).*
+- [ ] **Build the lesson Pick step - without it, lessons 2 and 3 are dead content.** `[S-M]` `[BETA]`
+  *Found by Nico while designing the content:* `GardenScreen.cs:308` hard-codes
+  `ResourceSystem.Quiz("garden-basics")`, so a second quiz asset would ship and
+  never be reachable. Her design (`docs/UI.md` §6.8, `docs/LESSONS.md` §6): a
+  fifth "Pick" step **inside the existing quiz panel**, reusing the three
+  answer buttons as lesson choices - no new panel, no new `GameState`, no new
+  art, ceiling of three lessons before the layout must change.
+  Given the quiz panel opens, when the child is on the Pick step, then the
+  three lessons are offered, a completed one is marked, and picking one runs
+  the existing lesson->questions flow unchanged. Owner: Kai. Touches
+  `GardenScreen.cs`, `QuizScreen.cs`, `QuizContent.cs`; EditMode tests per
+  LESSONS.md §6.
+  **Built in the working tree (Kai, 2026-09-13) - editor Play verification
+  pending, so not ticked.** Exactly the predicted shape: `QuizScreen.cs:19`
+  gained `Pick` as a fifth `Step`, `RenderPick()` at `:316` reuses the three
+  `choiceButtons`, no new panel, no new `GameState`, no new art, no Core
+  change. `ResourceSystem.AllQuizzes` (`:85`) + `QuizAsset.displayOrder`
+  (`:26`) give the picker a stable order - authoring data, not save data, so
+  no schema collision with v3. The three-lesson ceiling is enforced with a
+  loud `LogError` (~`:152`); its fourth-asset branch has **no test**,
+  deliberately - no fourth asset exists and none was manufactured; the
+  content side is guarded by `QuizAssetTests`. One assumption to ratify -
+  **owner: Nico, in her next report**: §6.8 names no picker-row tap sound, so
+  rows play `SoundId.UiConfirm`.
+  **Scene rebuild declared:** `Garden.unity` and `Loading.unity` both
+  regenerated (fresh fileIDs make the diffs near-total); Kai audited rather
+  than eyeballed - three `Tick` objects, three non-zero reference arrays,
+  missing-sprite count 6 before and after. `Loading.unity` is **pure churn**
+  (27 names added, 27 removed, identical sorted sets) - Jerry's call whether
+  that file rides the commit or is dropped from it.
+  *Editor verification pending - Jerry: Play -> Learn -> Pick shows three
+  rows with the completed one marked -> lesson 2 -> a wrong answer shows its
+  explanation -> results; then the same entry with `Quiz_GardenBasics`
+  completed.*
+- [ ] **Fix the badge-row slice clamping - locked badges look struck through.** `[S]` `[BETA]`
+  *Found by Nico (2026-09-13), outside her brief, in the current build:*
+  `button_cream` / `button_green` carry a 64-unit 9-slice border on every side
+  (`button_cream.png.meta:55`), so a 120-tall badge row asks for 128 units of
+  border in 120; Unity clamps both and the face outline lands ~28 from the
+  row's bottom - through the `Detail` capitals at 22-44, which reads as
+  strikethrough on a locked badge's "what to do next" line. Fix:
+  `pixelsPerUnitMultiplier = 2` in the three `AchievementsScreen.BuildCell`
+  image setups. **Status: statically corroborated, not yet confirmed live** -
+  Nico derived it from documented clamping plus §6's rects and a render, and
+  explicitly asks for **one glance at the live Badges panel before it is
+  filed as fact**. Given a locked badge on screen, when the row draws, then
+  the detail line is unobstructed. Owner: Kai, after the glance (Jerry).
+- [ ] **Add `case GameState.Garden` to `GardenScreen.OnStateChanged`.** `[S]` `[BETA]`
+  *Found by Nico (2026-09-13):* the switch at `GardenScreen.cs:180-192` handles
+  Quiz / Badges / Progress / MainMenu / Developers and **nothing refreshes on
+  returning to the garden**. Harmless today; the moment §6.9's per-profile
+  reset ships, a child lands on four plots still showing the plants just
+  deleted. Given a panel closes back to the garden, when state becomes
+  `Garden`, then plot views re-render from the profile. Owner: Kai -
+  **prerequisite for v3-B's reset**, cheap to land any time before it.
   *Designed in* `docs/UI.md` *§6.1, with the wiring in §6.5A and the flow in
   §6.0. Preview it at true size with* `node preview-ui.mjs credits 0.703`.
   Verified absent today: `GameState` has six values and none is a credits
@@ -545,6 +707,10 @@ These are the gaps where **building is cheaper than revising the manuscript**.
   placeholders in the `Makers` table at the top of `SampleGardenBuilder.cs` and
   are the only thing left. Tick this once Jerry has run the generator, played
   the round trip menu → credits → Back → menu, and put the real names in.
+  *Layout unblocked 2026-09-12: Nico revised the card to **960 x 1208**
+  (`docs/UI.md` §6.1, ~:1085-1119) - five rows fit (three students + Jerry +
+  adviser), each extra row costs 130, ceiling nine before a ScrollRect. Still
+  blocked on Jerry for the roster and spellings (decision D11).*
 - [ ] **Add a Loading scene with rotating garden tips.** `[M]` `[BETA]` **MANUSCRIPT**
   *Designed in* `docs/UI.md` *§6.2 (twenty starter tips written out), §6.3 (what
   it changes on the main menu) and §6.5B (wiring). Preview with*
@@ -601,6 +767,13 @@ is not realistic for three students. Each needs an explicit decision, and every
 > covering all five items below plus §5's profiles question, each with a
 > recommendation, cost and deadline. `docs/MANUSCRIPT_REVISIONS.md` is the
 > register the answers land in.
+>
+> **Answered so far:** **D9** = (b) per-child profiles (2026-09-12) and
+> **D0** = ages 6-12, Grade 3 reading level, fixed (2026-09-13) - the
+> audience assumption every string, quiz and the PROFILES.md name-entry
+> contract were designed against is now settled, so none of that work needs
+> rework. **Still open:** D1 (awaiting Jerry's run), D2, D5, D8, D10, D11,
+> D13, plus the five below.
 
 - [ ] **DECISION: Interactive storytelling.** `[S-M]` **MANUSCRIPT**
   Functional Requirement #17, plus Ch. I Purpose and Capabilities.
@@ -608,6 +781,11 @@ is not realistic for three students. Each needs an explicit decision, and every
     one page at a time before the questions. Give the pages a narrator
     character (the art pack has `speech_bubble`, and `ArtImportSettings` already
     9-slices it) and a name, and the claim is honestly met. `[S]`
+    *(a) is now designed in full: the narrators are **Maya and Ben** - the
+    existing `kid_helper_*` sprites, reusing the `HelperStore` choice - with
+    the speech-bubble lesson-page treatment specced in numbers in `docs/UI.md`
+    §6.8 and the voice rules in `docs/LESSONS.md`. Zero new art. The decision
+    itself is still Jerry's; only the design cost has already been paid.*
   - **(b) Build a real story mode.** `[L]` - not recommended.
   - **(c) Revise the manuscript** to say "guided lessons" rather than
     "interactive storytelling".
@@ -680,7 +858,17 @@ is not realistic for three students. Each needs an explicit decision, and every
     PlayerPrefs" is a statement about the **Data Tier** (progress goes to JSON
     in `persistentDataPath`), not a ban on device settings - say so in one line
     in `docs/AUDIO.md` so the panel does not read it as a contradiction.
-- [ ] **DECISION: one save per device, or per-child profiles.** `[M]` `[BETA]` **MANUSCRIPT**
+- [x] **DECISION: one save per device, or per-child profiles.** `[M]` `[BETA]` **MANUSCRIPT**
+  > **DECIDED 2026-09-12 (Jerry): (b) - name entry + per-child profiles**,
+  > landing in the same v3 `SaveData` bump as the daily challenges (the
+  > GROWTH.md §11.6 argument: on shared tablets, one profile means the second
+  > child each day finds Today's Jobs already done, and per-child streak data
+  > for the ISO evaluation cannot exist). This unblocks the whole
+  > schema-shaped queue - see **The v3 bump** item in section 3. Register:
+  > R10 DECIDED, R11 repositioned. One design input is still needed before
+  > Kai touches the schema: the **profile data contract** (how many profiles
+  > per tablet, how a Grade-3 child enters or picks a name, name length) -
+  > asked of Nico in her current brief.
   `FileSaveStore` writes one `SaveData` to `Application.persistentDataPath`, and
   `SaveData.PlayerName` is always `"Gardener"` - nothing ever asks the child
   their name, though the IPO model lists "User Information" as a system input.
@@ -694,19 +882,43 @@ is not realistic for three students. Each needs an explicit decision, and every
     ISO 25010 evaluation with named respondents actually needs.
   - Decide **before** the deployment plan in Ch. III is executed - the
     Implementation Plan's "Installation and Setup" week is where this bites.
+- [ ] **Ship the two-row pre-v3 Settings panel.** `[S]` `[BETA]`
+  UI.md §6.9's panel is built from a list, so before v3 it is exactly two
+  rows - mute and the (still device-wide, pre-profiles) garden reset with its
+  confirmation - plus the §6.3 Main Menu button. Given the panel ships pre-v3,
+  when v3 lands, then rows three and four (per-profile reset semantics, the
+  teacher "Gardeners" hold-gate) appear by adding list entries, not by
+  relayout. Owner: Kai. **Blocked on Jerry committing the Pick-step tree**
+  first: this needs a scene rebuild, and `Garden.unity` already carries one
+  uncommitted regeneration - two in one tree is unreviewable.
 - [ ] **Add a Settings panel.** `[S]` `[BETA]`
   Today the only setting in the game is the HUD mute button. Even a small panel
   (mute, and a "start a new garden" reset) makes the app teacher-operable and
   gives the mute decision above somewhere to live.
-  **Its button belongs on the Main Menu** (§3), and `docs/UI.md` §6 already
-  specifies the row: `SettingsButton`, 560 x 140 `button_blue` at
-  `anchoredPosition (0, -902)`, with the card growing from 832 to 1012. That is
-  the only place it fits - §3 of UI.md shows the HUD has 24 units of horizontal
-  slack and §2 shows the garden column has no vertical room for a fourth row.
-  It is also the right place on its own merits: launch is when a teacher sets
-  up thirty tablets. **Build the button in the same change as the panel**, never
-  before it. The reset is the one destructive control in the game and is the
-  one place in this design that owes the child a confirmation.
+  **Now fully specced: `docs/UI.md` §6.9 (Nico, 2026-09-13).** The panel is
+  four rows on a **960 x 942** card - mute, per-profile "start a new garden"
+  (with the game's one child-facing confirmation), and a teacher "Gardeners"
+  row behind a **2000 ms hold** gate - and it is **built from a list, so
+  before v3 it drops to two rows and can ship without waiting for the
+  schema** - that two-row version is its own item above, blocked on the
+  Pick-step tree being committed first (scene-rebuild collision). Her spec is
+  unchanged whichever way D8 goes, and argues against mute entering
+  `SaveData`.
+  **Geometry corrected against §6.3** (the numbers previously quoted here
+  were §6's superseded draft): `SettingsButton` is **272 x 132** `button_blue`
+  at **(144, -1138)**, glyph 64 - `docs/UI.md:1707`, §6.9 at `:3424`.
+  **Build the button in the same change as the panel**, never before it. The
+  reset is the one destructive control in the game and owes the child a
+  confirmation; profile *deletion* is the teacher's, behind the hold gate
+  (PROFILES.md, UI.md §6.9).
+- [ ] **Add the teacher roster-entry sentence to Ch. III's Installation and Setup week.** `[S]` `[BETA]` **MANUSCRIPT**
+  Register **R14**: `docs/PROFILES.md` §7 has the teacher typing each child's
+  name once at setup; if the manuscript's IPO or a use-case diagram shows the
+  *child* entering their own name, the two disagree. One sentence in Ch. III,
+  and a diagram check. ~~Gated on D0~~ **D0 answered 2026-09-13 (Jerry: ages
+  6-12, Grade 3 reading level, fixed)** - the Grade 4-6 flip does not apply,
+  the contract is locked, and this is schedulable now: do it alongside the
+  consent/assent materials, before the orientation day. Owner: student team.
 - [ ] **Write the orientation script and consent/assent materials.** `[S]` `[BETA]`
   Ch. III Implementation Plan budgets one day for "Orientation" of 25 children.
   Minors in a school setting need teacher and parent permissions arranged well
@@ -738,8 +950,19 @@ describes. *Performance efficiency* has no evidence at all.
   `-runTests -testPlatform EditMode`, now **95 of 95 passed, 0 failed, 0
   skipped** (regenerated in `ea31306`; the original capture was 70 of 70).
   Regenerate with the command in `docs/SETUP.md`. A Test Runner
+  *Stale again as of `63c263a`: the suite is now 117 tests (Kai reports
+  117/117) but the committed XML still says 95/95 - Kai deliberately did not
+  overwrite a committed, manuscript-cited artifact. New item below.*
   screenshot is still worth taking for the appendix; the XML is the citable
   artefact.
+- [ ] **Regenerate `docs/test-results/editmode-results.xml` - now at 130 tests.** `[S]` `[DEFENCE]`
+  The suite grew 95 -> 117 in `63c263a` (`CropAssetTests`) and 117 -> **130**
+  in the uncommitted Pick-step work (`QuizAssetTests`), but the committed XML
+  still reads 95/95. Jerry runs the `docs/SETUP.md` command once the tree is
+  committed, and commits the fresh capture so the citable artifact matches.
+  *Given the command runs on the committed Pick-step tree, when the XML is
+  regenerated, then it reads 130 total / 130 passed / 0 failed.* Owner: Jerry
+  (editor run).
 - [ ] **Measure and record performance on the lowest device you can borrow.** `[M]` `[DEFENCE]`
   Cold-start time to the garden, sustained FPS during play, memory, APK size,
   and battery over a 20-minute session. Record the device model and Android
@@ -792,9 +1015,27 @@ disagree, the code is right and this document is a bug". Several are bugs now.
   It is still not added and `FeedbackLayer.cs` now hand-rolls its feedback
   animation. Either drop DOTween from the stack table or add it; do not leave a
   third-party dependency listed in a manuscript-facing document unused.
+- [x] **`docs/GROWTH.md` §6 erratum - "no existing test breaks" was wrong.** `[S]`
+  Done (Nico, 2026-09-13): a correcting erratum block at `docs/GROWTH.md:~531`
+  that corrects rather than quietly repairs - the wrong sentence is left
+  standing so the correction has something to correct, and it names the
+  generalisable lesson: the audit *query* was wrong (it swept tests that name
+  watering, not tests that water in passing), not merely incomplete.
+  §6 claims no existing test breaks at the 0.9 water threshold; the audit
+  missed `AchievementServiceTests.cs:197`
+  (`Tap_RecordsWhatTheChildActuallyDid`), which watered at 0.95. Kai fixed the
+  *test crop's data* in `63c263a` (decay 1/1000 -> 1/250), not production
+  behaviour. One correcting sentence in §6 keeps the document trustworthy as
+  the spec of record. Owner: Nico (her document - not edited by anyone else).
 - [ ] **`Scripts/Editor/ArtPack.cs` - the class doc references `PlaceholderArt`.** `[S]`
   That system was deleted in `5f238c8`. The `see cref` tag and the paragraph
   about it are dead references.
+- [ ] **Record D0's answer inside `docs/PROFILES.md` and `docs/GROWTH.md` §13.2.** `[S]`
+  Both documents state ages 6-12 / Grade 3 as an *open assumption* in their own
+  words (PROFILES.md's preamble: "Still assumed, not answered"; GROWTH.md
+  §13.2). D0 was answered 2026-09-13 - confirmed as fixed - so each needs its
+  one-line update from its author. Owner: Nico (her files; not edited by
+  anyone else).
 - [ ] **`docs/ARCHITECTURE.md` section 8 and `docs/AUDIO.md` - close the mute item once section 5 is decided.** `[S]`
   Both currently present it as open.
 - [x] **Add a manuscript-revision register to `docs/`.** `[S]` `[DEFENCE]`
@@ -818,16 +1059,34 @@ disagree, the code is right and this document is a bug". Several are bugs now.
    install and both DECISIONs are closed; the Alpha Testing table can now be
    written from real runs instead of fiction. Only `app_mark` beside the
    wordmark is still open, and it is `[S]`, not `[ALPHA]`.
-3. **Section 2** - implement `docs/GROWTH.md` §3.1 (plus §6's
-   `WaterTopUpThreshold`) once Jerry ratifies option (c) and the §13.1 visit
-   model. It is what makes the project's headline claim true.
-4. ~~**Section 3: Progress panel, then Main Menu**~~ **Both done and
-   play-tested.** What remains in section 3: daily challenges (designed,
-   GROWTH.md §7-8), quiz assets 2-3 (needs Nico's content), credits names
-   (Jerry), loading-scene confirm (Jerry).
-5. **Section 4 decisions, as a team, in one sitting.** They are cheap to decide
+3. **Jerry first: the D1 verification run and a fresh APK from `63c263a`+.**
+   Wipe the dev profile, build, install, drive the Pechay loop and a
+   skip-ahead stall. ~40 minutes, zero agent time; it closes D1, fills the
+   Alpha table's growth rows honestly, retires the stale-APK half of risk #4,
+   and clears the v3 bump to enshrine the numbers. Record the commit hash and
+   device models with the run.
+4. ~~**In parallel - Kai: Pick step + quizzes; Nico: Settings spec, erratum,
+   profile contract.**~~ **All delivered 2026-09-13** (uncommitted): Pick step
+   built (Play check pending), quizzes 2-3 generated and mechanically
+   verified, `docs/PROFILES.md`, UI.md §6.9, GROWTH.md erratum. **Jerry's
+   verification run from step 3 is now the single blocker on everything
+   schema-shaped** - it closes D1 AND produces the v2 save fixture v3-A's
+   migration test needs. Answer D0 in the same sitting; PROFILES.md's
+   name-entry recommendation depends on it.
+5. **Code-only fixes that can start now** (Kai, `[S]`, no scene touched):
+   `case GameState.Garden` (v3-B prerequisite) and the badge-row clamping fix
+   once someone glances at the live Badges panel.
+6. **After Jerry commits the Pick-step tree: the two-row pre-v3 Settings
+   panel** (§5). It needs a Main Menu button and a new panel, which means a
+   scene rebuild - and `Garden.unity` already carries one uncommitted
+   regeneration; two in one tree is §0's lesson over again.
+7. **Then the v3 bump** (§3's item): v3-A once D1 is closed (contract is
+   met); v3-B once the picker screen is specced (Nico's next design brief -
+   tile grid, avatars at >= 144 units). Credits names (Jerry, D11) and the
+   loading-scene confirm (Jerry) remain one-liners.
+8. **Section 4 decisions, as a team, in one sitting.** They are cheap to decide
    and expensive to defer, because each "revise" answer has a manuscript
    deadline. The sitting is prepared: GROWTH.md §11 + the decision list in
    `docs/MANUSCRIPT_REVISIONS.md`.
-6. **Sections 5 and 6 in parallel** with the beta scheduling.
-7. **Section 7** whenever someone is blocked on something else.
+9. **Sections 5 and 6 in parallel** with the beta scheduling.
+10. **Section 7** whenever someone is blocked on something else.

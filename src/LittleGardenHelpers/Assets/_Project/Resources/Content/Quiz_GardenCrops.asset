@@ -1,0 +1,87 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1650ba56faec5b34f8cf0aecd40973c5, type: 3}
+  m_Name: Quiz_GardenCrops
+  m_EditorClassIdentifier: LGH.Runtime::LGH.Runtime.QuizAsset
+  id: garden-crops
+  title: Our Four Vegetables
+  displayOrder: 1
+  lessonPages:
+  - 'Our garden grows four vegetables: tomato, eggplant, okra and pechay. Many Filipino families grow all four at home.'
+  - A tomato starts out green. It turns red when it is ripe. A tomato plant needs plenty of sun. We eat the red fruit.
+  - Eggplant is called talong. Its fruit is long, purple and shiny. Okra grows green pods. We pick okra while the pods are still small.
+  - Pechay is a leafy vegetable. We eat its green leaves and white stalks. It grows fastest of the four. It is ready in about one month.
+  questions:
+  - Id: c-tomato
+    Prompt: Which vegetable turns from green to red?
+    Choices:
+    - Pechay
+    - Tomato
+    - Okra
+    CorrectChoiceIndex: 1
+    Explanation: A tomato is green first. It turns red when it is ripe.
+  - Id: c-talong
+    Prompt: What is the Filipino name for eggplant?
+    Choices:
+    - Okra
+    - Pechay
+    - Talong
+    CorrectChoiceIndex: 2
+    Explanation: Eggplant is called talong. Its fruit is long and purple.
+  - Id: c-pechay-part
+    Prompt: Which part of pechay do we eat?
+    Choices:
+    - The leaves and stalks
+    - The roots
+    - The seeds
+    CorrectChoiceIndex: 0
+    Explanation: Pechay is leafy. We eat its green leaves and white stalks.
+  - Id: c-okra-pick
+    Prompt: When is okra best to pick?
+    Choices:
+    - When it is very long
+    - When it turns brown
+    - When the pod is still small
+    CorrectChoiceIndex: 2
+    Explanation: Small okra pods are soft to eat. Big ones get tough.
+  - Id: c-fastest
+    Prompt: Which of these is ready to eat first?
+    Choices:
+    - Eggplant
+    - Pechay
+    - Tomato
+    CorrectChoiceIndex: 1
+    Explanation: Pechay is ready in about one month. The others take longer.
+  - Id: c-talong-colour
+    Prompt: What colour is the talong in our garden?
+    Choices:
+    - Purple
+    - Orange
+    - Blue
+    CorrectChoiceIndex: 0
+    Explanation: The talong in our garden is deep purple and shiny.
+  - Id: c-okra-pod
+    Prompt: Which vegetable gives us a green pod?
+    Choices:
+    - Pechay
+    - Okra
+    - Tomato
+    CorrectChoiceIndex: 1
+    Explanation: The green okra pod grows after its flower falls off.
+  - Id: c-why
+    Prompt: Why is it good to grow vegetables at home?
+    Choices:
+    - They cost more money
+    - They take a long time
+    - We get fresh, healthy food
+    CorrectChoiceIndex: 2
+    Explanation: Food from your own garden is fresh, healthy and cheap.

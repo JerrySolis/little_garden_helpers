@@ -23,7 +23,9 @@ generated** — change the builder and re-run
 > reference size, `node preview-ui.mjs 0.703 grey` for the colour-blind check,
 > `node preview-ui.mjs menu 0.703` for the main menu (§6), and
 > `node preview-ui.mjs quiz step=lesson 0.703` for the learning panel (§6.8),
-> whose five steps are `pick`, `lesson`, `last`, `wrong` and `results`.
+> whose five steps are `pick`, `lesson`, `last`, `wrong` and `results`, and
+> `node preview-ui.mjs settings 0.703` for the Settings panel (§6.9), which
+> also takes `step=confirm`, `hold=0.6`, `rows=2` and `muted`.
 
 What the child actually *reads* on that learning panel — every lesson page,
 question, answer and explanation, and the facts behind them — is
@@ -639,7 +641,7 @@ Inside a cell (`AchievementsScreen.BuildCell`):
 
 | Element | Change |
 |---|---|
-| background | earned → **`button_green`**; locked → `button_cream`; **colour stays white — drop the 0.55 alpha** |
+| background | earned → **`button_green`**; locked → `button_cream`; **colour stays white — drop the 0.55 alpha**; **`pixelsPerUnitMultiplier = 2`** — see below |
 | `Icon` | anchor (0,0.5), pivot (0,0.5), pos (24,0), size **(88,88)**; `reward_*` when earned, `btn_locked` when not |
 | `Title` | offsetMin (132, 2), offsetMax (-24, 54); TMP **40**, Left, **Ink at full opacity** |
 | `Detail` | offsetMin (132, -54), offsetMax (-24, -2); TMP **32**, Left, **Ink at full opacity** |
@@ -649,6 +651,21 @@ The `Muted` colour — Ink at 0.45 over a cell already at 0.55 alpha — measure
 which defeats the whole point of showing locked badges. Locked/earned is now
 carried by the cell sprite, the icon, and the `(3 / 10)` progress: three
 channels, no contrast risk.
+
+> **And the contrast is not the only thing wrong with that line — the cell is
+> also drawing a button outline through it.** `button_cream` and `button_green`
+> both carry a **64-unit** 9-slice border, so a 120-tall cell asks for 128 units
+> of border in a 120-unit rect; Unity scales both to fit and the sprite's face
+> outline lands at **28** from the cell's bottom, straight through the `Detail`
+> capitals at 22 … 44. **Set `pixelsPerUnitMultiplier = 2` on the cell
+> background — on *both* branches, earned and locked**, because the two sprites
+> carry the same border and an earned badge would otherwise be the only row
+> left struck through. Borders 32, nothing clamps, the outline drops to 15.
+> One line, and it applies equally to §6.1's maker row and §6.9's settings row,
+> which are the same 120-tall cell. Found by rendering §6.9; the full
+> arithmetic is there, and **one glance at the live Badges panel confirms it
+> before anyone files it** — the reasoning is Unity's documented border-clamping
+> behaviour plus §6's own rect numbers, not a measurement on the device.
 
 ### ProgressPanel
 
@@ -1149,7 +1166,7 @@ that method and changing the strings; do not invent a third row shape.
 
 | Element | Spec |
 |---|---|
-| background | `button_cream`, Sliced, colour white |
+| background | `button_cream`, Sliced, colour white, **`pixelsPerUnitMultiplier = 2`** (§6.9: at 1 the button's own outline is drawn through the `Role` line) |
 | `Icon` | anchor (0,0.5), pivot (0,0.5), pos (24, 0), size (88, 88), Simple, `preserveAspect`, raycast off |
 | `Name` | TMP **40**, Left, Ink — the badge cell's `Title` band |
 | `Role` | TMP **32**, Left, Ink 0.80 — the badge cell's `Detail` band |
@@ -3401,6 +3418,453 @@ R5 (FR #17, interactive storytelling) and R8 (Ch. I, interactive characters) —
 under answer (a), which is the answer that needs no edit at all, only a build.
 Record them in [MANUSCRIPT_REVISIONS.md](MANUSCRIPT_REVISIONS.md) as
 **DECIDED / N/A** once Jerry says (a) and once this ships, and not before.
+
+---
+
+## 6.9 SettingsPanel — the four controls, and the one confirmation
+
+![The Settings panel at the size a child sees it](art/settings-default-preview.png)
+![The one confirmation in the game](art/settings-confirm-preview.png)
+
+> `node preview-ui.mjs settings 0.703` and `settings step=confirm 0.703`. Also
+> `settings hold=0.6` (mid-hold on the teacher row), `settings rows=2` (what
+> ships if this lands before v3), `settings muted`, and `grey` on any of them.
+
+**Two open decisions run through this panel and both are named where they
+bite.** **D8** (does mute persist) decides one line of the Sound row's
+behaviour and nothing about its layout. **D9 is answered — (b), per-child
+profiles** — and that is what turns one reset control into three: a child's
+"start again", a child's "switch gardener", and a teacher's "add and remove".
+The data behind the last two is [PROFILES.md](PROFILES.md); this section is the
+surface.
+
+### The button already exists, and its numbers are §6.3's, not §6's
+
+[NEXT_TASKS.md](NEXT_TASKS.md) §5 still quotes §6's original reservation —
+`SettingsButton` at 560 x 140, `anchoredPosition (0, -902)`, the card growing
+832 → 1012. **All four numbers are superseded.** §6.3 spent that slot on the
+tip board and re-sited Settings as the right half of the makers row, and the
+card is 1244 for the tip board regardless:
+
+| | Superseded (§6, NEXT_TASKS) | **Current (§6.3)** |
+|---|---|---|
+| `anchoredPosition` | (0, -902) | **(144, -1138)** |
+| `sizeDelta` | 560 x 140 | **272 x 132** |
+| Sprite / glyph | `button_blue`, `btn_settings` at 84 | `button_blue`, `btn_settings` at **64**, x 44 |
+| Card | 832 → 1012 | **1244, unchanged by Settings** |
+
+Nothing to do: the row is already specified and already costed. Build it in the
+same change as this panel and not before, exactly as NEXT_TASKS says.
+
+> **One thing to fix on the way past.** `btn_settings` is built from
+> `discButton(C.metalDark, '#6E7B84', gearGlyph())` — a raw hex outside
+> `palette.mjs`, which [ART.md](ART.md)'s first style rule forbids (§15 note 8
+> logged it). Name it in `palette.mjs` before this glyph is used for real. If
+> the named value is the same hex the PNG is byte-identical and nothing needs
+> rebuilding.
+
+### The card
+
+`GameState.Settings`, **appended after `Developers`** (values are appended,
+never reordered). Close goes to `GoTo(GameState.MainMenu)`, not to the garden —
+the same edge §6.1 added and the same way to get it wrong.
+
+Card **960 x 942**, which is §6.1's arithmetic with no `Note` block:
+**432 + grid**, and the grid is four 120 rows 10 apart.
+
+| Child | anchor | anchoredPosition | sizeDelta | Spec |
+|---|---|---|---|---|
+| `SettingsPanel` | stretch | offsets 0 | — | `white`, colour (0.10, 0.16, 0.12, 0.55), `raycastTarget = true`, **starts inactive** |
+| `Card` | centre | (0, 0) | **(960, 942)** | `panel_cream`, Sliced |
+| `Title` | (0.5,1) | (0, -74) | (620, 80) | TMP **56**, Center, Ink, **"Settings"** |
+| `Subtitle` | (0.5,1) | (0, -156) | (720, 48) | TMP **32**, Center, Ink 0.80, **"For you and your teacher"** |
+| `CloseButton` | (1,1) | (-72, -72) | (120, 120) | `btn_close`, **Simple**, `preserveAspect` |
+| `SettingsGrid` | (0.5,1), pivot (0.5,1) | (0, -212) | **(880, 510)** | cell **(860, 120)**, spacing (0, 10), 1 column |
+| `BackButton` | (0.5,1) | (0, -832) | (560, 140) | `button_green`, Sliced; glyph `btn_back` 84 at x 86; label TMP **48**, **"Back"** |
+
+```
+   0 …  34   card margin
+  34 … 114   Title            80
+ 132 … 180   Subtitle         48
+ 180 … 212   gap              32
+ 212 … 722   SettingsGrid    510   (4 x 120 + 3 x 10)
+ 722 … 762   gap              40
+ 762 … 902   BackButton      140
+ 902 … 942   card margin      40
+```
+
+**Two exits, for §6.1's reason.** This is adult-facing content on a screen a
+child will open by accident, so it gets both the learned 120 disc and a wide
+word-and-picture Back. Both call `GoTo(GameState.MainMenu)` and play
+`SoundId.UiBack`.
+
+**The card is built from a *list* of rows, not four hard-coded children**, and
+that is load-bearing rather than tidy: before v3 lands there are no profiles, so
+rows 2 and 4 do not exist, the grid is 250 and the card is **682**. Rendered at
+`node preview-ui.mjs settings rows=2 0.703`. A Settings panel that cannot ship
+before the schema does is a Settings panel that ships late.
+
+### The 120-tall row was broken, and it is shipping
+
+**Found by rendering this panel, and it is not this panel's bug.**
+`button_cream`'s 9-slice border is **64** on every side
+(`ArtImportSettings.SliceBorders`) and the sprite is 512 x 192. Drawn 120 tall
+at `pixelsPerUnitMultiplier` 1, the two vertical borders want **128 units in a
+120-unit rect**. Unity does not error; it scales both borders by 120/128 and
+carries on. The sprite's face has its own outline **30 units up from its bottom
+edge**, which lands at **28** in the row — and the `Detail` line's capitals
+occupy **22 … 44**. So the button's outline is drawn straight through the middle
+of the second line of text.
+
+That is `AchievementsScreen.BuildCell`, which is **in the build**: on the
+arithmetic it is why a locked badge's "what to do next" line looks struck
+through, and an earned one too — `button_green` carries the same 64. It is also
+§6.1's maker row, unbuilt, with the same numbers.
+
+> **Confirm it with one glance before filing it.** The chain above is Unity's
+> documented clamping (`Image` scales both borders by `rect / (border + border)`
+> when they do not fit) applied to §6's own rect numbers, and it is corroborated
+> by the render — but `preview-ui.mjs` overlaps where Unity clamps, a 4-unit
+> difference, and the `Detail` rect in the shipped `BuildCell` should be checked
+> against §6's table rather than assumed. Open Badges in the editor and look at
+> a locked row.
+
+**Fix: `pixelsPerUnitMultiplier = 2` on any `button_cream` drawn at 120 tall.**
+Borders become 32, total 64 in 120, nothing clamps, and the face outline drops
+to **15** — clear of the capitals at 22 and level with the descenders, which a
+soft 20-unit lip does not read through. One line, three places:
+`AchievementsScreen.BuildCell`, §6.1's `MakerRow`, and this panel's rows. The
+corner radius halves with the border, which makes a row read as a *row* rather
+than as a button — on a list that is the better shape anyway, and §6 already
+sets ppuM 2 on the HUD and 2.5 on the message bar for exactly this reason.
+
+> This also cost `preview-ui.mjs` a bug of its own, recorded because the next
+> person to add a sliced preview will write it: `slice()` was dividing the
+> **source** border by `ppuM` as well as the destination. `ppuM` scales how big
+> a border is *drawn*, never which pixels belong to it — dividing both re-slices
+> the sprite somewhere else and quietly draws a different button. Fixed; every
+> `ppuM 1` render is unaffected.
+
+### The four rows
+
+860 x 120, `button_cream` at **ppuM 2**, an 88 glyph at x 24, and the badge
+cell's own two type bands — `Title` TMP 40 at offsetMin (132, 2)/offsetMax
+(-24, 54), `Detail` TMP 32 at offsetMin (132, -54)/offsetMax (-24, -2). The
+whole row is the `Button`.
+
+| # | Glyph | Title (40) | Detail (32) | Tap |
+|---|---|---|---|---|
+| 1 | `btn_sound_on` / `btn_sound_off` | **"Sound"** | **"On"** / **"Off"** | toggles immediately |
+| 2 | the profile's `AvatarId` sprite | **"Switch gardener"** | the current `PlayerName` | opens the profile picker |
+| 3 | `hint_plant` | **"Start a new garden"** | **"Your points and badges stay."** | opens the confirmation |
+| 4 | `btn_locked` | **"Gardeners"** | **"Hold to open."** | **hold 2000 ms** → the picker in teacher mode |
+
+**Row 1 — Sound.** The row reads `AudioManager.IsMuted` and calls
+`AudioManager.SetMuted`, owning no state of its own, exactly as `MuteToggle`
+does (§1, "the control owns nothing"). So the HUD disc and this row can never
+disagree, and they are never on screen together anyway — the disc is on the
+garden and this panel opens from the menu.
+
+> **Persistence is D8's and is not decided.** As the code stands the setting is
+> **session-only**: `AudioManager.Awake` sets `_muted = false` every launch and
+> nothing is stored, so a teacher who mutes thirty tablets re-mutes them
+> tomorrow. **If D8 goes (c) — `PlayerPrefs`, recommended** — it is about four
+> lines inside `AudioManager` and **this row's spec does not change by one
+> character**, because the row already asks the manager rather than the store.
+> If D8 goes (b) — mute in `SaveData` — the row's *meaning* changes: mute
+> becomes a child's setting that travels with them between tablets, and a
+> teacher muting the room would be undone by the next child switching gardener.
+> [PROFILES.md](PROFILES.md) §8 argues the line: a profile holds what belongs to
+> a child, `PlayerPrefs` holds what belongs to a tablet. Mute is the tablet's.
+
+**The HUD disc stays.** It is 43 dp on a phone and §7 already accepted the
+exception; a child muting a sound they do not like should not have to leave the
+garden to do it. This row is the teacher's route, not a replacement.
+
+**Row 2 — Switch gardener.** The glyph is *the child's own avatar*, so the row
+says who is playing before it says what it does, and the `Detail` line is their
+name. It opens the picker whatever the profile count is — including one, where
+a cold start would have skipped it ([PROFILES.md](PROFILES.md) §4) — because
+from here the teacher is asking to see the list.
+
+This row is the answer to the gap §4 of PROFILES.md leaves open: resuming from
+the background never re-asks who is playing, so a tablet handed straight to the
+next child would otherwise stay on the wrong garden. It is non-destructive, it
+is child-safe, and it is the reason no gate is needed on it.
+
+**Row 3 — Start a new garden.** The one destructive control in the game, and it
+is deliberately the *smallest* destructive thing that is still worth having:
+
+> **It clears the four plots. Nothing else.** `Profile.Plants.Clear()`, then
+> `SaveNow()`. Points, coins, badges, quiz history, lifetime `Stats` and the
+> child's name all survive, which is what the `Detail` line promises and what
+> the confirmation repeats.
+
+Wiping a *profile* is a different act with a different owner, and it lives
+behind row 4. Keeping the two apart is the whole reason this row can be
+child-facing at all. Even so it takes the confirmation, because the real cost in
+this game is waiting (§4) and a nearly-ripe tomato is 44 hours of it.
+
+**`interactable` is never set false on this row.** With an empty garden the tap
+does nothing but it still *answers* — §2's rule that every action gets feedback
+inside 100 ms does not have an exception for "there was nothing to do", and
+§6.1 already rejected a silent row once as a false affordance. The row bounces
+and clicks; the sentence under the title is what says why nothing happened.
+
+**Row 4 — Gardeners, behind the hold.** `btn_locked` is the pack's own padlock,
+already meaning "not yet" on a locked badge, and here it says "not for you"
+without a word a child has to read.
+
+### The gate: hold 2000 ms
+
+Three ways to child-proof a control, and the goal decides between them: not
+*security* — a twelve-year-old will defeat anything short of a PIN, and that is
+fine — but **"a seven-year-old cannot stumble into it."**
+
+| | | |
+|---|---|---|
+| A hidden gesture (five taps on the title) | undiscoverable by accident, and undiscoverable by the teacher too. Needs documenting in the orientation script, which means it will be forgotten | rejected |
+| A PIN | real security, a real forgotten-PIN support path, and a keyboard on the one screen [PROFILES.md](PROFILES.md) §7 exists to keep keyboards off | rejected |
+| **Hold to open, 2000 ms** | impossible to hit by accident, learned by an adult from three words, nothing to forget, and honest at the defence: *child-proof, not locked* | **chosen** |
+
+**The feedback is a meter in the row's own `Detail` band**, so the gate costs no
+card height:
+
+| Element | anchor | anchoredPosition | sizeDelta | Spec |
+|---|---|---|---|---|
+| `HoldTrack` | (0,0.5) of the row | (132, -28) | **(208, 52)** | `meter_frame`, **Simple** |
+| `HoldFill` | same | (132, -28) | **(208, 52)** | `meter_fill_growth`, **Filled**, Horizontal, Origin Left |
+
+**208 x 52 is 4:1 and that is not a preference.** `Image.Type.Filled` does not
+slice — the fill is drawn whole and then revealed — so any rect that is not the
+sprites' own 4:1 squashes their rounded caps. It is the same constraint that
+fixes the plot meter at 192 x 48 (§5) and the crop meter at 480 x 120 (§6).
+
+- Finger down: `Detail` hides, the two meter objects show, `fillAmount` runs
+  0 → 1 over **2000 ms, linear** (linear, not eased — the child of an eased bar
+  cannot tell how long is left, and an adult holding a button wants a truthful
+  clock).
+- Released early: the meter hides, `Detail` comes back, **nothing happens**, no
+  sound. An abandoned gate must be silent or it becomes a toy.
+- Full: `SoundId.UiConfirm`, then the profile picker in **teacher mode**, where
+  add, rename and remove live beside the profiles they act on
+  ([PROFILES.md](PROFILES.md) §7). This panel owns the gate; the picker owns the
+  operations, and there is exactly one of each.
+
+2000 ms, not 3000: long enough that no tap and no fumble reaches it, short
+enough that a teacher does not think it is broken. Worth timing on one adult
+before the beta.
+
+### The confirmation
+
+The only confirmation in the game. Its own backdrop over the Settings card, so
+the close disc and Back behind it are unreachable while it is open.
+
+| Child | anchor | anchoredPosition | sizeDelta | Spec |
+|---|---|---|---|---|
+| `ConfirmPanel` | stretch | offsets 0 | — | `white`, (0.10, 0.16, 0.12, 0.55), `raycastTarget = true`, **inert** — see below |
+| `Card` | centre | (0, 0) | **(860, 680)** | `panel_cream`, Sliced |
+| `Title` | (0.5,1) | (0, -80) | (780, 80) | TMP **56**, Center, Ink, **"Start a new garden?"** |
+| `Body` | (0.5,1) | (0, -248) | (780, 144) | TMP **40**, Center, wrap, Ink — three lines |
+| `KeepButton` | (0.5,1) | (0, -406) | **(560, 140)** | `button_green`; glyph `btn_back` 84 at x 86; label TMP **48**, **"Keep my garden"** |
+| `StartButton` | (0.5,1) | (0, -574) | **(560, 132)** | `button_orange`; glyph `hint_plant` 84 at x 86; label TMP **40**, **"Start again"** |
+
+```
+   0 …  40   card margin      40
+  40 … 120   Title            80
+ 120 … 152   gap              32
+ 152 … 296   Body            144   three lines at 40
+ 296 … 336   gap              40
+ 336 … 476   KeepButton      140   the safe one: first, largest, Heading 48
+ 476 … 508   gap              32
+ 508 … 640   StartButton     132   the destructive one: second, smaller, Reading 40
+ 640 … 680   card margin      40
+```
+
+The body, verbatim, three lines:
+
+```
+Maria Angelica
+This empties your garden.
+Your points and badges stay.
+```
+
+**The name gets its own line, and that is what buys
+[PROFILES.md](PROFILES.md) §5 its 14-character budget.** Inside the sentence, a
+14-character name pushes the line to 45 characters and wraps it; on its own
+line it has all 40 characters of a 780-unit well to itself and the budget never
+has to be cut to 13.
+
+**Safe first, destructive second, never side by side.** §4 forbids a destructive
+tap next to a common one, and two buttons in a row is exactly that. Stacked, the
+safe one is **first in reading order, 8 units taller, and a whole type step
+larger** — and *that last channel is the one that survives greyscale*, which
+green-versus-orange does not.
+
+**`button_orange`, not `button_red`.** §8: Ink on `C.wrong` is **3.15 : 1** and
+fails AA for a label. Ink on `button_orange` is **5.93 : 1**, orange is already
+this game's caution colour on the Badges button, and red stays where §8 leaves
+it — on `btn_close`, as an icon.
+
+**The backdrop is inert.** Tapping outside does nothing. Dismissing on a
+backdrop tap would be the *safe* outcome and is still wrong here: it is an
+undiscoverable gesture, and this is the one screen in the game where the child
+should have to answer the question rather than escape it. Both buttons exit, so
+there is no dead end.
+
+**What "Start again" does, in order:** `Profile.Plants.Clear()`, `SaveNow()`,
+close both panels, `GoTo(GameState.Garden)`, **`RefreshAll()`**, and
+`ShowMessage("Your garden is ready for new seeds!")`. Landing in the garden
+rather than back on the card is the point: §2's rule that the child must see
+*what happened* and that it was *their doing*. Four empty plots and the seed
+picker say it better than any sentence on a settings card could. The string is
+35 characters against MessagePanel's measured 36-character ceiling at TMP 40
+(§6) — at the limit, and checked.
+
+> **The `RefreshAll()` is not optional and the reason is a gap in
+> `GardenScreen`.** `OnStateChanged`'s `switch (next)`
+> (`GardenScreen.cs:177`) has cases for Quiz, Badges, Progress, MainMenu and
+> Developers and **no case for `Garden`** — coming back from a panel hides the
+> panel and refreshes nothing. Today that is harmless, because no panel changes
+> the garden. This one does: without a refresh the child lands on four plots
+> still showing the plants that were just deleted, and they stay there until
+> the next tap.
+>
+> Nothing is *corrupted* by that — `GardenPlotView.Refresh(plant, crop, action)`
+> takes the state as an argument and caches no `PlantState`, so there are no
+> orphaned references, only a stale picture. **Fix it at the switch, not at the
+> call site:** add `case GameState.Garden: RefreshAll(); break;`. One line, it
+> is correct for every future panel that touches the garden, and it costs one
+> refresh on a transition that already rebuilds nothing else.
+
+### States
+
+| State | What is on screen |
+|---|---|
+| **Default** | Four rows, Back. Sound "On", the child's avatar and name, the reset's promise, "Hold to open." |
+| **Muted** | Row 1's glyph is `btn_sound_off` and its `Detail` is "Off". Two channels — the crossed speaker and the word — so §8 holds with no reliance on the blue-to-grey change |
+| **Before v3 (no profiles)** | Rows 2 and 4 are absent, grid 250, card **682**. Rendered: `settings rows=2 0.703`. The panel ships without waiting for the schema |
+| **Exactly one profile** | Row 2 shows that profile and still opens the picker. Nothing is hidden on a count of one — the teacher's route to "add a gardener" runs through the same place |
+| **Garden already empty** | Row 3's `Detail` reads **"Nothing to clear yet."** and tapping it opens **no confirmation** — but it still answers: scale 1.0 → 1.06 → 1.0 over **200 ms** ease-out and `SoundId.UiTap`, which is §6.1's inert maker row exactly. The words carry the state, not a dimming — §8 forbids alpha as the only channel |
+| **Holding row 4** | `Detail` hides, the 208 x 52 meter fills over 2000 ms |
+| **Hold released early** | Meter hides, `Detail` returns, nothing happens, no sound |
+| **Hold completed** | `SoundId.UiConfirm`, then the picker in teacher mode |
+| **Confirmation open** | The Settings card is behind an inert backdrop; its disc and Back cannot be reached |
+| **Longest strings** | Row title: "Start a new garden" (18 ch, ~346 units against the 704-unit well). Row detail: "Your points and badges stay." (28 ch, ~431). Confirmation body line 2: 29 ch against a 40-ch line. All measured, all one line |
+| **Longest name** | 14 characters ([PROFILES.md](PROFILES.md) §5) on row 2's `Detail` at 32 is ~215 units of 704, and on its own line in the confirmation at 40 is ~269 of 780 |
+| **Offline / error** | Identical. Nothing here is fetched and nothing can fail |
+| **Back or close, twice** | `GoTo` ignores a request for the state the game is already in — the existing guarantee |
+
+### Accessibility
+
+| Pair | Measured | Verdict |
+|---|---|---|
+| Row title — Ink on `button_cream` | **11.72 : 1** | AAA |
+| Row detail — Ink 0.80 on cream | **6.40 : 1** | AA |
+| Subtitle — Ink 0.80 on `panel_cream` | **6.40 : 1** | AA |
+| Confirmation body — Ink on `panel_cream` | **11.72 : 1** | AAA |
+| **"Keep my garden"** — Ink on `button_green` | **5.09 : 1** | AA |
+| **"Start again"** — Ink on `button_orange` | **5.93 : 1** | AA |
+| *rejected:* the same label on `button_red` | *3.15 : 1* | *fails — §8* |
+
+**Colour is never the only channel**, on the two pairs this panel adds:
+
+| State pair | Colour | Second channel | Third |
+|---|---|---|---|
+| Sound on / off | blue → grey disc | the speaker glyph gains a cross | the word "On" / "Off" |
+| Keep / Start again | green → orange | **type step 48 → 40**, and 140 → 132 tall | different words, different glyphs, and reading order |
+
+Checked at `node preview-ui.mjs settings step=confirm 0.703 grey`: the two
+buttons do collapse to nearly the same grey — green and orange are §8's one
+genuinely converging pair — and what still separates them at true size is the
+**type step**, which is why the destructive label is a step smaller rather than
+merely a different colour. Size, not hue, is doing the work.
+
+Touch targets and type, on §7's factors:
+
+| Element | ref | 7" tablet | Phone | Verdict |
+|---|---|---|---|---|
+| Settings row | 860 x 120 | 403 x 56 dp | 384 x 54 dp | above 48; the same class as the quiz answer |
+| `KeepButton` | 560 x 140 | 262 x 66 | 250 x 63 | above 64 |
+| `StartButton` | 560 x 132 | 262 x 62 | 250 x 59 | above 48 — and smaller than the safe one **on purpose** |
+| `BackButton` | 560 x 140 | 262 x 66 | 250 x 63 | above 64 |
+| Close disc | 120 | 56 dp | 54 dp | above 48 |
+| `SettingsButton` on the menu | 272 x 132 | 128 x 62 | 122 x 59 | §6.3's, unchanged |
+| Row title, confirmation body | 40 | **19 sp** | **18 sp** | at the Reading floor |
+| "Keep my garden" | 48 | 22 sp | 21 sp | Heading |
+| Row detail, subtitle | 32 | 15 sp | 14 sp | Label — and see below |
+
+**The one 32-point instruction is "Hold to open.", and it is addressed to an
+adult.** §1's rule is that anything *a child* must read in order to act is 40 or
+larger, and every such string here is: the four row titles, both confirmation
+buttons, and all three body lines. The teacher's instruction is allowed to be
+Label, on the row whose padlock already says the row is not the child's.
+
+The hold meter, both confirmation glyphs and every row glyph have
+`raycastTarget` **off**; the row and the two buttons are the only things on this
+panel that take a tap.
+
+### Cost
+
+| Item | Size |
+|---|---|
+| `GameState.Settings`, the panel, four rows, Back | `[S]` |
+| The hold gate — a pointer-down timer and two meter Images | `[S]` |
+| The confirmation card and its two buttons | `[S]` |
+| `SettingsButton` on the menu (§6.3's numbers, already specified) | `[XS]` |
+| **`pixelsPerUnitMultiplier = 2`** on the 120 rows, here and in `AchievementsScreen.BuildCell` and §6.1 | `[XS]` — one line, three places, and it fixes a shipped bug |
+| Name `#6E7B84` in `palette.mjs` before `btn_settings` is used | `[XS]` |
+| **New art** | **none** |
+| **New colours** | **none** — naming an existing hex is not a new colour |
+| **`LGH.Core` changes** | **none**. `Plants.Clear()` is a list operation on data `LGH.Core` already owns; no rule moves and no EditMode test changes |
+
+Rows 2 and 4 depend on v3; rows 1 and 3, the confirmation and the gate do not.
+Ship what does not.
+
+### The argument for the panel — ISO/IEC 25010
+
+- **Operability.** Every control is one tap on a 403 x 56 dp row, and the one
+  control that must not be tapped by accident is the one that is not a tap at
+  all. The teacher's whole job on this screen — mute the room, reset a garden,
+  manage the roster — is reachable in at most three taps from launch.
+- **User-error protection.** This is the section's centre of gravity. The game
+  has exactly **one** destructive child-facing action and it (a) destroys the
+  least it can, (b) says so twice before it happens, (c) puts the safe answer
+  first, largest, and a type step bigger, and (d) is not adjacent to any other
+  control. The genuinely dangerous action — removing a child's profile — is not
+  on this card at all; it is behind a 2000 ms hold and lives beside the
+  profiles it acts on.
+- **Learnability.** Four rows in the shape a child has already met twice, on
+  Badges and on "Who made this?". No new row, no new card, no new gesture
+  except the one deliberately meant to be un-guessable.
+- **User interface aesthetics.** No new sprite, no new colour, no new type step,
+  and the one number that changed — ppuM 2 — changed because the old one was
+  wrong.
+- **Accessibility.** Measured above. Both new state pairs carry three channels
+  and the greyscale check named which channel actually survives.
+- **Performance efficiency.** ~20 quads on a panel with no `Update` except while
+  a finger is held on one row.
+
+**How to measure it, with 25 students and 5 teachers.** Two of these belong to
+the teacher questionnaire rather than the children's: whether a teacher could
+mute a tablet and reset a garden **without being shown twice**, and how long the
+hold gate took them to believe in. From the children: the count of accidental
+resets, which should be **zero** — a single one is a finding about the
+confirmation, not about the child.
+
+### Requires manuscript revision
+
+**None from this panel.** It adds no claim, and if anything it retires one:
+Ch. III's operational story is easier to defend when a teacher can reset a
+tablet between children without reinstalling the APK.
+
+Two dependencies that *do* touch the register, both already there and neither
+created here: **R10/R11** through [PROFILES.md](PROFILES.md) (the profile
+contract behind rows 2 and 4), and **D8**, which is a decision rather than a
+revision — if it lands on (c) as recommended, `docs/AUDIO.md` needs one line
+saying that `PlayerPrefs` for a device setting is not a contradiction of
+[TECH_STACK.md](TECH_STACK.md)'s "Not PlayerPrefs", which is a statement about
+the Data Tier.
 
 ---
 

@@ -527,8 +527,10 @@ namespace LGH.EditorTools
             audioManagerGo.AddComponent<AudioManager>();
 
             // Content assets first: the bootstrap needs the badge catalogue, and
-            // GardenScreen needs the quiz.
-            QuizAsset quiz = QuizContent.CreateOrUpdate();
+            // GardenScreen needs a quiz to fall back on. At runtime it uses
+            // ResourceSystem.AllQuizzes and shows the picker; this reference is
+            // only for a scene built without Resources/ - hence [0].
+            QuizAsset quiz = QuizContent.CreateAll()[0];
             AchievementContent.CreateOrUpdate();
             SoundContent.CreateOrUpdate();
 
@@ -2099,7 +2101,8 @@ namespace LGH.EditorTools
 
             var choiceButtons = new List<Button>();
             var choiceLabels = new List<TMP_Text>();
-            string[] choiceKeys = { "A", "B", "C" };
+            var choiceKeyLabels = new List<TMP_Text>();
+            var choiceTicks = new List<Image>();
 
             // All three answers are neutral cream. They used to be blue, orange
             // and green - and green is the game's "correct" colour, worn by one
@@ -2122,13 +2125,28 @@ namespace LGH.EditorTools
                 choiceLabel.rectTransform.offsetMin = new Vector2(104, 14);
                 choiceLabel.rectTransform.offsetMax = new Vector2(-32, -14);
 
+                // "A"/"B"/"C" on a question, "1"/"2"/"3" on the lesson picker.
+                // QuizScreen owns the text from here; this is only the seed.
                 TMP_Text key = MakeLabel("Key", choice.image.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
                     new Vector2(56, 0), new Vector2(64, 64), 40, TextAlignmentOptions.Center);
-                key.text = choiceKeys[i];
+                key.text = ((char)('A' + i)).ToString();
                 key.color = MutedInk;
+
+                // Shown only on the lesson picker, on a lesson already
+                // finished. Right-anchored so it clears the centred title by 88
+                // units at the longest title in the content - docs/UI.md §6.8.
+                Image tick = MakeImage("Tick", choice.image.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
+                    new Vector2(-32, 0), new Vector2(64, 64), pivotX: 1f);
+                tick.sprite = ArtPack.Load("mark_correct");
+                tick.type = Image.Type.Simple;
+                tick.preserveAspect = true;
+                tick.raycastTarget = false; // or it swallows the tap on its own row
+                tick.gameObject.SetActive(false);
 
                 choiceButtons.Add(choice);
                 choiceLabels.Add(choiceLabel);
+                choiceKeyLabels.Add(key);
+                choiceTicks.Add(tick);
             }
 
             // The mark sits beside the explanation rather than above it: in the
@@ -2160,6 +2178,7 @@ namespace LGH.EditorTools
             var so = new SerializedObject(quizScreen);
             so.FindProperty("panel").objectReferenceValue = backdrop.gameObject;
             so.FindProperty("closeButton").objectReferenceValue = close;
+            so.FindProperty("cardRect").objectReferenceValue = cardRect;
             so.FindProperty("titleLabel").objectReferenceValue = title;
             so.FindProperty("progressLabel").objectReferenceValue = progress;
             so.FindProperty("bodyLabel").objectReferenceValue = body;
@@ -2174,6 +2193,8 @@ namespace LGH.EditorTools
 
             FillArray(so.FindProperty("choiceButtons"), choiceButtons);
             FillArray(so.FindProperty("choiceLabels"), choiceLabels);
+            FillArray(so.FindProperty("choiceKeyLabels"), choiceKeyLabels);
+            FillArray(so.FindProperty("choiceTicks"), choiceTicks);
             FillArray(so.FindProperty("stars"), stars);
 
             so.ApplyModifiedPropertiesWithoutUndo();

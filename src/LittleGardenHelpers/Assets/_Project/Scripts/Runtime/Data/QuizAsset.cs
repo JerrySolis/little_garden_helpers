@@ -20,6 +20,11 @@ namespace LGH.Runtime
 
         public string title = "Garden Basics";
 
+        [Tooltip("Where this lesson sits in the picker, lowest first. Ties are " +
+                 "broken by title, so the rows never change order between two " +
+                 "machines. Authoring data, not save data - changing it is safe.")]
+        public int displayOrder;
+
         [Header("Lesson")]
         [Tooltip("Shown one page at a time before the questions start. " +
                  "Keep each page to a couple of short sentences.")]
