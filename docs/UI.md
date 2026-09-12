@@ -21,7 +21,14 @@ generated** — change the builder and re-run
 > Rebuild that image with `node preview-ui.mjs 0.703` in `tools/art` — 0.703 is
 > the pixel scale an 800x1280 tablet gets. `node preview-ui.mjs 1` for the
 > reference size, `node preview-ui.mjs 0.703 grey` for the colour-blind check,
-> and `node preview-ui.mjs menu 0.703` for the main menu (§6).
+> `node preview-ui.mjs menu 0.703` for the main menu (§6), and
+> `node preview-ui.mjs quiz step=lesson 0.703` for the learning panel (§6.8),
+> whose five steps are `pick`, `lesson`, `last`, `wrong` and `results`.
+
+What the child actually *reads* on that learning panel — every lesson page,
+question, answer and explanation, and the facts behind them — is
+**[LESSONS.md](LESSONS.md)**. This document sizes the well; that one writes what
+goes in it.
 
 ---
 
@@ -570,6 +577,11 @@ quiz**. Do not "optimise" it away.
 The card grows from 1360 to **1540** to fit legible type. That still leaves 61
 units of margin even on a 4:3 canvas.
 
+> **§6.8 makes this card 900 on two of its steps — `Pick` and `Results` — and
+> adds a fifth step in front of the four below.** Every band in this table is
+> the 1540 case. Build the height as a field the render sets, not as a constant,
+> or the picker and the score page come out with two thirds of the card empty.
+
 | Child | anchor | anchoredPosition | sizeDelta | Spec |
 |---|---|---|---|---|
 | `Card` | centre | (0, 0) | **(940, 1540)** | `panel_cream`, Sliced |
@@ -1070,18 +1082,27 @@ case at all.
 ### The card
 
 `GameState.Developers`, **appended after `MainMenu`** (values are appended,
-never reordered). Card sized from content: 960 x **1078**.
+never reordered). Card sized from content: 960 x **1208**.
+
+> **Revised from 1078 to 1208 — the card holds five rows, not four.** The
+> README names three students (Jessica Mae A. Dolenzo, Miles G. Gonzales, Kim
+> Britney J. Surigao) and the panel expects Jerry and the adviser as well, so
+> the grid is **5 x 120 + 4 x 10 = 640** instead of 510 and the card grows by
+> exactly that 130. Nothing else on the card moved relative to the grid: the
+> band ladder below is the same ladder with one more row in it, and 1208 clears
+> the floor device's 1821-unit canvas by 613. The **name-to-role pairing is
+> Jerry's to confirm** — the count and the geometry are what is settled here.
 
 | Child | anchor | anchoredPosition | sizeDelta | Spec |
 |---|---|---|---|---|
 | `DevelopersPanel` | stretch | offsets 0 | — | `white`, colour (0.10, 0.16, 0.12, 0.55), `raycastTarget = true`, **starts inactive** |
-| `Card` | centre | (0, 0) | **(960, 1078)** | `panel_cream`, Sliced |
+| `Card` | centre | (0, 0) | **(960, 1208)** | `panel_cream`, Sliced |
 | `Title` | (0.5,1) | (0, -74) | (620, 80) | TMP **56**, Center, Ink, **"Who made this?"** |
 | `Subtitle` | (0.5,1) | (0, -156) | (720, 48) | TMP **32**, Center, Ink 0.80, **"Our team"** |
 | `CloseButton` | (1,1) | (-72, -72) | (120, 120) | `btn_close`, **Simple**, `preserveAspect` |
-| `MakerGrid` | (0.5,1), pivot (0.5,1) | (0, -212) | **(880, 510)** | cell **(860, 120)**, spacing (0, 10), 1 column |
-| `Note` | (0.5,1) | (0, -810) | (800, 96) | TMP **32**, Center, wrap, Ink 0.80 |
-| `BackButton` | (0.5,1) | (0, -968) | (560, 140) | `button_green`, Sliced |
+| `MakerGrid` | (0.5,1), pivot (0.5,1) | (0, -212) | **(880, 640)** | cell **(860, 120)**, spacing (0, 10), 1 column |
+| `Note` | (0.5,1) | (0, **-940**) | (800, 96) | TMP **32**, Center, wrap, Ink 0.80 |
+| `BackButton` | (0.5,1) | (0, **-1098**) | (560, 140) | `button_green`, Sliced |
 | ` └ Glyph` | (0,0.5) | (86, 0) | (84, 84) | `btn_back`, Simple, `preserveAspect`, raycast off |
 | ` └ Label` | stretch | offsetMin (148, 16), offsetMax (-32, -16) | — | TMP **48**, Center, Ink, **"Back"** |
 
@@ -1090,13 +1111,16 @@ never reordered). Card sized from content: 960 x **1078**.
   34 … 114   Title                 80
  132 … 180   Subtitle              48
  180 … 212   gap                   32
- 212 … 722   MakerGrid            510   (4 x 120 + 3 x 10)
- 722 … 762   gap                   40
- 762 … 858   Note                  96   (two lines at 32)
- 858 … 898   gap                   40
- 898 …1038   BackButton           140
-1038 …1078   card margin           40
+ 212 … 852   MakerGrid            640   (5 x 120 + 4 x 10)
+ 852 … 892   gap                   40
+ 892 … 988   Note                  96   (two lines at 32)
+ 988 …1028   gap                   40
+1028 …1168   BackButton           140
+1168 …1208   card margin           40
 ```
+
+The card is **568 + the grid**, and the grid is `rows x 120 + (rows - 1) x 10`.
+That is the whole arithmetic, so a sixth maker costs 130 and nothing else.
 
 **Title, subtitle and close disc are byte-for-byte the Badges panel's**
 (§6, `BadgesPanel`). A child who has opened Badges has already learned this
@@ -1135,9 +1159,14 @@ Content, in this order:
 | # | Name | Role | Glyph | Why this glyph |
 |---|---|---|---|---|
 | 1 | Jerry Solis | Programmer | `tool_trowel` | the tool that digs the hole |
-| 2 | *[team member]* | Artist | `tool_watering_can` | the tool that makes things grow |
-| 3 | *[team member]* | Designer | `tool_basket` | the tool that carries the result |
-| 4 | *[adviser]* | Teacher | `icon_book` | the game's own "learn" glyph |
+| 2 | Jessica Mae A. Dolenzo | Artist | `tool_watering_can` | the tool that makes things grow |
+| 3 | Miles G. Gonzales | Designer | `tool_basket` | the tool that carries the result |
+| 4 | Kim Britney J. Surigao | Tester | `tool_seed_packet` | the thing you try before you know |
+| 5 | *[adviser]* | Teacher | `icon_book` | the game's own "learn" glyph |
+
+Names are the README's, spelled as it spells them. **Which student holds which
+role is Jerry's to say** — the four roles are placeholders in the right shape,
+and swapping two of them is a string edit with no geometry behind it.
 
 **Roles are one Grade 3 word each.** "Programmer", "Artist", "Designer",
 "Teacher" — not "Lead Gameplay Engineer". The row is for the panel and the
@@ -1147,11 +1176,15 @@ parent as much as the child, and the short word serves both.
 new art**: the four garden tools and `icon_book` are all in the pack, all drawn
 to read at 88, and all already meaningful in this game.
 
-**The ceiling is six rows**, because there is no `ScrollRect` on this card any
-more than there is on Badges or Progress. Six rows is 6 x 120 + 5 x 10 = 770
-and the card grows to 1338, which still clears the floor device's 1821 canvas.
-A seventh maker is a backlog item (one `ScrollRect`, `[S]`), not a content
-edit.
+**The ceiling is nine rows**, because there is no `ScrollRect` on this card any
+more than there is on Badges or Progress: nine rows is 1160 of grid and a
+**1728** card, which is the last one that clears the floor device's 1821
+canvas. Five is what the team is, so there are four spare — but a tenth maker
+is a backlog item (one `ScrollRect`, `[S]`), not a content edit.
+
+**Every real name fits.** The longest, "Jessica Mae A. Dolenzo", is 22
+characters, about 422 units at TMP 40 against the row's 704-unit well. The row
+does not wrap, and the clip point is around 36 characters.
 
 ### The rows are tappable, and do nothing
 
@@ -1184,9 +1217,9 @@ characters, and the block holds exactly two.
 
 | State | What is on screen |
 |---|---|
-| **Default** | Four rows, note, Back. There is no other state — the content is static and does not depend on the profile. |
+| **Default** | Five rows, note, Back. There is no other state — the content is static and does not depend on the profile. |
 | **First run** | Identical. Nothing here is unlocked, counted or earned. |
-| **Longest string** | A 30-character Filipino name at TMP 40 is about 576 units against the 704-unit row well, so it fits on one line. Past 36 characters it clips — the row does **not** wrap, deliberately, because a wrapped name would collide with the role line. **Confirm the real names before beta.** |
+| **Longest string** | "Jessica Mae A. Dolenzo", 22 characters, about 422 units at TMP 40 against the 704-unit row well. Past 36 characters it clips — the row does **not** wrap, deliberately, because a wrapped name would collide with the role line. The adviser's name is the one still unknown; **check it against 36 characters before beta.** |
 | **Offline** | Identical. Nothing here is fetched. |
 | **Error** | None possible. Nothing here can fail. |
 | **Back pressed twice** | `GoTo` ignores a request for the state the game is already in, so a double tap is harmless — the existing guarantee, not a new one. |
@@ -2889,6 +2922,485 @@ by eye. A Canva export dropped at
 `Resources/Wallpaper/loading_wallpaper.png` and run through the validator is the
 first place in this project where that sentence in the manuscript is literally
 executable.
+
+---
+
+## 6.8 The learning panel, with three lessons and someone to read them
+
+![Choosing a lesson](art/quiz-pick-preview.png)
+![A lesson page, with the narrator](art/quiz-lesson-preview.png)
+
+> `node preview-ui.mjs quiz step=pick 0.703` and `step=lesson`. The other three
+> are `step=last` (the "Start quiz" page), `step=wrong` (feedback with the
+> longest explanation in the content) and `step=results`. Add `grey` for the
+> colour-blind check. The strings in all five are the real authored content
+> from [LESSONS.md](LESSONS.md), because the only question worth asking of a
+> preview is whether the longest one still fits.
+
+**Two assumptions, both still Jerry's to answer, both stated so the numbers
+below can be corrected rather than guessed at.**
+
+1. **Audience: ages 6-12, Grade 3 reading level** — §0's assumption, unchanged.
+2. **The narrator is answer (a) to the storytelling decision**
+   ([NEXT_TASKS.md](NEXT_TASKS.md), [MANUSCRIPT_REVISIONS.md](MANUSCRIPT_REVISIONS.md)
+   R5 and R8): reframe what already exists by giving the lesson pages a named
+   character and a speech bubble, out of sprites the pack already has. **Jerry
+   has not answered.** What changes if he answers otherwise is at the end of
+   this section.
+
+Two things get built here and they are one job, because neither is worth much
+alone: **two more lessons are unreachable without a way to choose them, and a
+lesson page is a wall of cream text without somebody to say it.**
+
+### The reachability problem, which is not in anybody's backlog
+
+`GardenScreen.OpenQuiz` (`GardenScreen.cs:308`) resolves exactly one asset:
+
+```csharp
+QuizAsset asset = quiz != null ? quiz : ResourceSystem.Quiz("garden-basics");
+```
+
+So the second and third quiz assets can be authored, generated, imported and
+loaded into `ResourceSystem.Quizzes` and **no child will ever see them**. That
+is not a nice-to-have; it is the difference between content and dead content,
+and it has to be solved in the same change that authors the content.
+
+**The answer is a fourth step on the panel that already exists, not a fourth
+panel.** `QuizScreen` has `Lesson`, `Question`, `Feedback` and `Results`; it
+gets `Pick`. And the three lesson rows are the three answer buttons —
+`Choice_0/1/2` are already 800 x 132 `button_cream` rows with a key glyph and a
+centred label, already wired to an index, already the right touch target. A
+picker built out of them is a new *state* and no new *layout*, which is §1's
+"one size for one role" doing the work it exists to do.
+
+**This fixes three at once and its ceiling is three.** There are three answer
+buttons, so there can be three lessons. That is the same documented ceiling
+`BadgesPanel` has at ten badges and `DevelopersPanel` has at nine makers: a
+fourth lesson is a backlog item (one `ScrollRect`, `[S]`) before it is a content
+edit. Say it in the code comment where the fourth author will read it.
+
+### The card is 900 while you are choosing and 1540 once you are learning
+
+Everything on this card is anchored to the card's own top, centre or bottom, so
+the two heights need no second layout — the title follows the top, the three
+rows stay on the centre, Next follows the bottom. One field changes:
+
+| Step | `Card.sizeDelta` |
+|---|---|
+| `Pick` | **(940, 900)** |
+| **`Results`** | **(940, 900)** — see below |
+| `Lesson`, `Question`, `Feedback` | (940, 1540) — unchanged |
+
+**`Results` gets the short card too, and that is a fix to §6 rather than
+something this section needed.** Render it as it stands
+(`node preview-ui.mjs quiz step=results 0.703` against a 1540 card) and the
+score line, the encouragement and three stars sit in the top third of a card
+with **660 units of bare cream** under them. It is the emptiest screen in the
+build and it is the one the child is looking at when the panel asks "so what
+does a child get out of this". Nothing moves to fix it — the stars are
+centre-anchored and Next is bottom-anchored, so the same one field does it:
+
+```
+ +416 … +336   Title
+ +318 … +270   Progress    "All done!"
+ +244 … +100   Body        three lines: score, blank, encouragement
+ +10  … -130   Star_0/1/2  centre-anchored, unmoved
+ -270 … -410   NextButton  "Back to garden"
+ -450          card bottom, 40 of margin
+```
+
+A snap is the required behaviour and is fine: the card is the same cream card in
+the same place and only its bottom edge moves. If DOTween is in the project by
+then, `DOSizeDelta(new Vector2(940, 1540), 0.2f).SetEase(Ease.OutQuad)` is
+nicer and says "this is still the thing you tapped" — §11's rule that motion
+has a job. It is not worth adding the dependency for.
+
+### Pick — the three lessons
+
+No new rects. Every child of the card keeps the position §6 gives it; the card
+at 900 is what moves them into a shape that reads:
+
+| Element | Band, card-local | What it says on this step |
+|---|---|---|
+| `Title` | +336 … +416 | **"Learn and Play"** — the words on the button that opened it |
+| `Progress` | +270 … +318 | the count, muted 32: see the strings below |
+| `CloseButton` | +278 … +398, right | unchanged; goes to the garden |
+| `Body` | caption on the top line, +196 … +244 | **"Choose a lesson."** at Reading 40 |
+| `Choice_0/1/2` | +106 … -26, -46 … -178, -198 … -330 | one lesson each, in `displayOrder` |
+| `NextButton` | hidden | there is nothing to advance to; the row *is* the action |
+
+Card bottom is -450, so Choice_2 clears it by 120. The gap from the progress
+line to the caption is 26 and from the caption to the first row is 90 —
+both fall out of §6's fixed rects and neither needed a new number.
+
+Inside a row, on this step only:
+
+| Element | Change from §6's answer button |
+|---|---|
+| `Key` | **"1" / "2" / "3"** instead of "A" / "B" / "C". Same 64 rect, same Ink 0.80. A lesson has a number; an answer has a letter |
+| `Label` | the quiz's `title`. "From Seed to Harvest" is 20 characters, about 384 units against the 664-unit well, so every title is one line |
+| `Tick` | **new, 64 x 64**, child of `Choice_i`: `mark_correct`, anchor (1,0.5), pivot (1,0.5), anchoredPosition **(-32, 0)**, Simple, `preserveAspect`, `raycastTarget` off, **starts inactive**. Shown when that lesson has been finished |
+| tint | a finished lesson also gets `QuizScreen.CorrectTint` through the existing `Tint(i, …)` — no new mechanism |
+
+**"Finished" means `GardenService.HasCompletedQuiz(profile, quiz.id)`, not
+`CompletedLessonIds.Contains(id)`.** The two disagree, and the disagreement is a
+real child: one who read all four lesson pages and closed the panel on question
+one has the lesson id in `CompletedLessonIds` and nothing in `QuizHistory`. The
+tick means *you did this*, which is the quiz — it is what the reward, the
+badge and the `ProgressPanel`'s own quiz list are all keyed on, and it is
+already a public method. A child who read the pages and left gets a plain row
+and finds their place again, which is the right answer.
+
+**The tick sits inside the label's rect and that is fine, measured.** The label
+well is 104 … 768 and the tick occupies 704 … 768, so they overlap by 64 units.
+The label is centred and the longest title, "From Seed to Harvest", is about
+384 units — centred in that well it runs 232 … 616 and clears the tick by
+**88**. No inset changes. If a future title ever needs more than about 560
+units, push the label's right inset to −112 on this step rather than shrinking
+the type.
+
+**Why the tick is a sprite and not the word "Done".** The word was drawn first,
+as a second line under the title, and it came out *through* `button_cream`'s
+base plate: two 40-point lines are 96 units in a well that is 104, and the
+bottom of that well is where the button's own shadow lives. Rendered, not
+reasoned — the same lesson [ART.md](ART.md) records about the sowing hint. The
+tick is also the better answer on its own terms: it is `mark_correct`, which is
+already what this game's "you got it" looks like, and it is a shape, so §8's
+rule that colour is never the only channel is satisfied without a word a
+six-year-old has to read.
+
+Strings on this step:
+
+| When | `Progress` reads |
+|---|---|
+| nothing finished | **"Pick one to start."** |
+| some finished | **"You finished 2 of 3."** |
+| all three finished | **"You finished all 3!"** |
+
+Tapping a row opens that lesson at page 1, every time, finished or not.
+Retaking is deliberate and already paid for: `GardenService.CompleteQuiz` pays
+a smaller points-only reward on a repeat, so practice is worth something and is
+not a coin farm.
+
+### Lesson — the bubble and the narrator
+
+The lesson step is the emptiest screen in the game: the choices, the mark, the
+explanation and the stars are all hidden, so §6's card runs 734 units of bare
+cream between the body text and the Next button. That space is not a problem to
+be filled; it is the room a speaker needs.
+
+**The lesson text moves out of `Body` into its own label.** `Body` is shared by
+the question prompt, the feedback and the results message, and moving its rect
+at runtime and moving it back is the kind of thing that drifts. A second label
+inside the bubble, switched on and off with its group, is how every other
+per-step element on this card already works.
+
+Four new children of `Card`, built **immediately after `Body`** so the bubble
+draws over the card and under everything the other steps use:
+
+| Child | anchor | pivot | anchoredPosition | sizeDelta | Spec |
+|---|---|---|---|---|---|
+| `LessonBubble` | (0.5,1) | (0.5,0.5) | (0, -452) | **(860, 480)** | `speech_bubble`, **Sliced**, `pixelsPerUnitMultiplier` **1**, raycast off, starts inactive |
+| `LessonBody` | (0.5,1) | (0.5,0.5) | (0, -438) | **(700, 288)** | TMP **40**, **`Left`** (midline-left), wrap, Ink |
+| `Narrator` | (0.5,1) | **(0.5, 0)** | **(-84, -1120)** | **(420, 420)** | `kid_helper_girl` at author time, swapped at runtime; **Simple**, `preserveAspect`, raycast off |
+| `NarratorName` | (0.5,1) | (0.5,0.5) | **(-84, -1160)** | (420, 48) | TMP **40**, Center, Ink 0.80 |
+
+Card-local bands, top to bottom, with §6's own rows for context:
+
+```
+ +736 … +656   Title            (unchanged)
+ +638 … +590   Progress         "Lesson 3 of 4"
+ +558 … +78    LessonBubble      480
+ +476 … +188   LessonBody        288   text well, 700 wide
+ +132          the bubble's panel outline, 54 up from its rect's bottom
+ +96           the tail's point, at x -84
+ +70 … -350    Narrator rect     420   feet at -350
+ +53 … -331    her drawn ink     384
+ -366 … -414   NarratorName      48
+ -590 … -730   NextButton       (unchanged)
+```
+
+Every clearance in that stack, tightest first:
+
+| | Value | Against |
+|---|---|---|
+| Bubble corner to first line of text | **82** | the sprite's 80-unit top border, which is where its rounded corner lives |
+| Tail point to the top of her hat | **43** | it points at her rather than touching her, which is what a brim wants |
+| Text baseline block to the bubble's own bottom outline | **56** | `LessonBody` bottom +188, outline +132 |
+| Her feet to her name | **16** | one spacing step |
+| Her name to the Next button | **176** | deliberate: Next is the only thing to tap and nothing crowds it |
+
+**Why the narrator is at x -84 and not 0, which is the one number nobody will
+guess.** `speech_bubble` is 512 x 384 and its 9-slice border is
+**80 / 150 / 80 / 80** (`ArtImportSettings.SliceBorders`), with the tail drawn
+*inside* the bottom border so slicing never stretches it vertically. It does
+stretch it **horizontally**, because the tail sits in the bottom-centre region:
+
+- at 860 wide the centre column scales by (860 − 160) / (512 − 160) = **1.989**,
+  so the tail's native 78-unit width is drawn at **155**;
+- its apex moves from native x 214 to 80 + (214 − 80) x 1.989 = **346.5** of
+  860, which is **84 units left of the bubble's centre**;
+- at 480 tall the bottom row is not scaled at all, so the tail keeps its 116
+  units of height and its point sits **18 above the rect's bottom edge**.
+
+So the tail points at (-84, +96) and that is where the child has to be standing.
+**Do not put a `pixelsPerUnitMultiplier` on this Image** — it shrinks the
+borders, which drags the apex back toward the centre and breaks the only number
+here that was derived rather than chosen. Confirmed against the render: the
+point lands at -85.
+
+A wider tail than the drawing has is the price of a bubble wide enough to read
+in, and it is the right trade. `SampleGardenBuilder.cs:1765` rejects
+`speech_bubble` for the menu's tip board on the grounds that its 150-unit bottom
+border "would force the band to at least 230 units and point the tail at
+nothing". Both halves of that are answered here: the band is 480, and the tail
+points at somebody.
+
+**`Left`, not `Top`.** §6's `Body` is `Top`, which is top-*centre*, and centred
+type is the wrong setting for four lines a seven-year-old is decoding: a ragged
+left edge makes the eye hunt for the start of every line. Midline-left is also
+what the tip board already uses (`SampleGardenBuilder.cs:~1793`) and for the
+same reason — a two-line page and a four-line page both sit centred against the
+figure below rather than one of them riding high in the balloon.
+
+### Who she is
+
+**Maya, and Ben.** One name each for the two children the pack already has, and
+no honorific: §6.6 built these two as *"someone a child recognises as
+themselves"*, and *Ate* and *Kuya* make them the older cousin instead of the
+classmate. **Maya** is also the bird every child in this country can name, which
+is a free second hook. If Jerry wants the respectful register instead, **"Ate
+Maya" / "Kuya Ben"** is a string change and nothing else — 8 characters is 154
+units at 40 in a 420-unit well.
+
+| Index | Sprite | Name |
+|---|---|---|
+| 0 | `kid_helper_girl` | **Maya** |
+| 1 | `kid_helper_boy` | **Ben** |
+
+The index is **the one the loading screen already chose for this launch**, so
+the child who waved at the child on the way in is the child who teaches them.
+That needs a read-only sibling to `HelperStore.Next`, because `Next` advances
+and saves and calling it here would flip the helper mid-session:
+
+```csharp
+/// <summary>The helper this launch is already showing. Never advances.</summary>
+public static int Current(int count)
+{
+    if (count <= 0) return 0;
+    int i = PlayerPrefs.GetInt(CurrentKey, 0);
+    return ((i % count) + count) % count;   // a hand-edited key can be negative
+}
+```
+
+Default **0** here rather than `Next`'s −1: a session that never went through
+`Loading` — the editor opening `Garden.unity` directly, which is how this game
+is developed — must still get a real child rather than index −1. The two
+defaults agree on every path that actually happens: a fresh install runs
+`Next(2)` in `LoadingScreen.Start`, which writes 0, and `Current(2)` then reads
+0; a second launch writes 1 and reads 1; a Garden-only editor session reads the
+absent key as 0. They differ only in that `Current` never writes.
+
+> **Never write the narrator's name, or a pronoun for her, into
+> `lessonPages`.** The pages are static asset text and the narrator alternates
+> per launch, so "Maya says" and "she" are wrong half the time. The name lives
+> on `NarratorName` and nowhere else. [LESSONS.md](LESSONS.md) holds every
+> string and none of them names her.
+
+### Wiring — what Kai changes
+
+Seven edits, none of them large, in this order:
+
+**A. Content and ordering** — `Scripts/Editor/QuizContent.cs`,
+`Scripts/Runtime/Data/QuizAsset.cs`, `Scripts/Runtime/Systems/ResourceSystem.cs`.
+Two more assets from [LESSONS.md](LESSONS.md) §6, a new
+`QuizAsset.displayOrder` (a ScriptableObject field, **not** save data — no
+`schemaVersion` bump), and an ordered `ResourceSystem.AllQuizzes` beside the
+existing `Quiz(id)`, sorted `displayOrder` then `title`, exactly as `AllPlants`
+is.
+
+**B. `HelperStore.Current`** — the eight lines above.
+
+**C. The four new objects** in `SampleGardenBuilder.BuildQuizPanel`, after
+`Body`, plus the `Tick` inside each `Choice_i`. Eight more `SerializedObject`
+lines to bind them:
+`cardRect`, `lessonGroup`, `lessonLabel`, `narrator`, `narratorName`,
+`narratorSprites` (`kid_helper_girl`, `kid_helper_boy`), `narratorNames`
+(`"Maya"`, `"Ben"`), and the `choiceTicks` array.
+
+**D. `QuizScreen.Step.Pick`** — a `Pick` value, an `OpenPicker()` that fills
+`_quizzes` from `ResourceSystem.AllQuizzes` and renders the rows, and an
+`OnChoice` branch that opens `_quizzes[i]` instead of answering a question.
+`RenderPick` sets the card to 900, hides Next, hides the lesson group, and for
+each row sets the key, the title, the tick and the tint.
+
+**E. Every `Render*` sets the card.** `RenderPick` and `RenderResults` set 900;
+`RenderLesson`, `RenderQuestion` and `RenderFeedback` set 1540. All of them
+except `RenderLesson` hide the lesson group; `RenderLesson` shows it, writes
+`lessonLabel` instead of `bodyLabel`, and hides `bodyLabel`.
+
+**F. `GardenScreen.OpenQuiz`** calls `quizScreen.OpenPicker()`. Keep the
+serialized `quiz` field as the fallback it already is: if `AllQuizzes` comes
+back empty, open that asset directly rather than showing an empty picker.
+
+**G. A null guard on the narrator.** If `narratorSprites` is empty or the sprite
+fails to load, hide `Narrator` and `NarratorName` and show the bubble and the
+text anyway. A missing helper must cost the child a picture, never a lesson.
+
+Nothing in `LGH.Core` changes and no EditMode test moves. That is worth saying
+out loud: this whole section is presentation. The one rule-shaped thing in it —
+"which lesson is next" — was deliberately **not** made a rule, because the
+picker shows the child all three and lets them decide, which needs no algorithm
+to test.
+
+### States
+
+| State | What is on screen |
+|---|---|
+| **Pick, first run** | Three plain rows, no ticks, "Pick one to start." Nothing is locked: lesson 3 is tappable before lesson 1, on purpose — §4's no dead ends, and a child who wants the one about seeds should get the one about seeds |
+| **Pick, part done** | Finished rows carry the tint and the tick; "You finished 2 of 3." |
+| **Pick, all done** | Three tinted rows, "You finished all 3!" Still tappable, still pays the repeat reward |
+| **Pick, one quiz only** | Rows 2 and 3 hidden, exactly as `RenderQuestion` already hides an unused choice. The picker degrades to what the build does today |
+| **Pick, no quizzes at all** | Cannot happen through `OpenPicker` — F's fallback opens the serialized asset. If it somehow does, the existing `Debug.LogError` and `GoTo(Garden)` path is unchanged |
+| **Lesson, first page** | Bubble, narrator, name, Next reading **"Next"** |
+| **Lesson, last page** | Identical but for Next reading **"Start quiz"**. Nothing else moves — the child should not have to re-find the button on the page where it changes meaning |
+| **Lesson, longest page** | 132 characters, **4 lines**, centred in a well that holds 6. [LESSONS.md](LESSONS.md) §5 measures every one |
+| **Lesson, boy launch** | `kid_helper_boy` and "Ben" in the same rect. §6.6's whole point: one placement serves both because they are one body |
+| **Lesson, sprite missing** | Bubble and text only; the tail points at nothing and that is the acceptable failure. See G |
+| **Question / Feedback** | Exactly §6, untouched. The bubble, the narrator and the name are off |
+| **Results** | §6's content on the 900 card: score, encouragement, three stars, "Back to garden". Warm at every score, including zero — `QuizScreen.Encouragement` already guarantees it and nothing here changes that |
+| **Wrong answer** | §6's behaviour: the chosen row goes `WrongTint`, the right one goes `CorrectTint`, `mark_wrong` and the explanation appear beside each other, Next reads "Next question". Nothing is deducted, nothing is locked, the child cannot re-tap — `QuizSession.HasAnsweredCurrent` guards it |
+| **Close, at any step** | Back to the garden. Not back to the picker: a child pressing the red disc wants out, not up |
+| **Offline** | Identical. Nothing here is fetched |
+| **Resume from background** | The panel is a panel over a running garden; §10's existing row covers it |
+
+### Accessibility
+
+Contrast, on §8's method, with Ink as the pack's `#3A3226`:
+
+| Pair | Measured | Verdict |
+|---|---|---|
+| Lesson text — Ink on the bubble's cream | **11.72 : 1** | AAA (the bubble's fill is the pack's `cream`, the same surface `panel_cream` is) |
+| `NarratorName` — Ink 0.80 on cream | **6.40 : 1** | AA |
+| Picker row title — Ink on `button_cream` | **11.72 : 1** | AAA |
+| Picker row title — Ink on a `CorrectTint`-ed row | **8.32 : 1** | AAA (§8's existing measurement; the tint is the same one) |
+| Row key "1/2/3" — Ink 0.80 on cream | **6.40 : 1** | AA |
+| Progress line — Ink 0.80 on cream | **6.40 : 1** | AA |
+
+**The narrator's own fills are low against cream and it does not matter, which
+is worth showing rather than asserting.** Her skin is 2.68:1 on cream, her hat
+1.46:1, her shirt 1.04:1 — but none of those is what draws her. Her outline is
+the pack's one INK at **11.72:1** against the card, which is exactly the same
+thing that separates a `button_cream` control from a `panel_cream` card
+everywhere else in this document. §6.6 had to measure her fills because she
+stood on grass and soil with no surface behind her; on a cream card the outline
+does the whole job. Confirmed by looking at
+`art/quiz-lesson-preview.png` at 0.703, which is the size a child sees.
+
+**Colour is never the only channel.** The one new state pair is a finished
+lesson against an unfinished one:
+
+| State pair | Colour | Second channel | Third |
+|---|---|---|---|
+| Lesson finished / not | cream → `CorrectTint` cream | `mark_correct` tick appears at the row's right | in greyscale, a visibly darker fill |
+
+Checked at `node preview-ui.mjs quiz step=pick 0.703 grey`: the finished row is
+still obvious, and it is the tick doing it. Under deuteranopia there is no hue
+pair at all here — cream and green-tinted cream differ in lightness, not in the
+axis a deuteranope loses.
+
+Touch targets and type, on §7's factors:
+
+| Element | ref | 7" tablet | Phone | Verdict |
+|---|---|---|---|---|
+| Picker row | 800 x 132 | 375 x 62 dp | 358 x 59 dp | it *is* the quiz answer button; §7 already accepted it |
+| Panel close disc | 120 | 56 dp | 54 dp | above 48 |
+| Next | 560 x 140 | 262 x 66 | 250 x 63 | above 64 |
+| Lesson body | 40 | **19 sp** | **18 sp** | at the Reading floor |
+| `NarratorName` | 40 | 19 sp | 18 sp | **Reading, not Label** — see below |
+| Row key, row title | 40 | 19 sp | 18 sp | at the floor |
+| `Progress` line | 32 | 15 sp | 14 sp | status, not an instruction |
+
+**Her name is Reading 40 and not Label 32 on purpose.** It is four characters,
+it costs nothing, and it is the single string in the whole build that carries
+the manuscript's "named character" — at 32 it is 14 sp on a phone, which is a
+name a child does not read, and a narrator nobody can name is not a narrator.
+
+`Narrator`, `NarratorName`, `LessonBubble` and every `Tick` have
+`raycastTarget` **off**, so nothing decorative on this card can steal a tap
+meant for Next.
+
+### Cost
+
+| Item | Size |
+|---|---|
+| Two quiz assets, `QuizAsset.displayOrder`, `ResourceSystem.AllQuizzes` | `[S]` |
+| `QuizScreen.Step.Pick` and the card resize, Results included | `[S]` |
+| The four narrator objects and the three ticks in the builder | `[S]` |
+| `HelperStore.Current` | `[XS]` |
+| **New art** | **none** |
+| **New colours** | **none** — `palette.mjs` is untouched |
+| **`LGH.Core` changes, save migrations, EditMode tests** | **none** |
+
+One performance note, and it is small. `kid_helper_girl` and `kid_helper_boy`
+live in the pack's **World** group and everything else on this card is **UI**,
+so a lesson page may cost one extra atlas bind while it is open. On a static
+panel at the i3 / 4 GB floor that is not measurable. If the Profiler ever
+disagrees, the fix is to move those two PNGs into the UI atlas — not to drop the
+narrator.
+
+### The argument for the panel — ISO/IEC 25010
+
+- **Functional appropriateness.** Lesson 3 teaches the four growth stages the
+  simulation actually runs and the rule it actually enforces — growth accrues
+  only while the plant is watered and below the weed stall. Three of its eight
+  questions ask the child to *predict* `GrowthSimulator`, and the garden then
+  does it. That is the strongest available answer to "does the software teach
+  the thing it claims to teach".
+- **Functional correctness.** Every fact in [LESSONS.md](LESSONS.md) §4 is
+  sourced and the two that have real-world exceptions are hedged in the
+  question's own wording, not in a footnote. The table goes to the five
+  teachers as a questionnaire appendix.
+- **Learnability.** A lesson page is now a person saying a sentence, not a
+  paragraph in a box; the picker shows a child what is left to learn without
+  anyone telling them there is more; and "Choose a lesson." is at Reading 40
+  because it is an instruction rather than a status.
+- **Operability.** No new touch target and no new gesture. The lesson picker is
+  the answer button a child has already used eight times.
+- **User-error protection.** There is no wrong tap on the picker — every row
+  opens something and nothing is lost. In the quiz a wrong answer still
+  explains, still pays, and cannot be double-counted.
+- **User interface aesthetics.** No new layout, no new rect, no new colour and
+  no new sprite: four steps of one card, and a fifth built out of the widgets
+  the fourth already had.
+- **Accessibility.** Measured above; the one new state pair carries three
+  channels.
+- **Performance efficiency.** One possible extra atlas bind, on a static panel.
+
+**How to measure it, with 25 students and 5 teachers.** Beyond
+[LESSONS.md](LESSONS.md) §8's content measures, three that belong to this
+interface: the share of children who open a **second** lesson without being
+told to (the picker's own reason for existing); time from tapping *Learn and
+Play* to the first question of any lesson, which is what the Pick step costs;
+and, on the smiley-face scale, whether children who met the narrator name her
+back when asked who taught them — a character nobody can name has not been
+built.
+
+### If Jerry answers the storytelling decision differently
+
+| Answer | What changes here |
+|---|---|
+| **(a) Reframe** *(assumed above)* | Nothing. This section is (a), built. R5 and R8 both close as **DECIDED — built, no manuscript edit**, because a named character who speaks the lessons makes FR #17 and Ch. I's "interactive characters" literally true |
+| **(b) Build a story mode** | Out of scope and `[L]`, and this section is not wasted: the bubble, the tail arithmetic, the narrator rect and the name mechanism are exactly what a story mode would need, and it would reuse all four. Nothing below is thrown away |
+| **(c) Revise the manuscript** to "guided lessons" | The narrator stops being load-bearing for the panel and stays worth building anyway. It is `[S]`, it needs no art, and a lesson page with a face on it is a better lesson page than one without — I would keep it and let the manuscript edit stand on its own. The Pick step is **not** affected either way: it is what makes the content reachable, not what makes it a story |
+
+### Requires manuscript revision
+
+**None.** This adds no claim and breaks none. It **closes** two open ones —
+R5 (FR #17, interactive storytelling) and R8 (Ch. I, interactive characters) —
+under answer (a), which is the answer that needs no edit at all, only a build.
+Record them in [MANUSCRIPT_REVISIONS.md](MANUSCRIPT_REVISIONS.md) as
+**DECIDED / N/A** once Jerry says (a) and once this ships, and not before.
 
 ---
 

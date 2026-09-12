@@ -174,6 +174,16 @@ driven on a tablet.
   tier actually permits that is still unverified; it is a licence question, not
   a code one. Confirm the tier in Unity Hub, or flip it back in the Player
   Settings window until somebody has.
+  > **Drift found 2026-09-12 (Tala): the asset and the menu item now disagree.**
+  > `ea31306` hand-edited `ProjectSettings.asset` to a **single** splash logo -
+  > `:42-44` carries only `studio_mark` (guid `6b853900...`) at 2 s, `app_mark`
+  > was removed, background went grey and blur off - but
+  > `PlayerSettingsSetup.ApplySplash` (`PlayerSettingsSetup.cs:165`) still
+  > writes **two** logos, publisher then title. The next run of
+  > **Apply Player Settings** silently reverts the hand-edit. DECISION for
+  > Jerry: which configuration is final? If one-logo, `ApplySplash` needs the
+  > one-line fix; if two, re-run the menu item. Either way, no APK in `Builds/`
+  > contains any studio splash (see the APK note below).
 
 > **The icon, the splash and the missing wordmark are one problem, not three.**
 > `docs/UI.md` §6 puts the game's name on the Main Menu in type - which the
@@ -193,6 +203,13 @@ driven on a tablet.
   rerun of **Build Sample Garden Scene**. Left undone deliberately: that
   rewrites `Garden.unity` wholesale, and the Main Menu layout is currently
   somebody else's uncommitted work.
+  > **Contested by the shipped design, 2026-09-12 (Tala).** The menu that
+  > landed in `4beec88` puts the name on a `panel_wood` signboard and the
+  > builder now states outright *"The game has no logo and this is the only
+  > screen with room for its name"* (`SampleGardenBuilder.cs:1716`); the
+  > loading screen makes the matching argument at `:876` ("the Android splash
+  > showed it two seconds ago"). Recommend **closing this item as overtaken**
+  > once Nico confirms in one line; do not build it just because it is listed.
 - [x] **Produce the first APK and install it on two real Android devices.** `[M]` `[ALPHA]`
   **The APK exists.** `Builds/Little-Garden-Helpers-1.0.apk`, **29.5 MB on
   disk** (112.7 MB uncompressed), Mono2x / ARMv7, min SDK 26, target SDK 36,
@@ -218,6 +235,11 @@ driven on a tablet.
   *Still to record for the defence:* the two device models and their Android
   versions, and the frame-rate, cold-start and memory figures section 6 asks
   for. The install is done; the measurement is a separate item.
+  *Staleness note (Tala, 2026-09-12):* the APK on disk was built
+  **2026-09-11 04:56**, after `4beec88` (so it contains the loading scene,
+  credits and helper) but **before `892cfff` and `ea31306`** - no built APK
+  contains the studio splash or the final splash/player settings. Rebuild
+  before the next demo or any splash claim.
 - [x] **DECISION: scripting backend and target architecture for the beta build.** `[M]` `[BETA]`
   Current: `scriptingBackend Android: 0` (**Mono**) and
   `AndroidTargetArchitectures: 1` (**ARMv7 only**).
@@ -316,9 +338,15 @@ So, precisely:
   responsibility or consistency is taught - which is what Ch. I, objective 1(d),
   and the Beta table's "Plant Growth" row all claim.
 
+> **A full pacing spec now exists: `docs/GROWTH.md` (landed in `1e00493`).**
+> It takes option (c) below as given and supplies per-crop numbers (§3.1),
+> the invariant they satisfy (G > max(D, S), §1), the test plan (§5), and one
+> prerequisite - a shared `WaterTopUpThreshold` constant in `LGH.Core` (§6).
+> The decision below is now a ratification, not a design job.
+>
 > **Drift introduced by `5e64774`, still unresolved.** That commit reordered the
 > `Crops` table so Tomato is first, and the comment above it at
-> `Scripts/Editor/SampleGardenBuilder.cs:55` now reads *"Tomato is first because
+> `Scripts/Editor/SampleGardenBuilder.cs:61` now reads *"Tomato is first because
 > it is the fast crop"*. Tomato is **not** the fast crop - it runs 180 s against
 > Pechay's 135 s - and option (c) below names Pechay as the crop to keep fast.
 > Whichever option is taken, fix the comment and the `displayOrder` alongside
@@ -326,6 +354,10 @@ So, precisely:
 > stated reason that is false.
 
 - [ ] **DECISION: what a real growth cycle is for a two-week beta.** `[S]` `[BETA]` **MANUSCRIPT**
+  *Verified still open 2026-09-12: the table still reads 30/60/90 etc. at
+  `SampleGardenBuilder.cs:66-69` and `docs/GROWTH.md` §3.1 has the replacement
+  numbers waiting. Ratify (c) and confirm GROWTH.md §13.1's visit model
+  (one session per weekday) before Kai types anything.*
   Edit the `Crops` table at `Scripts/Editor/SampleGardenBuilder.cs:64-70`, then
   run `Little Garden Helpers -> Rebuild Crop Assets` (it rewrites the four assets
   without touching the scene).
@@ -341,7 +373,9 @@ So, precisely:
     This is the only option that makes the two-week beta a genuine test of the
     mechanic.
 - [ ] **Re-tune `secondsToDryOut` and `weedSpawnIntervalSeconds` relative to the new cycle.** `[S]` `[BETA]`
-  Both live in `SampleGardenBuilder.CreateCrop` (around line 206). The
+  Both live in `SampleGardenBuilder.CreateCrop` - now at `:299-301`, still the
+  uniform `300 / 120 / 3`; `docs/GROWTH.md` §3.1 gives per-crop values, so the
+  `Crops` tuple needs D and S columns rather than shared constants. The
   acceptance criterion is not "a weed appears" - one already does. It is that,
   on a plant left alone, **`WaterLevel01` must reach zero at least once and
   `WeedCount` must reach `maxWeedsBeforeStall` at least once before maturity**,
@@ -462,6 +496,12 @@ These are the gaps where **building is cheaper than revising the manuscript**.
   rather than fiction, and Functional Requirements #14 and #16 are met by a
   panel rather than by an argument.*
 - [ ] **Add daily gardening challenges.** `[M]` `[BETA]` **MANUSCRIPT**
+  *Verified still absent from the code 2026-09-12 (zero hits for "Challenge"
+  under `Scripts/` and `Tests/`), but now **fully designed**: `docs/GROWTH.md`
+  §7 (the challenges), §8 (the panel), §7.6 (the v3 schema fields). Two
+  prerequisites before building: the growth re-tune, and GROWTH.md §6's
+  `WaterTopUpThreshold` - without it "water 3 plants" is farmable by tapping.
+  Bundle the schema bump with the §5 profiles decision.*
   Functional Requirement #9 ("interactive mini-games and gardening challenges"),
   objective 1(d) ("time-based gardening challenges, missions, and tasks that
   encourage responsibility and consistent participation"), and Ch. I Scope. Not
@@ -535,6 +575,12 @@ These are the gaps where **building is cheaper than revising the manuscript**.
   and the menu's tip board are in; `SetBuildSettings` states Loading 0 /
   Garden 1 outright. Tick this once Jerry has run the generator and watched a
   cold start on a real tablet.
+  *Status check 2026-09-12 (Tala): the generator **has** been run -
+  `Loading.unity` is committed and `EditorBuildSettings.asset:9` carries it at
+  index 0, Garden at 1 - and the APK driven on two tablets on 2026-09-12 was
+  built after `4beec88`, so those cold starts went through this scene. All that
+  is left is Jerry's one-line confirm that the tip card and meter looked right;
+  then tick it.*
   **One thing the design's §6.2 argument got wrong about this codebase:**
   `ResourceSystem.Reload` carries `[RuntimeInitializeOnLoadMethod(BeforeSceneLoad)]`,
   so `Resources.LoadAll` already runs behind the Android splash rather than at
@@ -550,6 +596,11 @@ These are the gaps where **building is cheaper than revising the manuscript**.
 Each of these is in the manuscript and **not** in the code. Building all of them
 is not realistic for three students. Each needs an explicit decision, and every
 "revise" answer is a manuscript edit that must land before the panel.
+
+> **The sitting is prepared: `docs/GROWTH.md` §11 is a one-page decision sheet**
+> covering all five items below plus §5's profiles question, each with a
+> recommendation, cost and deadline. `docs/MANUSCRIPT_REVISIONS.md` is the
+> register the answers land in.
 
 - [ ] **DECISION: Interactive storytelling.** `[S-M]` **MANUSCRIPT**
   Functional Requirement #17, plus Ch. I Purpose and Capabilities.
@@ -578,9 +629,13 @@ is not realistic for three students. Each needs an explicit decision, and every
   revise the manuscript to stop listing trophies and achievements as separate
   things.
 - [ ] **DECISION: "Interactive characters".** `[S]` **MANUSCRIPT**
-  Ch. I Capabilities promises them. Nothing in the code; the art pack has no
-  character sprites. Folds into the storytelling decision above - a narrator
-  character satisfies both at once - or revise.
+  Ch. I Capabilities promises them. ~~Nothing in the code; the art pack has no
+  character sprites.~~ *Partly overtaken by `4beec88`: the pack now **has** two
+  character sprites - `kid_helper_girl` and `kid_helper_boy` in
+  `Art/Pack/World/` - and they greet the child on the loading screen,
+  alternating per launch (`HelperStore.cs`). What remains is giving one a name
+  and a speaking role on the lesson pages.* Folds into the storytelling
+  decision above - a narrator character satisfies both at once - or revise.
 - [ ] **DECISION: "computers" as a target platform.** `[M]` **MANUSCRIPT**
   **This is an internal contradiction in the manuscript, not just a code gap.**
   Ch. I Scope: *"accessible through mobile devices and computers."* Ch. III
@@ -672,7 +727,7 @@ is not realistic for three students. Each needs an explicit decision, and every
 
 ## 6. Evidence for the ISO/IEC 25010 claims
 
-Right now the *maintainability* claim is well supported: 70 EditMode tests over
+Right now the *maintainability* claim is well supported: 95 EditMode tests over
 a `LGH.Core` that the asmdef's `"noEngineReferences": true` genuinely prevents
 from touching `UnityEngine` - verified, and the reference graph
 `Tests -> Core <- Runtime <- Editor` is exactly as `docs/ARCHITECTURE.md`
@@ -680,8 +735,9 @@ describes. *Performance efficiency* has no evidence at all.
 
 - [x] **Capture a test-run artifact for the manuscript.** `[S]` `[DEFENCE]`
   `docs/test-results/editmode-results.xml` - NUnit 3 XML from
-  `-runTests -testPlatform EditMode`, **70 of 70 passed, 0 failed, 0 skipped**
-  in 0.097 s. Regenerate with the command in `docs/SETUP.md`. A Test Runner
+  `-runTests -testPlatform EditMode`, now **95 of 95 passed, 0 failed, 0
+  skipped** (regenerated in `ea31306`; the original capture was 70 of 70).
+  Regenerate with the command in `docs/SETUP.md`. A Test Runner
   screenshot is still worth taking for the appendix; the XML is the citable
   artefact.
 - [ ] **Measure and record performance on the lowest device you can borrow.** `[M]` `[DEFENCE]`
@@ -741,7 +797,12 @@ disagree, the code is right and this document is a bug". Several are bugs now.
   about it are dead references.
 - [ ] **`docs/ARCHITECTURE.md` section 8 and `docs/AUDIO.md` - close the mute item once section 5 is decided.** `[S]`
   Both currently present it as open.
-- [ ] **Add a manuscript-revision register to `docs/`.** `[S]` `[DEFENCE]`
+- [x] **Add a manuscript-revision register to `docs/`.** `[S]` `[DEFENCE]`
+  Done 2026-09-12: `docs/MANUSCRIPT_REVISIONS.md`, thirteen entries (R1-R13)
+  consolidating every **MANUSCRIPT** item here plus GROWTH.md §11-§12, each
+  with the claim, what the code does, the cheapest honest fix, cost, status and
+  a gate-relative deadline. R1 (the pre-filled testing tables) is flagged as
+  the highest-risk entry.
   One table: every **MANUSCRIPT** item above, the decision taken, and whether
   the manuscript text has been updated. The panel will ask why the document and
   the software differ; a maintained list is a much better answer than being
@@ -757,12 +818,16 @@ disagree, the code is right and this document is a bug". Several are bugs now.
    install and both DECISIONs are closed; the Alpha Testing table can now be
    written from real runs instead of fiction. Only `app_mark` beside the
    wordmark is still open, and it is `[S]`, not `[ALPHA]`.
-3. **Section 2** - the growth-cycle re-tune is one table edit plus one menu
-   item, and it is what makes the project's headline claim true.
-4. **Section 3: Progress panel, then Main Menu** - the two cheapest ways to
-   close real Functional Requirements gaps.
+3. **Section 2** - implement `docs/GROWTH.md` §3.1 (plus §6's
+   `WaterTopUpThreshold`) once Jerry ratifies option (c) and the §13.1 visit
+   model. It is what makes the project's headline claim true.
+4. ~~**Section 3: Progress panel, then Main Menu**~~ **Both done and
+   play-tested.** What remains in section 3: daily challenges (designed,
+   GROWTH.md §7-8), quiz assets 2-3 (needs Nico's content), credits names
+   (Jerry), loading-scene confirm (Jerry).
 5. **Section 4 decisions, as a team, in one sitting.** They are cheap to decide
    and expensive to defer, because each "revise" answer has a manuscript
-   deadline.
+   deadline. The sitting is prepared: GROWTH.md §11 + the decision list in
+   `docs/MANUSCRIPT_REVISIONS.md`.
 6. **Sections 5 and 6 in parallel** with the beta scheduling.
 7. **Section 7** whenever someone is blocked on something else.

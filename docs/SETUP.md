@@ -326,8 +326,8 @@ picker on the next Play. No scene edit, no code, and no list to drag it into —
 the **Plant Catalogue** field on the `Game` object is an override for testing
 and is normally left empty.
 
-Packets are ordered by each crop's **Display Order** field, lowest first. Tomato
-is 0 so a fresh profile opens on the fastest-growing crop; give a new vegetable
+Packets are ordered by each crop's **Display Order** field, lowest first. Pechay
+is 0 so a fresh profile opens on the 3-minute demo crop; give a new vegetable
 the next number.
 
 ### How a plot behaves
@@ -354,10 +354,18 @@ teachers read the number.
 | Thirsty | Waters it | 2 points |
 | Healthy and growing | Nothing — shows "still growing" | — |
 
-The Tomato is deliberately fast (30s / 60s / 90s stages, dry after
-5 minutes, a weed every 2 minutes) so a full grow-and-harvest loop is testable in
-one sitting. Real pacing is a content decision for later — edit
-`Assets/_Project/Resources/Content/Plant_Tomato.asset`, no code change needed.
+Pechay is deliberately fast (40s / 60s / 80s stages, dry after 2 minutes, a weed
+every 50 seconds) so a full grow-and-harvest loop is testable in one sitting.
+The other three run in real hours — Okra 44 h of watered growth, Tomato 68 h,
+Eggplant 92 h — which is what the "real-world growth cycle" claim rests on.
+Every one of them is tuned so that a plant left alone runs dry **and** chokes on
+weeds before it could ripen; [GROWTH.md](GROWTH.md) has the arithmetic.
+
+**The numbers live in one place: the `Crops` table in
+`Scripts/Editor/SampleGardenBuilder.cs`.** Editing a `Plant_*.asset` in the
+Inspector is lost on the next **Little Garden Helpers → Rebuild Crop Assets**.
+Change the table, re-run that menu item, and `LGH.Tests.Content` checks the
+result still satisfies the rule.
 
 ### The learning panel
 

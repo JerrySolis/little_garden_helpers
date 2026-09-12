@@ -177,12 +177,18 @@ namespace LGH.Tests
     {
         private const long T0 = 1_700_000_000L;
 
+        /// <summary>
+        /// Dry after 250s, not 1000s, so that 50 seconds in it is thirsty
+        /// enough for a tap to water it - GardenActions.WaterTopUpThreshold is
+        /// 0.9, and at 1/1000 a 100s stage would ripen before the meter ever
+        /// fell that far.
+        /// </summary>
         private static readonly IPlantCatalogue Catalogue = new DictionaryPlantCatalogue(
             new PlantDefinition
             {
                 Id = "quick",
                 StageDurationsSeconds = new[] { 100 },
-                WaterDecayPerSecond = 1f / 1000f,
+                WaterDecayPerSecond = 1f / 250f,
                 WeedSpawnIntervalSeconds = 100_000,
                 MaxWeedsBeforeStall = 3
             });

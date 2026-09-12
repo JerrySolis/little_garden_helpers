@@ -14,13 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: LGH.Runtime::LGH.Runtime.PlantDefinitionAsset
   id: pechay
   displayName: Pechay
-  displayOrder: 3
+  displayOrder: 0
   stageSprites:
   - {fileID: 21300000, guid: aaccf1465f49f214f88d6eba817fcacc, type: 3}
   - {fileID: 21300000, guid: 0db8273ba0532f14cb5c10f66e103d98, type: 3}
   - {fileID: 21300000, guid: 1e6b59fdcde35784083cc85ef906a433, type: 3}
   - {fileID: 21300000, guid: 18ce1310c532a6f43856826dcdfb91fb, type: 3}
-  stageDurationsSeconds: 140000002d00000046000000i
-  secondsToDryOut: 300
-  weedSpawnIntervalSeconds: 120
+  stageDurationsSeconds: 280000003c00000050000000i
+  secondsToDryOut: 120
+  weedSpawnIntervalSeconds: 50
   maxWeedsBeforeStall: 3

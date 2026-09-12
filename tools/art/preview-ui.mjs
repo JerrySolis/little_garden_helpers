@@ -19,10 +19,13 @@
  *   node preview-ui.mjs splash       the Unity splash screen, publisher logo
  *   node preview-ui.mjs splash mark=app_mark   ...the title logo that follows it
  *   node preview-ui.mjs splash size=324        ...at half size, the shrink test
+ *   node preview-ui.mjs quiz step=pick   the learning panel, choosing a lesson
+ *   node preview-ui.mjs quiz step=lesson ...a lesson page with the narrator
+ *                                    (also last / wrong / results)
  *
  * Arguments are order-free: a number is the scale, "grey" is greyscale, and
- * "menu", "credits", "loading", "beta", "beta-boy" or "splash" picks a screen
- * other than the garden.
+ * "menu", "credits", "loading", "beta", "beta-boy", "splash" or "quiz" picks a
+ * screen other than the garden.
  *
  * `tip=N` picks which starter tip the loading screen and the menu's tip board
  * show, 0-based; the default is 0. `progress=0.55` sets the loading meter's fill.
@@ -34,9 +37,15 @@
  *
  * Geometry is copied from docs/UI.md. If the spec changes there, change it
  * here too or this stops telling the truth. Two things it does NOT model, both
- * in the spec's favour: 9-slicing (panels and buttons are stretched whole here,
- * so their corners are slightly rounder in Unity), and TextMeshPro's font
- * (this uses a system sans, so text widths are close but not exact).
+ * in the spec's favour: 9-slicing where stretch() is used (panels and buttons
+ * are scaled whole, so their corners are slightly rounder in Unity), and
+ * TextMeshPro's font (this uses a system sans, so text widths are close but
+ * not exact).
+ *
+ * The quiz screens use slice() instead, which does model 9-slicing properly,
+ * because speech_bubble's tail lives inside its bottom border and stretch()
+ * would have drawn a tail Unity never draws. New screens should prefer slice();
+ * the older ones are left on stretch() so their committed PNGs stay byte-stable.
  */
 
 import { Resvg } from '@resvg/resvg-js';
@@ -98,6 +107,70 @@ function stretch(name, x, y, w, h) {
   const s = get(name);
   return `<g transform="translate(${x} ${y}) scale(${w / s.w} ${h / s.h})">${s.body}</g>`;
 }
+
+/**
+ * What Image.Type.Sliced actually does - nine regions, four corners held at
+ * their drawn size, edges stretched along one axis only, centre stretched on
+ * both.
+ *
+ * stretch() above scales the whole sprite and is a lie for anything whose
+ * border carries a shape: speech_bubble's tail lives inside its 150-unit
+ * bottom border, so stretch() grows the tail with the panel and preview-ui
+ * would have shown a tail that Unity never draws. Borders are left / bottom /
+ * right / top in sprite pixels, exactly as
+ * `Scripts/Editor/ArtImportSettings.SliceBorders` holds them, and the pack
+ * exports these sprites at their authoring width so a pixel is a unit.
+ *
+ * `ppuM` is Unity's pixelsPerUnitMultiplier: a higher number makes the borders
+ * smaller in canvas units, which is how the build shrinks panel_cream's 80 to
+ * 32 on the message bar.
+ */
+let sliceId = 0;
+function slice(name, x, y, w, h, borders, ppuM = 1) {
+  const s = get(name);
+  const [bl, bb, br, bt] = borders.map((b) => b / ppuM);
+
+  // Source and destination column and row edges. The centre column and row
+  // absorb whatever is left, and go negative only if the rect is smaller than
+  // its own borders - which Unity clamps and this does not, because a spec
+  // that does it is wrong and should look wrong.
+  const sx = [0, bl, s.w - br, s.w];
+  const sy = [0, bt, s.h - bb, s.h];
+  const dx = [x, x + bl, x + w - br, x + w];
+  const dy = [y, y + bt, y + h - bb, y + h];
+
+  const out = [];
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      const sw = sx[c + 1] - sx[c];
+      const sh = sy[r + 1] - sy[r];
+      const dw = dx[c + 1] - dx[c];
+      const dh = dy[r + 1] - dy[r];
+      if (sw <= 0 || sh <= 0 || dw <= 0 || dh <= 0) continue;
+
+      const kx = dw / sw;
+      const ky = dh / sh;
+      // Half a unit of overlap on each clip, or resvg leaves a hairline of
+      // background between two neighbouring regions and the preview grows
+      // seams the build does not have.
+      const id = `sl${sliceId++}`;
+      out.push(`<clipPath id="${id}"><rect x="${dx[c] - 0.5}" y="${dy[r] - 0.5}"`
+        + ` width="${dw + 1}" height="${dh + 1}"/></clipPath>`);
+      out.push(`<g clip-path="url(#${id})"><g transform="translate(${dx[c] - sx[c] * kx} ${dy[r] - sy[r] * ky})`
+        + ` scale(${kx} ${ky})">${s.body}</g></g>`);
+    }
+  }
+  return out.join('\n');
+}
+
+/** The borders the Unity importer applies, so the two cannot drift silently. */
+const SLICE = {
+  panel_cream: [80, 80, 80, 80],
+  panel_wood: [80, 80, 80, 80],
+  button_cream: [64, 64, 64, 64],
+  button_green: [64, 64, 64, 64],
+  speech_bubble: [80, 150, 80, 80],
+};
 
 /** What Image.Type.Simple with preserveAspect does. */
 function fit(name, x, y, w, h) {
@@ -346,10 +419,15 @@ function mainMenu() {
 // child sees: the main menu is hidden underneath it.
 // ---------------------------------------------------------------------------
 
+// Five rows, not four: the README names three students and the panel expects
+// the adviser as well - docs/UI.md §6.1. The card grew from 1078 to 1208 to
+// hold the fifth, which is 640 of grid instead of 510 and nothing else moved.
+// Names are the README's; the name-to-role pairing is Jerry's to confirm.
 const MAKERS = [
   ['Jerry Solis', 'Programmer', 'tool_trowel'],
-  ['[Team member]', 'Artist', 'tool_watering_can'],
-  ['[Team member]', 'Designer', 'tool_basket'],
+  ['Jessica Mae A. Dolenzo', 'Artist', 'tool_watering_can'],
+  ['Miles G. Gonzales', 'Designer', 'tool_basket'],
+  ['Kim Britney J. Surigao', 'Tester', 'tool_seed_packet'],
   ['[Adviser]', 'Teacher', 'icon_book'],
 ];
 
@@ -357,16 +435,16 @@ function creditsPanel() {
   const parts = gardenScreen();
   parts.push(`<rect width="${W}" height="${H}" fill="rgb(26,41,31)" fill-opacity="0.55"/>`);
 
-  // Card 960 x 1078, centred: left 60, top 421.
+  // Card 960 x 1208, centred: left 60, top 356.
   const L = 60;
-  const T = 421;
-  parts.push(stretch('panel_cream', L, T, 960, 1078));
+  const T = 356;
+  parts.push(stretch('panel_cream', L, T, 960, 1208));
 
   parts.push(text('Who made this?', 540, T + 94, 56, 'middle'));
   parts.push(text('Our team', 540, T + 167, 32, 'middle', 'rgb(97,89,75)'));
   parts.push(fit('btn_close', L + 828, T + 12, 120, 120));
 
-  // Four 860 x 120 rows, 10 apart, starting 212 down. That is exactly the
+  // Five 860 x 120 rows, 10 apart, starting 212 down. That is exactly the
   // badge row - same cell, same spacing, same 88 glyph - so this panel is
   // AchievementsScreen.BuildCell with different strings in it.
   MAKERS.forEach(([name, role, glyph], i) => {
@@ -377,10 +455,10 @@ function creditsPanel() {
     parts.push(text(role, L + 182, top + 98, 32, 'start', 'rgb(97,89,75)'));
   });
 
-  parts.push(text('Made for our school project.', 540, T + 792, 32, 'middle', 'rgb(97,89,75)'));
-  parts.push(text('Thank you for playing!', 540, T + 840, 32, 'middle', 'rgb(97,89,75)'));
+  parts.push(text('Made for our school project.', 540, T + 922, 32, 'middle', 'rgb(97,89,75)'));
+  parts.push(text('Thank you for playing!', 540, T + 970, 32, 'middle', 'rgb(97,89,75)'));
 
-  parts.push(`<g transform="translate(260 ${T + 898})">`);
+  parts.push(`<g transform="translate(260 ${T + 1028})">`);
   parts.push(stretch('button_green', 0, 0, 560, 140));
   parts.push(fit('btn_back', 44, 28, 84, 84));
   parts.push(text('Back', 354, 88, 48, 'middle'));
@@ -533,6 +611,193 @@ function splashScreen() {
 }
 
 // ---------------------------------------------------------------------------
+// The learning panel - docs/UI.md section 6 (QuizPanel) and section 6.8 (the
+// narrator, and the Pick step that makes three lessons reachable).
+//
+// Five things to look at, and they are five different screens:
+//
+//   node preview-ui.mjs quiz step=pick        which lesson
+//   node preview-ui.mjs quiz step=lesson      the narrator, longest page
+//   node preview-ui.mjs quiz step=last        the last page, "Start quiz"
+//   node preview-ui.mjs quiz step=wrong       feedback, longest explanation
+//   node preview-ui.mjs quiz step=results     the score
+//
+// The strings are the real authored content from docs/LESSONS.md, not lorem:
+// the only question worth asking of this preview is whether the longest one
+// still fits, and a placeholder cannot answer it.
+// ---------------------------------------------------------------------------
+
+const LESSONS = [
+  { title: 'Garden Basics', done: true },
+  { title: 'Our Four Vegetables', done: false },
+  { title: 'From Seed to Harvest', done: false },
+];
+
+// The longest page and the longest explanation in the whole authored set -
+// docs/LESSONS.md's own worst-case table. Change them there and here together.
+const LONGEST_PAGE =
+  'Pechay is a leafy vegetable. We eat its green leaves and white stalks. '
+  + 'It grows fastest of the four. It is ready in about one month.';
+const LAST_PAGE =
+  'When the food is ripe it is ready to pick. Pick it gently. On some plants, '
+  + 'picking the ripe food helps new food grow.';
+const LONGEST_PROMPT = 'You watered and weeded your plot today. What happens next?';
+const LONGEST_CHOICES = ['Your plant keeps growing', 'Your plant stops', 'Your plant turns into a weed'];
+const LONGEST_EXPLANATION = 'A plant only grows while it has water. Dry soil makes it wait.';
+
+const MUTED = 'rgb(97,89,75)';          // Ink at 0.80 on cream, as section 8 measures it
+const TINT_CORRECT = 'tintCorrect';     // QuizScreen.CorrectTint (0.72, 0.90, 0.66)
+const TINT_WRONG = 'tintWrong';         // QuizScreen.WrongTint   (0.96, 0.74, 0.72)
+
+/** QuizScreen tints the button graphic, which is a multiply - so is this. */
+const tintDefs = () =>
+  `<defs>
+     <filter id="${TINT_CORRECT}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix"
+       values="0.72 0 0 0 0  0 0.90 0 0 0  0 0 0.66 0 0  0 0 0 1 0"/></filter>
+     <filter id="${TINT_WRONG}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix"
+       values="0.96 0 0 0 0  0 0.74 0 0 0  0 0 0.72 0 0  0 0 0 1 0"/></filter>
+   </defs>`;
+
+/** A line of type centred in a band, the way TMP sets it. */
+const midText = (t, x, cy, size, anchor = 'middle', fill = INK) =>
+  text(t, x, cy + size * 0.35, size, anchor, fill);
+
+function quizCard() {
+  const arg = (k, dflt) => {
+    const a = process.argv.find((v) => v.startsWith(`${k}=`));
+    return a ? a.slice(k.length + 1) : dflt;
+  };
+  const step = arg('step', 'lesson');
+  const picking = step === 'pick';
+
+  // Section 6.8: the card is 900 on the two steps that hold three things -
+  // choosing a lesson, and reading a score - and 1540 whenever the lesson text
+  // or the answer rows plus their feedback are on it. Everything is anchored to
+  // the card's own top, centre or bottom, so the two heights need no second
+  // layout.
+  const HC = picking || step === 'results' ? 900 : 1540;
+  const TOP = 960 - HC / 2;
+  const BOT = 960 + HC / 2;
+  const L = 70;
+
+  const parts = gardenScreen();
+  parts.push(tintDefs());
+  parts.push(`<rect width="${W}" height="${H}" fill="rgb(26,41,31)" fill-opacity="0.55"/>`);
+  parts.push(slice('panel_cream', L, TOP, 940, HC, SLICE.panel_cream));
+
+  const titles = {
+    pick: 'Learn and Play',
+    lesson: 'Our Four Vegetables',
+    last: 'From Seed to Harvest',
+    question: 'From Seed to Harvest',
+    wrong: 'From Seed to Harvest',
+    results: 'From Seed to Harvest',
+  };
+  const progress = {
+    pick: 'You finished 1 of 3.',
+    lesson: 'Lesson 4 of 4',
+    last: 'Lesson 4 of 4',
+    question: '6 of 8',
+    wrong: '6 of 8',
+    results: 'All done!',
+  };
+  parts.push(midText(titles[step] ?? titles.lesson, 540, TOP + 74, 56));
+  parts.push(midText(progress[step] ?? progress.lesson, 540, TOP + 156, 32, 'middle', MUTED));
+  parts.push(fit('btn_close', 878, TOP + 12, 120, 120));
+
+  // --- Pick: the three lessons, in the answer buttons' own rects -----------
+  if (picking) {
+    // Caption at the top of the Body rect, which TMP sets to Top.
+    parts.push(midText('Choose a lesson.', 540, TOP + 206 + 24, 40));
+
+    LESSONS.forEach((lesson, i) => {
+      const top = 854 + i * 152;
+      const row = slice('button_cream', 140, top, 800, 132, SLICE.button_cream);
+      parts.push(lesson.done ? `<g filter="url(#${TINT_CORRECT})">${row}</g>` : row);
+      parts.push(midText(String(i + 1), 140 + 88, top + 66, 40, 'middle', MUTED));
+
+      parts.push(midText(lesson.title, 540 + 36, top + 66, 40));
+
+      // A finished lesson gets the tick as well as the tint - the same two
+      // channels the chosen seed packet and the earned badge already use, and
+      // section 8's rule that colour is never the only one. A second line of
+      // type was tried first and is why this is a sprite: two 40 lines in a
+      // 132 row put the word "Done" through button_cream's base plate.
+      if (lesson.done) parts.push(fit('mark_correct', 940 - 32 - 64, top + 34, 64, 64));
+    });
+
+    return parts;
+  }
+
+  // --- Lesson: the bubble, the narrator, and her name ----------------------
+  if (step === 'lesson' || step === 'last') {
+    parts.push(slice('speech_bubble', 110, TOP + 212, 860, 480, SLICE.speech_bubble));
+
+    const page = step === 'last' ? LAST_PAGE : LONGEST_PAGE;
+    const lines = wrap(page, 40, 700);
+    const wellTop = TOP + 294;                 // 700 x 288 at (0, -438)
+    const first = wellTop + (288 - lines.length * 48) / 2 + 34;
+    lines.forEach((line, i) => parts.push(text(line, 190, first + i * 48, 40)));
+
+    // 420 x 420, bottom pivot, feet at card-local -350. The tail apex lands at
+    // card-local +96 and her ink starts at +53, so the tail points at her head
+    // with 43 units to spare - the same kind of clearance section 6.6 holds
+    // between her waving hand and the walkway.
+    parts.push(fit('kid_helper_girl', 246, TOP + 700, 420, 420));
+    // Reading 40, not Label 32. It is four characters, and it is the one
+    // string in the game that carries the manuscript's "named character":
+    // at 32 it is 14 sp on a phone, which is not a name a child reads.
+    parts.push(midText('Maya', 456, TOP + 1160, 40, 'middle', MUTED));
+
+    parts.push(slice('button_green', 260, 1550, 560, 140, SLICE.button_green));
+    parts.push(midText(step === 'last' ? 'Start quiz' : 'Next', 540, 1620, 48));
+    return parts;
+  }
+
+  // --- Question, feedback and results: section 6's card, unchanged ---------
+  if (step !== 'results') {
+    wrap(LONGEST_PROMPT, 40, 736).forEach((line, i) =>
+      parts.push(midText(line, 540, TOP + 206 + 24 + i * 48, 40)));
+
+    LONGEST_CHOICES.forEach((choice, i) => {
+      const top = 854 + i * 152;
+      const row = slice('button_cream', 140, top, 800, 132, SLICE.button_cream);
+      // The child picked C and the answer was A - both are marked, which is
+      // what QuizScreen.ShowAnswerFeedback does.
+      const tint = step === 'wrong' && i === 2 ? TINT_WRONG
+        : step === 'wrong' && i === 0 ? TINT_CORRECT : null;
+      parts.push(tint ? `<g filter="url(#${tint})">${row}</g>` : row);
+      parts.push(midText('ABC'[i], 140 + 88, top + 66, 40, 'middle', MUTED));
+      parts.push(midText(choice, 540 + 36, top + 66, 40));
+    });
+
+    if (step === 'wrong') {
+      parts.push(fit('mark_wrong', 135, 1395, 110, 110));
+      const lines = wrap(LONGEST_EXPLANATION, 40, 664);
+      lines.forEach((line, i) =>
+        parts.push(midText(line, 608, 1450 - (lines.length - 1) * 24 + i * 48, 40)));
+    }
+  } else {
+    ['You got 6 out of 8 right!', '', 'Well done! Try again to get them all.']
+      .forEach((line, i) => parts.push(midText(line, 540, TOP + 206 + 24 + i * 48, 40)));
+    // Stars are centre-anchored at card-local -60, so they sit where they sit
+    // whatever the card height is: canvas 950..1090.
+    for (let i = 0; i < 3; i++) {
+      parts.push(fit(i < 2 ? 'reward_star' : 'star_empty', 540 + (i - 1) * 160 - 70, 950, 140, 140));
+    }
+  }
+
+  const nextLabel = step === 'results' ? 'Back to garden'
+    : step === 'wrong' ? 'Next question' : 'Next';
+  if (step !== 'question') {
+    parts.push(slice('button_green', 260, BOT - 180, 560, 140, SLICE.button_green));
+    parts.push(midText(nextLabel, 540, BOT - 110, 48));
+  }
+
+  return parts;
+}
+
+// ---------------------------------------------------------------------------
 
 const args = process.argv.slice(2);
 const grey = args.includes('grey');
@@ -546,6 +811,10 @@ const SCREENS = {
   // PNGs side by side are the flip-to-compare, for free.
   beta: [() => loadingScene('girl'), 'loading-beta-preview.png'],
   'beta-boy': [() => loadingScene('boy'), 'loading-beta-boy-preview.png'],
+  // Named after the step, so the five states of one panel are five files that
+  // can be flipped between rather than one that keeps being overwritten.
+  quiz: [quizCard,
+    `quiz-${(args.find((a) => a.startsWith('step=')) ?? 'step=lesson').slice(5)}-preview.png`],
   // Named after the mark, so `mark=app_mark` does not overwrite the publisher
   // logo's preview - the two files side by side are the sequence check.
   splash: [splashScreen,

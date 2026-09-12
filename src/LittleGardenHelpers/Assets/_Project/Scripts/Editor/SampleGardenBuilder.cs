@@ -50,23 +50,40 @@ namespace LGH.EditorTools
         private const string UiRoot = "--- UI ---";
 
         /// <summary>
-        /// The crops the pack ships art for. Growth times are deliberately fast
-        /// so a whole plant-water-harvest loop can be watched in a few minutes
-        /// of testing; real pacing is a content decision, not a build one.
+        /// THE CROP TABLE. Every growth and care number the game ships lives
+        /// here and nowhere else; the four assets under Resources/Content are
+        /// generated from it by 'Little Garden Helpers > Rebuild Crop Assets'.
+        /// Editing an asset in the Inspector is lost on the next rebuild - edit
+        /// this table instead. The numbers are docs/GROWTH.md §3.1.
+        ///
+        /// The rule every row has to satisfy is G > max(D, S), where G is the
+        /// stages summed, D is DryOut, and S is WeedInterval x MaxWeeds. It says
+        /// a plant left alone runs dry AND chokes on weeds before it could ever
+        /// ripen, so watering alone cannot save it and weeding alone cannot
+        /// either. CropAssetTests enforces it against the generated assets.
+        ///
+        /// Weeds keep one interval for the whole garden - weeds grow in soil,
+        /// not in a species - while thirst differs by crop, eggplant soonest.
+        ///
+        /// The order of this array is the order the seed packets appear in,
+        /// written into each asset as displayOrder. Pechay is first because it
+        /// is the demo crop: three minutes end to end, so a fresh profile opens
+        /// on the one crop whose whole plant-water-weed-harvest loop fits in a
+        /// single session. The other three follow in real-world speed order and
+        /// run in hours, which is what the manuscript's "real-world plant growth
+        /// cycle" claim rests on.
         ///
         /// The sprite names here must match the art pack, and each crop needs
         /// exactly one more sprite than it has stages - see PlantDefinitionAsset.
         /// </summary>
-        /// The order of this array is the order the seed packets appear in,
-        /// written into each asset as displayOrder. Tomato is first because it
-        /// is the fast crop: a fresh profile opens on it, so a full
-        /// plant-water-harvest loop can be demonstrated in a couple of minutes.
-        private static readonly (string Id, string Display, int[] Stages)[] Crops =
+        private static readonly (string Id, string Display, int[] Stages,
+                                 int DryOut, int WeedInterval, int MaxWeeds)[] Crops =
         {
-            ("tomato",   "Tomato",   new[] { 30, 60, 90 }),
-            ("eggplant", "Eggplant", new[] { 45, 75, 120 }),
-            ("okra",     "Okra",     new[] { 40, 70, 100 }),
-            ("pechay",   "Pechay",   new[] { 20, 45, 70 }),
+            //                                stages (s)                       G      dry-out  weed    max
+            ("pechay",   "Pechay",   new[] {    40,    60,     80 }, /*    3 min */    120,      50, 3),
+            ("okra",     "Okra",     new[] { 32400, 54000,  72000 }, /*    44 h  */ 122400,   43200, 3),
+            ("tomato",   "Tomato",   new[] { 50400, 82800, 111600 }, /*    68 h  */ 136800,   43200, 3),
+            ("eggplant", "Eggplant", new[] { 68400,111600, 151200 }, /*    92 h  */ 108000,   43200, 3),
         };
 
         // =====================================================================
@@ -255,8 +272,7 @@ namespace LGH.EditorTools
             var assets = new List<PlantDefinitionAsset>();
             for (int i = 0; i < Crops.Length; i++)
             {
-                (string id, string display, int[] stages) = Crops[i];
-                assets.Add(CreateCrop(id, display, stages, displayOrder: i));
+                assets.Add(CreateCrop(Crops[i], displayOrder: i));
             }
             return assets.ToArray();
         }
@@ -283,30 +299,32 @@ namespace LGH.EditorTools
             Debug.Log($"[LGH] Rewrote {crops.Length} crop assets in {ContentFolder}.");
         }
 
-        private static PlantDefinitionAsset CreateCrop(string id, string display, int[] stages, int displayOrder)
+        private static PlantDefinitionAsset CreateCrop(
+            (string Id, string Display, int[] Stages, int DryOut, int WeedInterval, int MaxWeeds) spec,
+            int displayOrder)
         {
-            string assetPath = $"{ContentFolder}/Plant_{display}.asset";
+            string assetPath = $"{ContentFolder}/Plant_{spec.Display}.asset";
 
             var crop = AssetDatabase.LoadAssetAtPath<PlantDefinitionAsset>(assetPath);
             bool isNew = crop == null;
             if (isNew) crop = ScriptableObject.CreateInstance<PlantDefinitionAsset>();
 
-            crop.id = id;
-            crop.displayName = display;
+            crop.id = spec.Id;
+            crop.displayName = spec.Display;
             crop.displayOrder = displayOrder;
 
-            crop.stageDurationsSeconds = stages;
-            crop.secondsToDryOut = 300;
-            crop.weedSpawnIntervalSeconds = 120;
-            crop.maxWeedsBeforeStall = 3;
+            crop.stageDurationsSeconds = spec.Stages;
+            crop.secondsToDryOut = spec.DryOut;
+            crop.weedSpawnIntervalSeconds = spec.WeedInterval;
+            crop.maxWeedsBeforeStall = spec.MaxWeeds;
 
             // One sprite per stage plus one for the ripe plant: 3 stages, 4 sprites.
             crop.stageSprites = new[]
             {
-                ArtPack.Load($"{id}_0_seed"),
-                ArtPack.Load($"{id}_1_sprout"),
-                ArtPack.Load($"{id}_2_leafy"),
-                ArtPack.Load($"{id}_3_ripe")
+                ArtPack.Load($"{spec.Id}_0_seed"),
+                ArtPack.Load($"{spec.Id}_1_sprout"),
+                ArtPack.Load($"{spec.Id}_2_leafy"),
+                ArtPack.Load($"{spec.Id}_3_ripe")
             };
 
             if (isNew) AssetDatabase.CreateAsset(crop, assetPath);

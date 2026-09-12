@@ -171,6 +171,33 @@ namespace LGH.Tests
         }
 
         /// <summary>
+        /// The hint and the tap must read the one threshold, or the plot says
+        /// "water me" and the tap then does nothing. SlowCrop loses 1/1000 of
+        /// its meter a second, so the elapsed seconds below are the water level
+        /// read backwards: 50s leaves 0.95, 150s leaves 0.85. docs/GROWTH.md §6.
+        /// </summary>
+        [TestCase(0, false)]    // just planted, meter full
+        [TestCase(50, false)]   // 0.95 - wet enough, and the hint must stay quiet
+        [TestCase(150, true)]   // 0.85 - past the threshold
+        [TestCase(500, true)]   // 0.50 - the level every other test waters at
+        public void Watering_AndTheHintThatPredictsIt_AgreeOnOneThreshold(int elapsed, bool expectWatering)
+        {
+            SaveData profile = NewProfile();
+            PlantDefinition slow = SlowCrop();
+            GardenService.Tap(profile, 0, Cat(slow), slow.Id, T0);
+
+            PlantState plant = GardenService.PlantAt(profile, 0);
+            GrowthSimulator.Advance(plant, slow, T0 + elapsed);
+
+            PlotAction hint = GardenService.NextAction(profile, 0, Cat(slow));
+            bool watered = GardenActions.Water(plant, slow, T0 + elapsed);
+
+            Assert.AreEqual(expectWatering, watered, "GardenActions.Water disagreed");
+            Assert.AreEqual(expectWatering ? PlotAction.Watered : PlotAction.StillGrowing, hint,
+                            "GardenService.NextAction disagreed");
+        }
+
+        /// <summary>
         /// The reason the catalogue exists. With a single shared definition a
         /// slow crop was advanced on a fast crop's timings and ripened early.
         /// </summary>

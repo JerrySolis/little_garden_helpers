@@ -41,7 +41,8 @@ The Ch. III three-tier architecture maps onto assemblies:
 |---|---|---|
 | Application Tier | `LGH.Core` | Growth simulation, quiz validation, reward calculation, save schema. **No engine reference at all** — plain C#, unit-testable, and portable across Unity versions. |
 | Presentation Tier | `LGH.Runtime` | MonoBehaviours, ScriptableObjects, file I/O. Thin — it displays and persists, it does not decide. |
-| — | `LGH.Tests.EditMode` | NUnit tests over `LGH.Core`. |
+| — | `LGH.Tests.EditMode` | NUnit tests over `LGH.Core`. Engine-free, so it also compiles and runs outside Unity. |
+| — | `LGH.Tests.Content` | NUnit tests over the shipped assets in `Resources/Content/` — needs `LGH.Runtime` to read a ScriptableObject, which is why it is not folded into `LGH.Tests.EditMode`. |
 | — | `LGH.Editor` | Editor-only tooling: generates the crop assets, starter quiz, badges and sound library, the plot prefab and the garden scene. Never ships in a build. |
 
 Keeping the rules out of MonoBehaviours is what allows the growth model to be

@@ -103,7 +103,9 @@ namespace LGH.Core
             if (catalogue.Get(plant.DefinitionId) == null) return PlotAction.StillGrowing;
             if (plant.IsHarvestable) return PlotAction.Harvested;
             if (plant.WeedCount > 0) return PlotAction.Weeded;
-            if (plant.WaterLevel01 < 1f) return PlotAction.Watered;
+            // The same threshold GardenActions.Water acts on, so the hint never
+            // promises a tap that would then do nothing.
+            if (plant.WaterLevel01 < GardenActions.WaterTopUpThreshold) return PlotAction.Watered;
 
             return PlotAction.StillGrowing;
         }

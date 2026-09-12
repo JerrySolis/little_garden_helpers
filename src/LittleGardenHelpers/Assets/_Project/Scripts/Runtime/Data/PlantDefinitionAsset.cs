@@ -17,8 +17,9 @@ namespace LGH.Runtime
 
         [Tooltip("Where this crop sits in the seed picker, lowest first. Ties " +
                  "are broken by display name, so the row never changes order " +
-                 "between two machines. Tomato is 0 because it grows fastest " +
-                 "and is what you want selected when testing.")]
+                 "between two machines. Pechay is 0 because it is the 3-minute " +
+                 "demo crop: a fresh profile opens on the one plant whose whole " +
+                 "loop fits in a single session. The other three run in hours.")]
         public int displayOrder;
 
         [Tooltip("One sprite per growth stage PLUS one for the ripe plant, so " +

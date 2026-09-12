@@ -108,9 +108,10 @@ nothing else in this document changes.
 
 ### 3.1 The values to type in
 
-Replace the `Crops` tuple at `Scripts/Editor/SampleGardenBuilder.cs:57-63` and
-the hard-coded `300 / 120 / 3` in `CreateCrop` (`:206`) with these. §3.4 says
-where the table should actually live.
+Replace the `Crops` tuple at `Scripts/Editor/SampleGardenBuilder.cs:64-70` and
+the hard-coded `300 / 120 / 3` in `CreateCrop` (`:299-301`) with these. §3.4
+says where the table should actually live. *(Line refs corrected 2026-09-12
+against the tree at `ea31306` - Tala.)*
 
 | Crop | order | G (cycle) | stage seconds | `secondsToDryOut` | `weedSpawnIntervalSeconds` | `maxWeedsBeforeStall` |
 |---|---|---|---|---|---|---|

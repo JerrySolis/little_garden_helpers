@@ -24,12 +24,15 @@ reference). The compiler enforces the boundary, so the tiers cannot quietly rot.
 | **Presentation Tier** | `LGH.Runtime` | `Assets/_Project/Scripts/Runtime/` | MonoBehaviours, ScriptableObjects, file I/O. Displays and persists; does not decide. |
 | **Data Tier** | *split, deliberately* | see §1.1 | The save **shape** is in Core; the save **file** is written by Runtime. |
 | — | `LGH.Editor` | `Assets/_Project/Scripts/Editor/` | Editor-only tooling. Never ships in a build. |
-| — | `LGH.Tests.EditMode` | `Assets/_Project/Tests/EditMode/` | NUnit tests over `LGH.Core`. |
+| — | `LGH.Tests.EditMode` | `Assets/_Project/Tests/EditMode/` | NUnit tests over `LGH.Core`. Engine-free, so it also compiles and runs outside Unity. |
+| — | `LGH.Tests.Content` | `Assets/_Project/Tests/EditMode/Content/` | NUnit tests over the shipped **assets** in `Resources/Content/` — that the four crops really are tuned so neglect stalls them. Its own assembly because reading a ScriptableObject needs `LGH.Runtime`, and `LGH.Tests.EditMode` stays Core-only on purpose. |
 
 References only ever point one way:
 
 ```
 LGH.Tests.EditMode ──► LGH.Core ◄── LGH.Runtime ◄── LGH.Editor
+                                         ▲
+                       LGH.Tests.Content ─┘
 ```
 
 `LGH.Core` references nothing. Its asmdef sets `"noEngineReferences": true`,
@@ -334,6 +337,7 @@ Assets/_Project/
 │   │                  AchievementCatalogueAsset, SoundLibrary)
 │   └── Editor/        LGH.Editor  — tooling; never ships in a build
 ├── Tests/EditMode/    LGH.Tests.EditMode
+│   └── Content/       LGH.Tests.Content — holds the shipped crop assets to GROWTH.md's rule
 ├── Resources/         everything ResourceSystem loads at boot
 │   └── Content/       crops, quiz, badges, sound library
 ├── Art/Pack/          the 2D sprite pack (Git LFS)
@@ -395,10 +399,12 @@ with display name breaking ties. `Resources.LoadAll` promises no ordering of
 its own, and packets that swap places between two machines look like a bug
 during a demo, so the order is pinned in content rather than left to chance.
 
-Tomato is `0`, so a fresh profile opens on it — it is the deliberately fast
-crop (30s / 60s / 90s stages), which is what makes a full plant-water-harvest
-loop demonstrable in a couple of minutes. Give a new crop the next number, or
-leave it at `0` and it sorts among the others by name.
+Pechay is `0`, so a fresh profile opens on it — it is the deliberately fast demo
+crop (40s / 60s / 80s stages), which is what makes a full plant-water-weed-
+harvest loop demonstrable inside one session. Okra, Tomato and Eggplant follow
+at `1`, `2`, `3` and run in hours, not minutes — see
+[GROWTH.md](GROWTH.md) §3.1. Give a new crop the next number, or leave it at `0`
+and it sorts among the others by name.
 
 `GameManager` still has a **Plant Catalogue** field. It is an override for
 testing with a deliberately shorter crop list; **leave it empty** and every crop
