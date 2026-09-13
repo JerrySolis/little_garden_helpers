@@ -25,7 +25,10 @@ generated** — change the builder and re-run
 > `node preview-ui.mjs quiz step=lesson 0.703` for the learning panel (§6.8),
 > whose five steps are `pick`, `lesson`, `last`, `wrong` and `results`, and
 > `node preview-ui.mjs settings 0.703` for the Settings panel (§6.9), which
-> also takes `step=confirm`, `hold=0.6`, `rows=2` and `muted`.
+> also takes `step=confirm`, `hold=0.6`, `rows=2` and `muted`, and
+> `node preview-ui.mjs picker 0.703` for the profile picker (§6.10), which takes
+> `count=N`, `picked=i`, `corrupt=i`, `from=settings` and
+> `step=teacher|edit|remove`.
 
 What the child actually *reads* on that learning panel — every lesson page,
 question, answer and explanation, and the facts behind them — is
@@ -3094,6 +3097,14 @@ Strings on this step:
 | some finished | **"You finished 2 of 3."** |
 | all three finished | **"You finished all 3!"** |
 
+**A row plays `SoundId.UiConfirm`** (ratified 2026-09-13, closing the note Kai
+left in [NEXT_TASKS.md](NEXT_TASKS.md)). The game's existing sounds already
+split three ways: `UiPanel` for a button that opens a panel, `UiTap` for a tap
+that answers but goes nowhere, and `UiConfirm` for "yes, this one" — Play on the
+menu and Next inside this same panel. Choosing a lesson is the third kind: the
+child commits to a thing and is taken into it. No new clip; §6.10's profile tile
+takes the same sound for the same reason.
+
 Tapping a row opens that lesson at page 1, every time, finished or not.
 Retaking is deliberate and already paid for: `GardenService.CompleteQuiz` pays
 a smaller points-only reward on a repeat, so practice is worth something and is
@@ -3665,7 +3676,7 @@ the close disc and Back behind it are unreachable while it is open.
 | `ConfirmPanel` | stretch | offsets 0 | — | `white`, (0.10, 0.16, 0.12, 0.55), `raycastTarget = true`, **inert** — see below |
 | `Card` | centre | (0, 0) | **(860, 680)** | `panel_cream`, Sliced |
 | `Title` | (0.5,1) | (0, -80) | (780, 80) | TMP **56**, Center, Ink, **"Start a new garden?"** |
-| `Body` | (0.5,1) | (0, -248) | (780, 144) | TMP **40**, Center, wrap, Ink — three lines |
+| `Body` | (0.5,1) | (0, **-224**) | (780, 144) | TMP **40**, Center, wrap, Ink — three lines. *Corrected 2026-09-13 from -248, which was a typo: the ladder's 152 … 296 band centres on -224, as the preview always drew it and as Kai built it* |
 | `KeepButton` | (0.5,1) | (0, -406) | **(560, 140)** | `button_green`; glyph `btn_back` 84 at x 86; label TMP **48**, **"Keep my garden"** |
 | `StartButton` | (0.5,1) | (0, -574) | **(560, 132)** | `button_orange`; glyph `hint_plant` 84 at x 86; label TMP **40**, **"Start again"** |
 
@@ -3865,6 +3876,591 @@ revision — if it lands on (c) as recommended, `docs/AUDIO.md` needs one line
 saying that `PlayerPrefs` for a device setting is not a contradiction of
 [TECH_STACK.md](TECH_STACK.md)'s "Not PlayerPrefs", which is a statement about
 the Data Tier.
+
+---
+
+## 6.10 ProfilePickerPanel — "Who is playing?"
+
+![Eight gardeners, the way a child meets them](art/picker-child-preview.png)
+![The 250 ms after a tap](art/picker-child-picked3-preview.png)
+![Teacher mode, tablet full](art/picker-teacher-count8-preview.png)
+![The gardener card, keyboard-safe](art/picker-edit-preview.png)
+
+> `node preview-ui.mjs picker 0.703` in `tools/art`. States: `count=2`,
+> `picked=3`, `corrupt=5`, `from=settings`, `step=teacher count=7` (with the add
+> tile), `step=teacher count=8` (full), `step=edit`, `step=remove`. Add `grey`
+> to any of them. Each state writes its own `docs/art/picker-*-preview.png`.
+
+**The brief, in one sentence:** a child finds their own picture among up to
+eight, taps it once, and is in their garden; a teacher, behind §6.9's gate, adds,
+renames and removes gardeners on the same grid. **Not designed here:** the data
+contract ([PROFILES.md](PROFILES.md), which this section obeys and cites), the
+Settings rows that lead in (§6.9), and anything economy-shaped.
+
+**Assumptions.** D0 is answered and fixed — ages 6-12, Grade 3 reading level
+([NEXT_TASKS.md](NEXT_TASKS.md) §3, "Soft gate cleared"). One gap in the contract
+is filled below and flagged as such: **what a tablet with zero profiles does**
+(PROFILES.md §4 covers one and two-plus, not zero).
+
+### Where it sits in the loop
+
+The picker is not in the core loop; it is the door to it. Its whole job is that
+the child who plants is the child whose garden it is, so the loop that
+[GROWTH.md](GROWTH.md) measures per child is measured on the right child.
+
+```
+  Loading.unity ──► Garden.unity: Boot
+                        │
+             how many profiles are on disk?
+          ┌─────────────┼───────────────────────┐
+          0             1                       2..8
+          │             │                       │
+   create "Gardener"    │                       ▼
+   (avatar 1), select   │              ┌─────────────────┐
+          └──────┬──────┘              │  ProfilePicker  │ child mode, no close disc
+                 │                     └────────┬────────┘
+                 │                     tap a tile (250 ms)
+                 ▼                              ▼
+          SelectProfile(id) ───────────► MainMenu ──Play──► Garden
+                                          │    ▲
+                                  Settings│    │ pick (a different child)
+                                          ▼    │
+                                   Settings ───┴─► ProfilePicker  child mode + close disc
+                                          │                         close ─► Settings
+                                   hold 2000 ms
+                                          ▼
+                                   ProfilePicker teacher mode ── Done / close ─► Settings
+```
+
+**`GameState.ProfilePicker`, appended after `Settings`.** Kai is adding
+`Settings` in a parallel worktree right now; **merge that first**, then append
+this one after it. Values are appended, never reordered. Teacher mode, the
+gardener card and the remove confirmation are **not states** — they are
+overlays inside this one panel, exactly as §6.9's confirmation is inside
+Settings.
+
+**The picker comes before the menu, not after it.** The menu's chip row reads
+the profile (§6, *What a returning child actually gets for the tap*), so a menu
+shown before the pick would tell child B what child A's garden needs.
+
+### The zero-profile state: create one and skip — a gap filled, not a new rule
+
+A fresh v3 install has no `profiles/` directory and no v2 save to migrate. The
+three possible answers:
+
+| | | |
+|---|---|---|
+| **A. Create profile #1 — `PlayerName` "Gardener", `AvatarId` `reward_star` — and open it** | exactly what `GameManager.cs:137` does today (`_store.Load() ?? SaveData.NewProfile("Gardener", …)`), and exactly what migration produces. The tablet then has one profile, which PROFILES.md §4 already says to open without asking. The teacher renames it on setup day | **recommended** |
+| B. Show an empty picker with a gated "add" tile | a second gate in a second place, which PROFILES.md §7 rules out ("one gate, one keyboard"); and an empty grid on a child's first launch is a dead end | rejected |
+| C. Show the picker with only "New gardener" ungated | a child can fill the tablet — the risk PROFILES.md §7 names | rejected |
+
+A is not a new behaviour; it is today's behaviour kept. It means **the
+zero-profile state is never on screen** — and teacher mode (below) will not
+remove the last gardener, so it cannot be reached again afterwards.
+
+### Why two columns — the tile, decided by the longest name
+
+The contract fixes three numbers and they decide the grid between them: an
+avatar is **never below 144 units** (PROFILES.md §6), a name is up to **14
+characters, ~269 units at Reading 40** (§5), and there is **no `ScrollRect`**
+(§2). Card width is 960, the same as every card, because the tall phone's canvas
+is only 966 wide (§2's device table) — so the grid is 880.
+
+| | Tile | Name | Verdict |
+|---|---|---|---|
+| **A. 2 columns, 432 x 296, 16 apart** | avatar **192** | Reading **40** in a 384 well — 14 characters fit with 115 to spare | **recommended** |
+| B. 3 columns, 272 x 272, 32 apart | avatar 160 | 240 well cannot hold 269, so the name drops to Label 32 — which §1 forbids for anything a child reads to act | rejected; it is the only thing wrong with it |
+| C. A list of 120 rows | avatar 88 | — | ruled out by the contract before it was drawn |
+
+**The avatar is 192, not the 160 it was first drawn at.** Rendered at 160, the
+two sprites with the most padding inside their own 512 box — `tool_seed_packet`
+and `tool_glove` — came out visibly the smallest things on the card at true
+size. 192 is 135 real pixels on the floor tablet and cost 32 units of tile
+height, which the vertical budget below has.
+
+### The card, child mode
+
+`Card.sizeDelta.y` is **340 + grid**, where grid = `rows x 296 + (rows − 1) x
+16` and rows = `ceil(profiles / 2)`. Every child is top- or bottom-anchored, so
+the card re-sizes with the count and nothing needs a second layout.
+
+| Child | anchor | pivot | anchoredPosition | sizeDelta | Spec |
+|---|---|---|---|---|---|
+| `ProfilePickerPanel` | stretch | — | offsets 0 | — | `white`, colour (0.10, 0.16, 0.12, 0.55), `raycastTarget = true`, **starts inactive** |
+| `Card` | centre | (0.5,0.5) | (0, 0) | **(960, 340 + grid)** | `panel_cream`, Sliced |
+| `Title` | (0.5,1) | (0.5,0.5) | (0, -74) | (620, 80) | TMP **56**, Center, Ink, **"Who is playing?"** |
+| `Subtitle` | (0.5,1) | (0.5,0.5) | (0, -160) | (720, 56) | TMP **40**, Center, **Ink**, **"Tap your picture."** |
+| `CloseButton` | (1,1) | (0.5,0.5) | (-72, -72) | (120, 120) | `btn_close`, Simple, `preserveAspect`. **Active only when opened from Settings** |
+| `ProfileGrid` | (0.5,1) | (0.5,1) | (0, -212) | **(880, grid)** | `GridLayoutGroup`: cell **(432, 296)**, spacing **(16, 16)**, `FixedColumnCount` 2, start corner and child alignment **UpperLeft** |
+| `Help` | (0.5,0) | (0.5,0) | (0, 40) | (800, 56) | TMP **40**, Center, Ink **0.80**, **"Not here? Ask your teacher."** |
+
+```
+   0 …   34   card margin (§6.1's title inset)
+  34 …  114   Title                80
+ 132 …  188   Subtitle             56   Reading 40: it is an instruction to a child
+ 188 …  212   gap                  24   a title and the thing it titles
+ 212 … 1444   ProfileGrid        1232   (4 x 296 + 3 x 16), at eight profiles
+1444 … 1476   gap                  32
+1476 … 1532   Help                 56
+1532 … 1572   card margin          40
+```
+
+| Profiles | Rows | Grid | Card |
+|---|---|---|---|
+| 1-2 (1 only from Settings) | 1 | 296 | 636 |
+| 3-4 | 2 | 608 | 948 |
+| 5-6 | 3 | 920 | 1260 |
+| **7-8** | 4 | 1232 | **1572** |
+
+**The subtitle is Reading 40, not §6.1's Label 32**, because on this card it is
+the instruction. On every other card the subtitle is a status.
+
+**No close disc on a cold start.** There is nothing behind the picker to go back
+to, and PROFILES.md §4 makes it unskippable at two or more. The only way off it
+is a tile, and every tile opens a garden — so it cannot be a dead end.
+
+**`UpperLeft`, not centred, for an odd count.** A lone tile in the last row sits
+under the left column. Centred, the fifth child's tile would sit between two
+columns on a five-profile tablet and jump left when the sixth is added — and
+"mine is the left one at the bottom" is the entire interaction at the bottom of
+the age band (PROFILES.md §4).
+
+**"Not here? Ask your teacher."** is PROFILES.md §2's sentence for a full tablet,
+put where every child can see it rather than behind the add tile only the
+teacher reaches. It covers the ninth child, the child at the wrong tablet, and a
+tile marked unreadable, with one line, and it is never a dead end: every other
+tile still opens.
+
+### A tile
+
+Built at runtime by `ProfilePickerScreen`, one per profile, in
+`CreatedAtUnix`-then-`ProfileId` order (PROFILES.md §4). The whole tile is the
+`Button`.
+
+| Element | anchor | pivot | anchoredPosition | sizeDelta | Spec |
+|---|---|---|---|---|---|
+| root | — | — | — | (432, 296) | `button_cream`, Sliced, **`pixelsPerUnitMultiplier = 2`** |
+| `Avatar` | (0.5,1) | (0.5,1) | (0, -24) | **(192, 192)** | `ArtPack.Load(AvatarId)`, empty → list position (PROFILES.md §6); Simple, `preserveAspect`, raycast off |
+| `Name` | (0,0)-(1,0) | (0.5,0) | (0, 24) | (-48, 48) | TMP **40**, Center, Ink, no wrap, overflow **Ellipsis**. Band **224 … 272** from the tile's top |
+| `Tick` | (1,1) | (1,1) | (-16, -16) | (64, 64) | `mark_correct`, Simple, raycast off, **starts inactive** |
+
+**ppuM 2 for §6.9's reason, re-measured for this rect.** At ppuM 1,
+`button_cream`'s face outline sits 30 up from the tile's bottom — at 266 from
+the top, inside the name band, through the descenders of "Angelica" and
+"Miguel". At ppuM 2 it sits at 281, 9 clear of the band. Rendered, and clear.
+
+**Longest name:** "Maria Angelica", 14 characters, ~269 units in a 384
+well; the clip point is ~20 characters, which the 14 budget never reaches.
+Duplicate names are expected ("Maria Angelica" and "Maria Luz" are both in the
+preview) and the avatar is what separates the children.
+
+### The tap: one tap, 250 ms, then the menu
+
+| t | What happens |
+|---|---|
+| **0 ms** (pointer click) | `AudioManager.Play(SoundId.UiConfirm)`. `ProfileGrid`'s `CanvasGroup.interactable = false`, so a second tap on any tile is ignored. The tile's sprite **swaps** to `button_green` (§1: swap, never tint), `Tick` on |
+| 0 → 150 ms | tile scale 1.0 → **1.06**, ease-out (DOTween `DOScale`; without DOTween, snap to 1.06). **Not 1.08:** at 1.08 the tile grows 17.3 per side into a 16 gap and over its neighbour, and a `GridLayoutGroup` draws later siblings on top — `SetAsLastSibling()` would move the tile to the last cell. 1.06 is 13 per side, inside the gap |
+| **250 ms** | `GameManager.SelectProfile(id)`, then `GoTo(GameState.MainMenu)` |
+
+**`UiConfirm`** is the menu's Play sound and §6.8's lesson-row sound: the child
+saying "yes, this one" and being taken in.
+
+**Why 250 ms rather than an immediate cut.** §2's rule is that a child must see
+what happened and that it was their doing. An instant `GoTo` swaps the card for
+the menu on the same frame the finger lands, and the only evidence that *their*
+picture was the one chosen is gone. A quarter-second of their tile turning green
+with a tick is the confirmation, and it is inside §11's 150-300 ms band.
+
+**Why not select-then-confirm.** A second "Go" button doubles the taps on every
+launch to protect against a mistake that is non-destructive: picking a wrong
+tile loses nothing until a plot is tapped, and Switch gardener undoes it
+(PROFILES.md §9). No "last gardener" highlight either — PROFILES.md §4 and §8 are
+explicit that on a shared tablet remembering is the bug.
+
+### States, child mode
+
+| State | What is on screen |
+|---|---|
+| **0 profiles** | Never shown — profile #1 is created and opened (above) |
+| **1 profile, cold start** | Never shown — opened directly (PROFILES.md §4) |
+| **1 profile, from Settings** | One tile, the close disc, the help line. §6.9 opens the picker at any count because from there the teacher is asking to see the list |
+| **2-8 profiles** | The grid at the table's card height. Rendered: `count=2`, and the default eight |
+| **Odd count** | Last tile left-aligned (above) |
+| **Tapped** | 250 ms of green, tick and scale; grid not interactable. Rendered: `picked=3` |
+| **Opened from Settings** | Identical, plus the 120 close disc → `GoTo(Settings)`, `SoundId.UiBack` |
+| **A save that will not load** | PROFILES.md §3: the tile is **still drawn** and the file is not touched. `Avatar` shows **`btn_locked`** (the `AvatarId` is inside the unreadable file), `Name` reads **"Ask your teacher"** in Ink 0.80. Tap: scale 1.0 → 1.06 → 1.0 over 200 ms and `SoundId.UiTap` — §6.1's inert row — and nothing else. It sorts **after** every readable profile, tie-broken on filename, because its `CreatedAtUnix` is unreadable too. Rendered: `corrupt=5` |
+| **Longest name** | 14 characters, one line, 115 units spare |
+| **Muted** | Identical. Sound confirms the tap; the green tile and tick carry it without sound |
+| **Badge earned at boot** | Not announced over the picker: `CheckAchievements()` moves from `GardenScreen.Start` to the `ProfileChanged` handler (Wiring, below), so it runs for the child who was picked, over the menu, as §2 already builds for |
+| **Resume from background** | Not shown (PROFILES.md §4). If the app was backgrounded *on* the picker, it resumes on the picker |
+| **Behind a cold-start picker** | The garden under the 55% backdrop has no profile to show, so plots draw **empty soil**, the HUD's points and coins labels are **blank**, and the seed picker selects nothing, until `ProfileChanged`. Never the previous child's numbers — the preview renders a sample HUD behind the dim, and the build must not |
+| **Killed during the 250 ms** | Nothing was written — `SelectProfile` had not run — so the next cold start asks again |
+| **Offline** | Identical. Nothing is fetched |
+| **Windows standalone** | Identical with a mouse; the tile is the click target |
+
+### Teacher mode
+
+Reached **only** through §6.9's 2000 ms hold on the `Gardeners` row. Same
+panel, same grid, same tiles — so the teacher sees the layout the child sees and
+can say "yours is the heart, second one down". What changes:
+
+| Child | Change from child mode |
+|---|---|
+| `Card` | height **504 + grid**, and the grid gets **one more slot** whenever the tablet holds fewer than 8 |
+| `Title` | **"Gardeners"** |
+| `Subtitle` | §6.1's own: (0, -156), (720, 48), TMP **32**, Ink 0.80, **"Tap a gardener to change it."** — addressed to an adult, so Label is allowed (§6.9's argument for "Hold to open.") |
+| `CloseButton` | always active → `GoTo(Settings)`, `UiBack` |
+| **`AddTile`** | the slot after the last profile: the tile above with `Avatar` = **`hint_plant`** and `Name` = **"New gardener"** in Ink 0.80. Absent at 8 |
+| `Help` | hidden |
+| **`Status`** | anchor (0.5,0), pivot (0.5,0), (0, **212**), (800, 48), TMP **32**, Center, Ink 0.80: **"5 of 8 gardeners"** / at 8 **"8 of 8. This tablet is full."** |
+| **`DoneButton`** | anchor (0.5,0), pivot (0.5,0), (0, 40), **(560, 140)**, `button_green` Sliced; glyph `btn_confirm` 84 at x 86; label TMP **48**, **"Done"** |
+
+```
+   0 …   34   card margin
+  34 …  114   Title                80
+ 132 …  180   Subtitle             48
+ 180 …  212   gap                  32
+ 212 … 1444   ProfileGrid        1232   eight slots: 7 profiles + add, or 8 profiles
+1444 … 1476   gap                  32
+1476 … 1524   Status               48
+1524 … 1556   gap                  32
+1556 … 1696   DoneButton          140
+1696 … 1736   card margin          40
+```
+
+**1736 is the tallest card in the game** and it fits: the floor tablet's canvas
+is 1821.5, leaving **42.75 above and below**, over §1's 40 panel margin. The
+tall phone has 2146. It does **not** fit a 4:3 tablet (1663), which §2 already
+puts outside the supported envelope; if one turns up, §2's fallback applies here
+as a tile height of 264 with a 160 avatar, which makes this card 1608.
+
+**The add tile sits where the new child's tile will appear**, because a new
+profile's `CreatedAtUnix` is now and it sorts last. The teacher learns the order
+rule by watching it rather than by being told it.
+
+**Tablet full is adult-facing and it is the only "no" in the game** — PROFILES.md
+§2's argument, unchanged: it is a dead end for a misconfigured deployment, not
+for a child. The add tile disappears; the status line says why, in words.
+
+### The gardener card — the one keyboard
+
+Opened by tapping a tile (edit) or the add tile (new) in teacher mode;
+`SoundId.UiPanel`. Its own inert backdrop over the picker card, like §6.9's
+confirmation.
+
+**Top-anchored, not centred, and that is the keyboard.** Unity's
+`TouchScreenKeyboard` does not lift the canvas on Android (PROFILES.md §7a), and
+a portrait soft keyboard takes roughly the bottom 40-50% of the screen. With the
+card's top at 80, the name field spans **224 … 344 from the top of the
+screen** — the top 19% on the floor tablet — so it is visible above any keyboard
+without moving anything.
+
+| Child | anchor | pivot | anchoredPosition | sizeDelta | Spec |
+|---|---|---|---|---|---|
+| `GardenerPanel` | stretch | — | offsets 0 | — | `white`, (0.10, 0.16, 0.12, 0.55), `raycastTarget = true`, **inert**, starts inactive |
+| `Card` | **(0.5,1)** | **(0.5,1)** | **(0, -80)** | **(860, 1128)** edit / **(860, 940)** new | `panel_cream`, Sliced |
+| `Title` | (0.5,1) | (0.5,0.5) | (0, -80) | (620, 80) | TMP **56**, Center, Ink, **"Change gardener"** / **"New gardener"** |
+| `CloseButton` | (1,1) | (0.5,0.5) | (-72, -72) | (120, 120) | `btn_close` — cancel, nothing saved, `UiBack` |
+| `NameField` | (0.5,1) | (0.5,1) | (0, -144) | **(780, 120)** | `TMP_InputField`; background `button_cream` Sliced **ppuM 2**; text area offsets (32, 16)/(-32, -16); text TMP **48**, Left, Ink; placeholder **"Type a name"** TMP 48, Ink 0.80; `characterLimit` **14**; `lineType` SingleLine; `shouldHideMobileInput` **false** (Android's own strip above the keyboard is the fallback if a device covers the field anyway); keyboard Enter / Done (`onSubmit`) **only deselects** — Save is the sole commit, so a half-typed name is never saved by the keyboard |
+| `Hint` | (0.5,1) | (0.5,1) | (0, -272) | (780, 40) | TMP **32**, Left, Ink 0.80, **"1 to 14 letters. Two can share a name."** |
+| `AvatarGrid` | (0.5,1) | (0.5,1) | (0, -344) | **(768, 376)** | `GridLayoutGroup` cell **(180, 180)**, spacing (16, 16), 4 columns — PROFILES.md §6's eight, in list order |
+| `SaveButton` | (0.5,1) | (0.5,1) | (0, -760) | **(560, 140)** | `button_green`; glyph `btn_confirm` 84 at x 86; label TMP **48**, **"Save"** |
+| `RemoveButton` | (0.5,1) | (0.5,1) | (0, **-956**) | **(560, 132)** | `button_orange`; glyph `mark_wrong` 84 at x 86; label TMP **40**, **"Remove"**. **Edit only, and absent when this is the last gardener** |
+
+```
+   0 …   40   card margin
+  40 …  120   Title               80
+ 120 …  144   gap                 24
+ 144 …  264   NameField          120
+ 264 …  272   gap                  8   the field's own caption
+ 272 …  312   Hint                40
+ 312 …  344   gap                 32
+ 344 …  720   AvatarGrid         376   (2 x 180 + 16)
+ 720 …  760   gap                 40
+ 760 …  900   SaveButton         140   ← a new-gardener card ends here + 40 = 940
+ 900 …  956   gap                 56   wider than §6.9's 32: Save is the common tap
+ 956 … 1088   RemoveButton       132
+1088 … 1128   card margin         40
+```
+
+**An avatar cell** — 180 x 180 `Button`, `button_cream` ppuM 2, glyph **144**
+centred (18 inset; PROFILES.md §6's floor, exactly). Corner badge: anchor (1,1),
+pivot (1,1), (4, 4), (60, 60), raycast off.
+
+| Cell state | Background | Glyph | Badge | Tap |
+|---|---|---|---|---|
+| **This gardener's** | `button_green` | full | `mark_correct` | nothing new; `UiTap` bounce |
+| **Free** | `button_cream` | full | none | becomes this gardener's; `UiTap` |
+| **Another gardener's** | `button_cream` | **alpha 0.35** | **`btn_locked`** | 200 ms bounce, `UiTap`, nothing else |
+
+A new gardener starts on **the first free avatar in list order** — PROFILES.md
+§6's auto-assignment, so the teacher who types a name and taps Save has done
+everything. At 8 of 8 an edited gardener sees seven locked cells; that is a
+limitation, not a bug (see *Open questions*).
+
+**Save.** The name is normalised by the Core rule (trim, collapse double spaces,
+PROFILES.md §5's character set) and:
+
+- **valid** → written, card closes, grid rebuilds, `UiConfirm`. A new gardener
+  appears where the add tile was.
+- **empty after trimming** → Save is **never `interactable = false`** (§6.9's
+  rule). The tap bounces the field (1.0 → 1.04 → 1.0, 200 ms), `UiTap`, and
+  `Hint` changes to **"Type a name first."** at full Ink. No red, no shake.
+
+**Remove** opens the confirmation. It is 56 below Save, a type step smaller, 8
+shorter and orange — §6.9's safe-first, destructive-second shape with more
+distance, because on this card Save is the tap the teacher makes thirty times.
+
+**The last gardener cannot be removed.** `RemoveButton` is absent and the card
+is 940. Renaming is the only edit. This is what keeps the zero-profile state from
+coming back after setup day.
+
+### The remove confirmation
+
+§6.9's confirmation card **byte-for-byte** — 860 x 680, same children, same
+ladder, inert backdrop — with these strings:
+
+| Child | String |
+|---|---|
+| `Title` | **"Remove this gardener?"** (21 ch, ~564 at 56 in 780) |
+| `Body`, 3 lines | **"Maria Angelica"** / **"Their garden, points and badges"** / **"go away from this tablet."** |
+| `KeepButton` | **"Keep gardener"**, `btn_back`, TMP 48 |
+| `StartButton` → **`RemoveButton`** | **"Remove"**, `mark_wrong`, TMP 40, `button_orange` |
+
+The name gets its own line, as in §6.9, so PROFILES.md §5's 14 characters never
+wrap a sentence. The longest body line is 31 characters, ~595 units at 40 in 780.
+
+For an **unreadable tile**, tapping it in teacher mode opens this confirmation
+directly (there is no name to edit), with the body **"This gardener will not
+open."** / **"Remove the tile to free the space."** / **"Ask the team to check
+the file."**
+
+**Remove does, in order:** remove the profile's files (see *Open questions*:
+delete or archive), close both overlays, rebuild the grid, `UiConfirm`.
+
+### Every way back — and the return path v3-B's reset needs
+
+| From | Action | Goes to | Why there |
+|---|---|---|---|
+| Cold start picker | tap a tile | `MainMenu` | the menu's chips are the picked child's |
+| Picker from Settings | tap a tile | **`MainMenu`**, not Settings | the new child sees their own garden's needs; Settings is the teacher's screen |
+| Picker from Settings | close disc | `Settings` | nothing changed |
+| Teacher mode | Done / close | `Settings` — **unless the active gardener was removed**: then the child-mode picker (2+ left, no close disc) or `SelectProfile` + `MainMenu` (1 left) | a removed profile must never stay loaded |
+| §6.9 reset | Start again | `Garden` + `RefreshAll()` | unchanged |
+
+**Two mechanisms, because a reset and a switch are different kinds of change.**
+
+1. **`case GameState.Garden: RefreshAll(); break;`** in
+   `GardenScreen.OnStateChanged` ([NEXT_TASKS.md](NEXT_TASKS.md), the item
+   marked *prerequisite for v3-B's reset*). It re-renders plots and HUD every
+   time the garden is entered. That covers §6.9's reset, which **mutates** the
+   loaded `SaveData`.
+2. **A `GameManager.ProfileChanged` event**, raised by `SelectProfile`. A switch
+   **replaces** `GameManager.Profile`, and one view caches something from the
+   old one: `SeedPicker` holds `_selected`, set once from
+   `Profile.SelectedSeedId` at `GardenScreen.cs:93`. Refreshing alone would show
+   child A's chosen packet in child B's garden, and the next plot tap
+   (`GardenScreen.cs:207`) would plant child A's crop there. The handler does:
+   - `seedPicker.Select(index of Profile.SelectedSeedId, notify: false)`;
+   - `CheckAchievements()`, moved here from `GardenScreen.Start`;
+   - `RefreshAll()`;
+   - flush `AchievementToast._pending`, so a badge queued for child A is not
+     announced to child B.
+
+   No other view holds a `SaveData` reference — every other read in `Runtime`
+   goes through `_game.Profile` or `GameManager.Instance.Profile` (grep,
+   2026-09-13) — so this list is complete today. **A new view that caches from
+   the profile must subscribe too.**
+
+**`SelectProfile(id)`**, in order: `SaveNow()` on the outgoing profile if there
+is one; load the new one (with PROFILES.md §3's `.bak.json` fallback); run
+`CatchUpAllPlants()`; set `Profile`; raise `ProfileChanged`.
+
+**`Profile == null` is a new state, between Boot and the first pick, and
+`GameManager` has to tolerate it first.** Today `Awake` runs
+`CatchUpAllPlants()` unconditionally after `Load() ?? NewProfile(...)`
+(`GameManager.cs:137-139`), and `OnApplicationPause` and the autosave path call
+`SaveNow()` (`:276-288`). At two or more profiles, while `Profile` is null:
+`Awake` skips the catch-up, and **`SaveNow`, autosave and the pause save are
+no-ops**. Otherwise the first two-profile cold start throws before the picker is
+drawn. This is the v3-A seam — name it in that brief.
+
+**`GardenScreen.Start` at two or more profiles** must not read a profile that has
+not been chosen. It wires everything that does not read the profile, subscribes
+to `ProfileChanged`, and ends in
+`GoTo(_game.Profile == null ? GameState.ProfilePicker : GameState.MainMenu)`;
+lines 93-95's seed-picker initialisation, `CheckAchievements()` and
+`RefreshAll()` move into the handler. At zero or one profile, `Awake` selects
+before `Start` runs and nothing changes order.
+
+### The rules this needs in `LGH.Core` — v3-A's, as data
+
+A design that changes a rule changes `LGH.Core` and its EditMode tests. These
+are the rules the screen calls; none of them is new judgement, each is a
+PROFILES.md number made testable. **They belong in the v3-A brief**, not in the
+view.
+
+| Rule | Data | EditMode test asserts |
+|---|---|---|
+| `ProfileRoster.MaxProfiles` | **8** | `CanAdd(7)` true, `CanAdd(8)` false |
+| `ProfileRoster.CanRemove(count)` | `count > 1` | `CanRemove(1)` false |
+| `ProfileRoster.AskOnColdStart(count)` | `count >= 2` | 0 and 1 false, 2 and 8 true |
+| `ProfileNames.Normalize` / `IsValid` | length **1-14** after trim; PROFILES.md §5's set incl. `ñ Ñ` and accented vowels | "  Maria   Luz " → "Maria Luz"; "" and "   " invalid; a 15th character invalid; an emoji invalid; "Niño" valid |
+| `ProfileOrder` comparer | `CreatedAtUnix` asc, then `ProfileId`; unreadable after all readable, by filename | same-second pair stable across runs; unreadable last |
+| `AvatarAssignment.FirstFree(taken)` | PROFILES.md §6's list order | empty → `reward_star`; `{star, heart}` → `butterfly`; all eight taken → the list's first (never throws) |
+| UI constants, in `ProfilePickerScreen`, not Core | tap commit **250 ms**, scale **1.06**; avatar **192** (tile) / **144** (card) | — |
+
+### Accessibility
+
+Contrast, on §8's method, Ink as the pack's `#3A3226`:
+
+| Pair | Measured | Verdict |
+|---|---|---|
+| Tile name — Ink on `button_cream` | **11.72 : 1** | AAA |
+| Tapped tile name — Ink on `button_green` | **5.09 : 1** | AA |
+| Title, subtitle — Ink on `panel_cream` | **11.72 : 1** | AAA |
+| Help, status, hint, "New gardener", "Ask your teacher" — Ink 0.80 on cream | **6.40 : 1** | AA |
+| Typed name — Ink on `button_cream` | **11.72 : 1** | AAA |
+| "Save", "Done", "Keep gardener" — Ink on `button_green` | **5.09 : 1** | AA |
+| "Remove" — Ink on `button_orange` | **5.93 : 1** | AA |
+
+**Colour is never the only channel:**
+
+| State pair | Colour | Second channel | Third |
+|---|---|---|---|
+| Tile tapped / not | cream → green | `mark_correct` tick appears | scale 1.0 → 1.06 |
+| Readable / unreadable tile | — | avatar → `btn_locked` | "Ask your teacher" replaces the name |
+| Profile tile / add tile | — | `hint_plant` instead of an avatar | muted "New gardener" |
+| Avatar free / taken | — | alpha 1 → 0.35 | `btn_locked` badge |
+| Avatar this gardener's / free | cream → green | `mark_correct` badge | — |
+| Save / Remove | green → orange | tick glyph → cross glyph | **type 48 → 40**, 140 → 132 tall, 56 apart, different words |
+
+**Greyscale, looked at** (`picker picked=3 0.703 grey`, `picker step=edit 0.703
+grey`). The eight avatars stay eight different silhouettes — star, heart,
+butterfly, drop, can, basket, packet, glove — which is what PROFILES.md §6 chose
+them for, and none relies on its hue. The tapped tile is still obvious: darker,
+ticked, larger. Save and Remove converge to near-identical greys, as §6.9's pair
+did, and the glyph, the type step and the 56-unit gap still separate them.
+**Deuteranopia:** the one hue pair that converges is heart (red) and glove
+(orange); their silhouettes do not.
+
+Touch targets and type, on §7's factors:
+
+| Element | ref | 7" tablet | Phone | Verdict |
+|---|---|---|---|---|
+| **Profile tile** | 432 x 296 | **203 x 139 dp** | 193 x 132 dp | the largest repeated target in the game |
+| Gap between tiles | 16 | 7.5 dp | 7.2 dp | §1's in-card gap; see *playtest first* |
+| Avatar on a tile | 192 | 90 dp (135 px) | 86 dp | over the 144 floor by 48 units |
+| Avatar cell (card) | 180 | 84 dp | 80 dp | above 64 |
+| Name field | 780 x 120 | 366 x 56 dp | 349 x 54 dp | above 48; adult |
+| Save / Done / Keep | 560 x 140 | 262 x 66 | 250 x 63 | above 64 |
+| Remove | 560 x 132 | 262 x 62 | 250 x 59 | above 48, smaller on purpose |
+| Close disc | 120 | 56 dp | 54 dp | above 48 |
+| Tile name, subtitle, help | 40 | **19 sp** | **18 sp** | Reading floor |
+| Title | 56 | 26 sp | 25 sp | Display |
+| Teacher subtitle, status, hint | 32 | 15 sp | 14 sp | Label — adult-facing only |
+
+Every decorative child — `Avatar`, `Name`, `Tick`, cell badges — has
+`raycastTarget` **off**; the tile, the cell and the buttons are the only things
+that take a tap.
+
+### Performance and cost
+
+At eight profiles: 8 tiles x 4 graphics plus the card's chrome is about **40 UI
+quads**, rebuilt on open, **no `Update`**. The eight avatars come from three
+pack groups (Rewards, Tools, World), and the project has **no `SpriteAtlas`
+yet** (none under `src/`, checked 2026-09-13), so today each distinct texture
+is its own draw-call break — eight avatars can cost up to eight extra batches
+on a static panel with nothing animating. That is not measurable at the i3 /
+4 GB floor; if the Profiler ever says otherwise, the fix is §12's atlas
+(`Art/Pack/UI`, `Rewards`, `Hints`) with `Art/Pack/Tools` and `butterfly` added
+to it, not smaller tiles. The directory scan reads at most
+eight small JSON files once per cold start.
+
+| Item | Size |
+|---|---|
+| `GameState.ProfilePicker`, `ProfilePickerScreen` child mode, the tile | `[S]` |
+| Teacher mode: add tile, status, Done | `[S]` |
+| The gardener card, `TMP_InputField`, avatar cells | `[S-M]` — the variance is the Android keyboard, **test on the real tablet, not the Device Simulator** |
+| Remove confirmation (§6.9's card, new strings) | `[XS]` |
+| `SelectProfile`, `ProfileChanged`, `GardenScreen` rebind, toast flush | `[S]` |
+| `BuildProfilePickerPanel` in the builder, after `BuildSettingsPanel`, before `BuildToast` | `[S]` |
+| Core rules and tests (table above) | `[S]`, **in v3-A** |
+| **New art** | **none** |
+| **New colours** | **none** — `palette.mjs` untouched |
+
+### The argument for the panel — ISO/IEC 25010
+
+- **Operability.** One tap on a 203 x 139 dp tile whose position never changes
+  between launches finds a child's garden, with no reading and no keyboard. The
+  one surface that needs a keyboard is top-anchored so the keyboard cannot cover
+  it, and it is only ever operated by an adult.
+- **User-error protection.** A child's only possible mistake is the wrong tile,
+  and it is non-destructive and undone by Switch gardener. Every destructive act
+  — remove — is behind a 2000 ms hold *and* a confirmation that puts the safe
+  answer first, larger and a type step bigger. The last gardener cannot be
+  removed, a double tap cannot pick twice, an empty name cannot be saved, and an
+  unreadable save is shown, not deleted.
+- **Learnability.** The picture carries identity for a child who cannot read;
+  the name carries it for one who can. The add tile appears where the new tile
+  will go, so the order rule teaches itself.
+- **Accessibility.** Measured above; every state pair has at least two channels
+  and greyscale was checked by looking.
+- **User interface aesthetics.** No new sprite, colour, type step or row shape.
+  The tile is new; everything in and around it is the size ladder's.
+- **Performance efficiency.** ~40 static quads, no `Update`, one scan.
+- **Functional appropriateness.** Per-child data is what makes 25 named
+  respondents measurable (PROFILES.md §9); this is the screen that makes it true
+  on a shared tablet.
+
+**How to measure it, with 25 students and 5 teachers.** From observation:
+**mis-pick rate** (a child taps a tile that is not theirs; the Settings *Switch
+gardener* count is a proxy the save can carry), and **time from the picker
+appearing to the tap** on day 1 versus day 5 — a falling time is the stable
+position doing its job. From the teacher questionnaire: time to enter five names
+on setup day, and whether any teacher needed help to find the keyboard field.
+
+### Requires manuscript revision
+
+**Nothing new.** Offline, standalone, one JSON file per profile, no network.
+Three existing entries this screen touches:
+
+| # | What this section adds | Cost |
+|---|---|---|
+| R10 | The teacher's roster entry on the "Installation and Setup" day now has a concrete screen — teacher mode, reached from Settings. The one sentence PROFILES.md §10 asks for should name it | `[S]` |
+| R11 | Unchanged by this section | — |
+| PROFILES.md §10 "who enters the name" | Still a check, not a known conflict. If an IPO or use-case diagram shows the child typing a name, this screen has the teacher doing it | `[S]` if it conflicts |
+
+**One wording check, not a conflict:** if Ch. I's limitations say "no user
+accounts", a panel may read "profiles" as accounts. They are not — no password,
+no server, nothing leaves the tablet. If the manuscript lists them anywhere,
+call them *per-child saves*.
+
+### Open questions — for Tala to number as decisions
+
+1. **Remove: delete or archive?** PROFILES.md §3's "no unrecoverable loss"
+   argues for **archive** — move `<id>.json` and `.bak.json` into
+   `profiles/removed/`, which the scan ignores. `[XS]` in v3-A. The confirmation
+   strings above are true either way. Recommended: archive.
+2. **Avatar at 8 of 8.** A full tablet cannot change anybody's avatar without a
+   removal. Cheap alternative, `[XS]`: tapping a taken cell **swaps** the two
+   gardeners' avatars. Not recommended before the beta — a child whose picture
+   silently changed is exactly the confusion the avatar exists to prevent.
+3. **The garden still has no way back to the menu** (§6, *Getting back to it*),
+   so Switch gardener is reachable only from the menu. A tablet handed over
+   **mid-garden** without a cold start stays on the first child's garden until
+   the app is restarted. PROFILES.md §4 assumed Switch gardener closes that gap;
+   it closes it only at the menu. §6's two costed options (`btn_home` in the HUD,
+   or Android Back → menu) **stop being optional polish with v3** — decide one
+   before v3-B.
+
+### Playtest first
+
+Three children at the bottom of the band, one tablet, five profiles, on two
+days. Day 1: the teacher says "yours is the heart"; day 2: nobody says anything.
+Watch for a child tapping a neighbour's tile — **if that happens more than once
+in fifteen picks, widen the tile gap to 32** (tile 424 wide, name well 376, still
+fits 14 characters) before touching anything else.
 
 ---
 
