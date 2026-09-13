@@ -22,10 +22,11 @@ namespace LGH.Runtime
     /// Play already does. It also does not duplicate the garden's buttons -
     /// one route to each thing.
     ///
-    /// Two things lead off it. Play goes to the garden and never comes back.
-    /// "Who made this?" opens the credits card, which is the only panel in the
-    /// game that returns *here* rather than to the garden - see
-    /// <see cref="DevelopersScreen"/> and docs/ARCHITECTURE.md §2.2.
+    /// Three things lead off it. Play goes to the garden and never comes back.
+    /// Makers opens the credits card and Settings opens the settings card, the
+    /// two panels in the game that return *here* rather than to the garden -
+    /// see <see cref="DevelopersScreen"/>, <see cref="SettingsScreen"/> and
+    /// docs/ARCHITECTURE.md §2.2.
     ///
     /// The chips are what the menu pays for its tap with. GameManager.Awake
     /// has already run CatchUpAllPlants by the time this opens, so the row is
@@ -70,6 +71,9 @@ namespace LGH.Runtime
 
         [SerializeField] private Button makersButton;
 
+        [Tooltip("The right half of the makers row. Opens the Settings card.")]
+        [SerializeField] private Button settingsButton;
+
         /// <summary>
         /// Where the caption sits when there are chips under it, and where it
         /// sits when there are none. Without chips it re-centres over the
@@ -104,8 +108,10 @@ namespace LGH.Runtime
 
         private RectTransform _playRect;
         private RectTransform _makersRect;
+        private RectTransform _settingsRect;
         private float _playY;
         private float _makersY;
+        private float _settingsY;
         private float _cardHeight;
         private bool _measured;
 
@@ -142,6 +148,12 @@ namespace LGH.Runtime
                 _makersY = _makersRect.anchoredPosition.y;
             }
 
+            if (settingsButton != null)
+            {
+                _settingsRect = (RectTransform)settingsButton.transform;
+                _settingsY = _settingsRect.anchoredPosition.y;
+            }
+
             if (card != null) _cardHeight = card.sizeDelta.y;
         }
 
@@ -174,6 +186,16 @@ namespace LGH.Runtime
                     // Play.
                     AudioManager.Play(SoundId.UiPanel);
                     if (GameManager.Instance != null) GameManager.Instance.GoTo(GameState.Developers);
+                });
+            }
+
+            if (settingsButton != null)
+            {
+                settingsButton.onClick.RemoveAllListeners();
+                settingsButton.onClick.AddListener(() =>
+                {
+                    AudioManager.Play(SoundId.UiPanel);
+                    if (GameManager.Instance != null) GameManager.Instance.GoTo(GameState.Settings);
                 });
             }
 
@@ -274,6 +296,7 @@ namespace LGH.Runtime
             float rise = hasTip ? 0f : TipBoardBand;
             MoveUp(_playRect, _playY, rise);
             MoveUp(_makersRect, _makersY, rise);
+            MoveUp(_settingsRect, _settingsY, rise);
 
             if (card != null)
             {

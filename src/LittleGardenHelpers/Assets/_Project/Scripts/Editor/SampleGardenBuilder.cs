@@ -151,10 +151,10 @@ namespace LGH.EditorTools
         // under WCAG AA. This value lifts every text pair by about 1.3x:
         // 5.09:1 on green, 4.87:1 on blue, 11.72:1 on panel_cream.
         //
-        // Five runtime views hold the same colour for labels they build
+        // Six runtime views hold the same colour for labels they build
         // themselves - SeedPicker, AchievementsScreen, ProgressScreen,
-        // MainMenuScreen and DevelopersScreen. Change all six together or the
-        // scene grows a second ink again. See docs/UI.md §1.
+        // MainMenuScreen, DevelopersScreen and SettingsScreen. Change all seven
+        // together or the scene grows a second ink again. See docs/UI.md §1.
         private static readonly Color Ink = new Color(0.227f, 0.196f, 0.149f);
 
         // Text that is present but secondary: a progress line, a badge summary.
@@ -843,6 +843,7 @@ namespace LGH.EditorTools
             // draw over it; before the toast, because the toast stays the last
             // sibling. docs/ARCHITECTURE.md §3.
             DevelopersScreen developersScreen = BuildDevelopersPanel(canvasRect);
+            SettingsScreen settingsScreen = BuildSettingsPanel(canvasRect);
             AchievementToast achievementToast = BuildToast(canvasRect);
 
             var screen = canvasGo.AddComponent<GardenScreen>();
@@ -863,6 +864,7 @@ namespace LGH.EditorTools
             screenSo.FindProperty("progressScreen").objectReferenceValue = progressScreen;
             screenSo.FindProperty("mainMenuScreen").objectReferenceValue = mainMenuScreen;
             screenSo.FindProperty("developersScreen").objectReferenceValue = developersScreen;
+            screenSo.FindProperty("settingsScreen").objectReferenceValue = settingsScreen;
             screenSo.FindProperty("feedbackLayer").objectReferenceValue = feedbackLayer;
             screenSo.FindProperty("butterfly").objectReferenceValue = butterfly;
 
@@ -1695,7 +1697,7 @@ namespace LGH.EditorTools
         ///   792 ..  832   gap               40
         ///   832 .. 1032   PlayButton       200
         ///  1032 .. 1072   gap               40
-        ///  1072 .. 1204   MakersButton     132
+        ///  1072 .. 1204   Makers | Settings  132   (two 272 halves)
         ///  1204 .. 1244   card margin       40
         ///
         /// Everything is top-anchored, so nothing above the tip board moved
@@ -1713,10 +1715,9 @@ namespace LGH.EditorTools
         /// over something a child asked for; this was not, and a close disc
         /// here could only do what Play already does.
         ///
-        /// docs/UI.md §6 and §6.3 have the whole spec, including where a
-        /// Settings button goes when NEXT_TASKS.md §5 exists: it takes the
-        /// right half of the makers row, exactly as Progress took the right
-        /// half of the badges row, and the card does not grow again.
+        /// docs/UI.md §6 and §6.3 have the whole spec. Settings takes the right
+        /// half of the makers row, exactly as Progress took the right half of
+        /// the badges row, and the card does not grow for it.
         /// </summary>
         private static MainMenuScreen BuildMainMenuPanel(RectTransform canvasRect)
         {
@@ -1826,14 +1827,19 @@ namespace LGH.EditorTools
             AddButtonGlyph(play, "btn_play", new Vector2(192, 24), new Vector2(-32, -24),
                 glyphSize: 120, glyphX: 100);
 
-            // The size ladder's secondary wide button, 560 x 132 - the role
-            // that has been unused since the badges row split in two. Cream,
-            // so it does not compete with the green hero above it, and the
-            // only route to the credits card there is.
+            // The makers row, split in two exactly as the badges row is: the
+            // credits on the left in cream, so it does not compete with the
+            // green hero above it, and Settings on the right. docs/UI.md §6.3.
+            // "Makers" at TMP 40 is about 134 units of the 168-unit well.
             Button makers = MakeButton("MakersButton", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0, -1138), new Vector2(560, 132), "button_cream", "Who made this?", 40);
-            AddButtonGlyph(makers, "reward_heart", new Vector2(108, 14), new Vector2(-32, -14),
-                glyphSize: 64, glyphX: 66);
+                new Vector2(-144, -1138), new Vector2(272, 132), "button_cream", "Makers", 40);
+            AddButtonGlyph(makers, "reward_heart", new Vector2(88, 14), new Vector2(-16, -14),
+                glyphSize: 64, glyphX: 44);
+
+            Button settings = MakeButton("SettingsButton", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(144, -1138), new Vector2(272, 132), "button_blue", "Settings", 40);
+            AddButtonGlyph(settings, "btn_settings", new Vector2(88, 14), new Vector2(-16, -14),
+                glyphSize: 64, glyphX: 44);
 
             var screen = backdrop.gameObject.AddComponent<MainMenuScreen>();
             var so = new SerializedObject(screen);
@@ -1846,6 +1852,7 @@ namespace LGH.EditorTools
             so.FindProperty("tipText").objectReferenceValue = tipText;
             so.FindProperty("card").objectReferenceValue = cardRect;
             so.FindProperty("makersButton").objectReferenceValue = makers;
+            so.FindProperty("settingsButton").objectReferenceValue = settings;
             FillNeedGlyphs(so.FindProperty("needGlyphs"));
 
             // Passed in rather than left at its default so the menu's count of
@@ -1989,6 +1996,153 @@ namespace LGH.EditorTools
                 element.FindPropertyRelative("role").stringValue = Makers[i].Role;
                 element.FindPropertyRelative("glyph").objectReferenceValue = ArtPack.Load(Makers[i].Glyph);
             }
+        }
+
+        // ---------------------------------------------------------------------
+        // Settings
+        // ---------------------------------------------------------------------
+
+        /// <summary>
+        /// The Settings rows, top to bottom, and the only place they are listed.
+        /// Before profiles exist this is two rows; v3 appends "Switch gardener"
+        /// after Sound and "Gardeners" last, and the card grows by itself.
+        /// </summary>
+        private static readonly SettingsRowKind[] SettingsRows =
+        {
+            SettingsRowKind.Sound,
+            SettingsRowKind.NewGarden
+        };
+
+        /// <summary>
+        /// Mute and "Start a new garden", with the game's one confirmation.
+        /// docs/UI.md §6.9.
+        ///
+        /// Title, subtitle, close disc and row are the badge cabinet's, so the
+        /// card is already learned. Card-local budget, measured down from the
+        /// top edge, for n rows:
+        ///
+        ///     0 ..  34   card margin
+        ///    34 .. 114   Title             80
+        ///   132 .. 180   Subtitle          48
+        ///   180 .. 212   gap               32
+        ///   212 ..       SettingsGrid      n x 120 + (n - 1) x 10
+        ///                gap               40
+        ///                BackButton       140
+        ///                card margin       40
+        ///
+        /// 432 + grid: 682 for two rows, 942 for four. Back is anchored to the
+        /// card's bottom edge rather than its top, so it lands where §6.9 puts
+        /// it for any row count and SettingsScreen only has to resize the card
+        /// and the grid.
+        ///
+        /// The confirmation is the panel's last child, over the card, with its
+        /// own inert backdrop: tapping outside does nothing, so the close disc
+        /// and Back behind it cannot be reached while it asks.
+        /// </summary>
+        private static SettingsScreen BuildSettingsPanel(RectTransform canvasRect)
+        {
+            Image backdrop = MakeImage("SettingsPanel", canvasRect, Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero, stretch: true);
+            backdrop.sprite = ArtPack.Load("white");
+            backdrop.color = new Color(0.10f, 0.16f, 0.12f, 0.55f);
+            backdrop.raycastTarget = true;
+
+            Image card = MakeImage("Card", backdrop.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(960, SettingsScreen.CardHeightFor(SettingsRows.Length)));
+            card.sprite = ArtPack.Load("panel_cream");
+            card.type = Image.Type.Sliced;
+
+            RectTransform cardRect = card.rectTransform;
+
+            TMP_Text title = MakeLabel("Title", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, -74), new Vector2(620, 80), 56, TextAlignmentOptions.Center);
+            title.text = "Settings";
+            title.color = Ink;
+
+            TMP_Text subtitle = MakeLabel("Subtitle", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, -156), new Vector2(720, 48), 32, TextAlignmentOptions.Center);
+            subtitle.text = "For you and your teacher";
+            subtitle.color = MutedInk;
+
+            Button close = MakeButton("CloseButton", cardRect, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-72, -72), new Vector2(120, 120), "btn_close", null, 0);
+            close.image.type = Image.Type.Simple;
+            close.image.preserveAspect = true;
+
+            RectTransform settingsGrid = MakeGrid("SettingsGrid", cardRect, new Vector2(0, -212),
+                new Vector2(880, SettingsScreen.GridHeightFor(SettingsRows.Length)),
+                new Vector2(860, SettingsScreen.RowHeight), new Vector2(0, SettingsScreen.RowGap), 1);
+
+            Button back = MakeButton("BackButton", cardRect, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0, 110), new Vector2(560, 140), "button_green", "Back", 48);
+            AddButtonGlyph(back, "btn_back", new Vector2(148, 16), new Vector2(-32, -16),
+                glyphSize: 84, glyphX: 86);
+
+            // --- the confirmation --------------------------------------------
+            Image confirm = MakeImage("ConfirmPanel", backdrop.rectTransform, Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero, stretch: true);
+            confirm.sprite = ArtPack.Load("white");
+            confirm.color = new Color(0.10f, 0.16f, 0.12f, 0.55f);
+            confirm.raycastTarget = true;
+
+            Image confirmCard = MakeImage("Card", confirm.rectTransform, new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(860, 680));
+            confirmCard.sprite = ArtPack.Load("panel_cream");
+            confirmCard.type = Image.Type.Sliced;
+
+            RectTransform confirmRect = confirmCard.rectTransform;
+
+            TMP_Text confirmTitle = MakeLabel("Title", confirmRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, -80), new Vector2(780, 80), 56, TextAlignmentOptions.Center);
+            confirmTitle.text = "Start a new garden?";
+            confirmTitle.color = Ink;
+
+            // Filled on open: the child's name on its own line, then the two
+            // sentences. SettingsScreen.SetConfirmOpen.
+            TMP_Text body = MakeLabel("Body", confirmRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, -224), new Vector2(780, 144), 40, TextAlignmentOptions.Center, wrap: true);
+            body.color = Ink;
+
+            // Safe first, larger, and a type step bigger - the channel that
+            // survives greyscale. Orange, not red: Ink on red is 3.15:1.
+            Button keep = MakeButton("KeepButton", confirmRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, -406), new Vector2(560, 140), "button_green", "Keep my garden", 48);
+            AddButtonGlyph(keep, "btn_back", new Vector2(148, 16), new Vector2(-32, -16),
+                glyphSize: 84, glyphX: 86);
+
+            Button start = MakeButton("StartButton", confirmRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, -574), new Vector2(560, 132), "button_orange", "Start again", 40);
+            AddButtonGlyph(start, "hint_plant", new Vector2(148, 14), new Vector2(-32, -14),
+                glyphSize: 84, glyphX: 86);
+
+            var screen = backdrop.gameObject.AddComponent<SettingsScreen>();
+            var so = new SerializedObject(screen);
+            so.FindProperty("panel").objectReferenceValue = backdrop.gameObject;
+            so.FindProperty("card").objectReferenceValue = cardRect;
+            so.FindProperty("closeButton").objectReferenceValue = close;
+            so.FindProperty("backButton").objectReferenceValue = back;
+            so.FindProperty("grid").objectReferenceValue = settingsGrid;
+            so.FindProperty("rowSprite").objectReferenceValue = ArtPack.Load("button_cream");
+            so.FindProperty("soundOnSprite").objectReferenceValue = ArtPack.Load("btn_sound_on");
+            so.FindProperty("soundOffSprite").objectReferenceValue = ArtPack.Load("btn_sound_off");
+            so.FindProperty("newGardenSprite").objectReferenceValue = ArtPack.Load("hint_plant");
+            so.FindProperty("confirmPanel").objectReferenceValue = confirm.gameObject;
+            so.FindProperty("confirmBody").objectReferenceValue = body;
+            so.FindProperty("keepButton").objectReferenceValue = keep;
+            so.FindProperty("startButton").objectReferenceValue = start;
+
+            SerializedProperty rows = so.FindProperty("rows");
+            rows.arraySize = SettingsRows.Length;
+            for (int i = 0; i < SettingsRows.Length; i++)
+            {
+                rows.GetArrayElementAtIndex(i).enumValueIndex = (int)SettingsRows[i];
+            }
+
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            confirm.gameObject.SetActive(false);
+            backdrop.gameObject.SetActive(false);
+            return screen;
         }
 
         // ---------------------------------------------------------------------

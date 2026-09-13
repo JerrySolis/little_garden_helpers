@@ -52,6 +52,11 @@ namespace LGH.Runtime
                  "back to the menu rather than to the garden.")]
         [SerializeField] private DevelopersScreen developersScreen;
 
+        [Header("Settings")]
+        [Tooltip("Mute and \"Start a new garden\". Opened from the menu; its " +
+                 "exits go back to the menu, and a reset lands in the garden.")]
+        [SerializeField] private SettingsScreen settingsScreen;
+
         [Header("Feedback")]
         [Tooltip("Pooled water drops and flying rewards. Optional: without it " +
                  "the garden still plays, just more quietly.")]
@@ -141,6 +146,7 @@ namespace LGH.Runtime
             }
 
             _game.StateChanged += OnStateChanged;
+            _game.GardenReset += OnGardenReset;
 
             // One subscription for the whole game: whatever earns a badge -
             // gardening or the quiz - is announced the same way.
@@ -174,9 +180,15 @@ namespace LGH.Runtime
             if (previous == GameState.Progress && progressScreen != null) progressScreen.Hide();
             if (previous == GameState.MainMenu && mainMenuScreen != null) mainMenuScreen.Hide();
             if (previous == GameState.Developers && developersScreen != null) developersScreen.Hide();
+            if (previous == GameState.Settings && settingsScreen != null) settingsScreen.Hide();
 
             switch (next)
             {
+                // A panel that changed the garden must not leave the plots
+                // drawing what it deleted. docs/UI.md §6.9.
+                case GameState.Garden:
+                    RefreshAll();
+                    break;
                 case GameState.Quiz:
                     OpenQuiz();
                     break;
@@ -192,7 +204,16 @@ namespace LGH.Runtime
                 case GameState.Developers:
                     OpenDevelopers();
                     break;
+                case GameState.Settings:
+                    OpenSettings();
+                    break;
             }
+        }
+
+        private void OnGardenReset()
+        {
+            RefreshAll();
+            ShowMessage("Your garden is ready for new seeds!");
         }
 
         private void OnSeedChanged(string seedId)
@@ -288,12 +309,26 @@ namespace LGH.Runtime
             developersScreen.Open();
         }
 
+        /// <summary>Opened from the menu, so a missing panel falls back to the menu.</summary>
+        private void OpenSettings()
+        {
+            if (settingsScreen == null)
+            {
+                Debug.LogError("[GardenScreen] Settings requested but no settings screen is assigned.");
+                _game.GoTo(GameState.MainMenu);
+                return;
+            }
+
+            settingsScreen.Open();
+        }
+
         private void OnDestroy()
         {
             if (_game == null) return;
 
             if (achievementToast != null) _game.AchievementUnlocked -= achievementToast.Show;
             _game.StateChanged -= OnStateChanged;
+            _game.GardenReset -= OnGardenReset;
 
             if (plotManager != null)
             {
@@ -401,11 +436,13 @@ namespace LGH.Runtime
             RefreshHud();
         }
 
-        private void ShowMessage(PlotAction action)
+        private void ShowMessage(PlotAction action) => ShowMessage(MessageFor(action));
+
+        private void ShowMessage(string text)
         {
             if (messageLabel == null) return;
 
-            messageLabel.text = MessageFor(action);
+            messageLabel.text = text;
             // The card appearing is itself the feedback; an empty cream bar
             // sitting under the garden permanently would just be clutter.
             if (messagePanel != null) messagePanel.SetActive(true);
