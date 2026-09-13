@@ -1090,3 +1090,8 @@ disagree, the code is right and this document is a bug". Several are bugs now.
    `docs/MANUSCRIPT_REVISIONS.md`.
 9. **Sections 5 and 6 in parallel** with the beta scheduling.
 10. **Section 7** whenever someone is blocked on something else.
+11. **Post-beta: Economy & Progression** - Jerry's four requested features
+    (shop, marketplace, upgrades, levels), drafted as issues LGH-1..12 in
+    `docs/FEATURE_ISSUES.md` with decisions D14-D17 pending. Recommended
+    post-beta (D14); registers R15-R16. Not duplicated here - that document
+    is their backlog until Jerry creates the GitHub issues.

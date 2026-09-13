@@ -1,0 +1,390 @@
+# Feature issues — Economy and Progression
+
+Draft GitHub issues for Jerry's four requested features (2026-09-13):
+in-game shop, garden marketplace, in-game upgrades, garden level-up system.
+**Nothing here is created on GitHub yet** — the repo has zero issues today, and
+creating them is Jerry's verb. Once approved, creation is mechanical: one
+`gh issue create` per LGH-number, in order, with the labels and milestone
+below.
+
+Written by Tala after verifying the economy's earn side against the tree:
+wallet at `SaveData.cs:28-29`, applied at `GardenService.cs:115-116`, all earn
+rules centralised in `RewardCalculator.cs` (`CoinsPerHarvest = 5` at `:23`,
+first-time quiz coins = correct count at `:46`, repeats pay zero at `:59` —
+the `:52` comment says why: *"otherwise the shortest quiz becomes a coin farm
+and the garden, which is the point, loses"*). **There is no spend path
+anywhere in the code**, and planting is free (`GardenActions.Plant:18` has no
+cost). The art pack already holds five tool sprites
+(`Art/Pack/Tools/`: basket, glove, seed_packet, trowel, watering_can) and
+`reward_coin`; shop chrome (`panel_cream`, `panel_wood`, buttons) exists.
+
+---
+
+## 1. The four features are two systems
+
+| Jerry's feature | What it maps to |
+|---|---|
+| Shopping system (seeds, tools) | **Economy** — the shop's *buy* tab |
+| Garden Market Place (buy and sell) | **Economy** — the shop's *sell* tab: an **NPC market** that buys the child's harvest. *Not* player-to-player — see DECISION D15 |
+| In-game upgrades | **Economy** — tool *tiers* bought in the same shop. *Not* extra plots, *not* faster growth — see DECISION D17 |
+| Garden Level-up system | **Progression** — XP from garden work, levels as recognition and tool-tier unlocks |
+
+Collapsing four labels into two systems is what makes this buildable by three
+students: one shop screen with two tabs, one tool system with tiers, one
+XP rule. The issues below are grouped that way.
+
+## 2. Ground rules — carried into every issue
+
+**The tool law (protects locked constraint 5 and the headline claim).**
+Tools act on **action economy**, never on **growth time**: a tool may water
+several plots in one tap, pull two weeds per tap, or add a harvest bonus. No
+tool, tier or upgrade may modify `GrowthSimulator` inputs,
+`PlantDefinition` stage/dry-out/weed values, or otherwise reduce the
+effective growth seconds a crop needs. `CropAssetTests`' G > max(D, S)
+invariant must hold with every tool owned, and that is a **named Core test**
+in LGH-6, not a convention. Design lineage: `RewardCalculator.cs:52` — the
+earn side was built so the garden stays primary; the spend side inherits
+that. A "fasten farming" tool speeds up *the child's hands*, never the plant.
+
+**Child-safety block (D0: ages 6-12, Grade 3; Google Play Families is the
+floor even though the APK is side-loaded).** Every coin is earned in play.
+There is no real money anywhere, no way to add any, and nothing priced in it.
+Ruled out by name: **timers-to-skip** (paying to skip growth would also
+breach the growth claim), **random or loot purchases** (a purchase always
+shows exactly what it buys), **scarcity and urgency** (no limited-time
+offers, no countdowns, no "only 2 left"), **confirmation-shaming or nagging**.
+Prices visible before any tap; one plain confirmation per purchase; refunds
+not needed because nothing is consumable except seeds if D16 ever changes.
+
+**Levels never gate content the manuscript claims.** All four crops and all
+four plots stay available at level 0 forever — otherwise a beta child who
+never levels never tests tomato, and the four-crops claim is hollow for that
+child. Levels v1 are recognition (a title on the Progress panel, a top-tier
+badge that also serves DECISION D4's "trophy") plus tool-tier unlock gating.
+
+**Seeds stay free** for all four crops (recommendation — DECISION D16).
+Charging for seeds gives a fresh profile 0 coins and no way to plant: a
+first-run lockout that breaks the Pechay demo loop and changes the core loop
+Ch. I describes.
+
+**Everything is per-profile (D9).** Wallet, inventory, owned tools, XP and
+level all live in the child's own `SaveData` under `profiles/<id>.json`.
+
+## 3. System-alignment matrix
+
+| Touches → | `LGH.Core` rules | `SaveData` / schema | `ResourceSystem` | `SampleGardenBuilder` / scene | `tools/art` | `tools/audio` | Achievements | Quiz rewards | Main Menu | Profiles |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **Shop (buy)** | Wallet spend rule, catalogue | v4: owned tools | ShopCatalog asset | shop panel + menu button | little/none (chrome + tool sprites exist) | 1 purchase chime (or reuse) | "first purchase" candidate | prices vs the 24-coin quiz payout (LGH-1) | entry button | per-profile wallet |
+| **Market (sell, NPC)** | **Inventory** (new concept), sell rule, harvest payout moves | v4: inventory | price table in catalogue | sell tab in same panel | none | reuse | "first sale" candidate | — | same entry | per-profile |
+| **Upgrades (tool tiers)** | tool-effect rules + tool-law test | v4: tier per tool | tiers in catalogue | none beyond shop | tier variant marks `[S]` | reuse | tier milestones | — | — | per-profile |
+| **Levels** | XP rule, level curve | v4: XP + level | LevelTable asset | Progress panel row + toast | none (reward sprites exist) | reuse existing toast sound | trophy tie-in (D4) | XP from quizzes uses existing events | — | per-profile |
+
+Shared spine: **LGH-1 (economy table) → Core rules (LGH-5/6/7) → v4 schema
+(LGH-8) → UI (LGH-9/10/11)**. One schema change carries all four features.
+
+## 4. Labels and milestone (proposed — created with the issues, not before)
+
+- Labels: `design` / `build` · `core` / `ui` / `schema` / `content` ·
+  `economy` / `progression` · `manuscript` · `size:S` / `size:M` ·
+  `blocked` (has an unresolved "blocked by")
+- **All twelve issues carry `manuscript`**: none of this scope is claimed by
+  the approved document (per the backlog's manuscript quotes and the
+  register - the manuscript itself is not readable from this machine, so
+  **the student team confirms against Ch. I before D14 is answered**).
+  Registers R15-R16.
+- Milestone: **`Post-Defence: Economy & Progression`** for the build issues
+  (LGH-5..12). The spec issues (LGH-1..4) are gated **`[DEFENCE]`** - if D14
+  is accepted they are written before the panel as Recommendations-chapter
+  evidence, while the students' between-beta-and-defence time stays on
+  Ch. IV-V and the evidence pack. Existing gates stay as the other
+  milestones if Jerry creates them: `Beta (25 students + 5 teachers)`,
+  `Defence`.
+
+---
+
+## 5. The issues
+
+### LGH-1 — Economy table v1: every source, every sink, every price
+**Owner:** Nico · **Labels:** design, economy, content, manuscript, size:M ·
+**Gate:** `[DEFENCE]` (Recommendations evidence) · **Blocked by:** — *(blocks LGH-2..11)*
+**Outcome:** One table the whole economy is built from, so no price is ever
+invented inside a code change.
+**AC:**
+- Given the earn side as shipped (`RewardCalculator.cs`: 5 coins/harvest,
+  first-time quiz coins = correct count — up to 24 across the three lessons,
+  repeats zero; challenge payouts per GROWTH.md §7), when the table is
+  written, then every source and sink is listed with its value, and the
+  first affordable purchase arrives inside a child's first two sessions.
+- Given the **harvest double-pay conflict** — harvest currently pays coins
+  directly at `GardenService.cs:115` *and* the market would pay for the same
+  crop — when the table is written, then it resolves it explicitly
+  (recommended: harvest yields an **inventory item**, the direct
+  `CoinsPerHarvest` payout is retired or reduced to a token, the market pays
+  per-crop prices scaled to cycle length: slow crops worth more).
+- The 24-coin quiz total is repriced or defended in one paragraph.
+- Starting balance, price floors/ceilings, and the answer to "can a child
+  ever be unable to progress with 0 coins" (must be **no** — seeds free).
+**Files/systems:** a new `docs/ECONOMY.md`; no code.
+**Evidence to return:** the table; a worked week-one simulation for one
+diligent and one sporadic child; ISO/IEC 25010 mapping (usability -
+appropriateness recognisability); "Requires manuscript revision" section.
+**Out of scope:** screen layouts (LGH-2), real-money anything (banned above).
+
+### LGH-2 — Shop & Market screen spec (one panel, two tabs)
+**Owner:** Nico · **Labels:** design, economy, ui, manuscript, size:M ·
+**Gate:** `[DEFENCE]` (spec) · **Blocked by:** LGH-1
+**Outcome:** A child can see what a thing costs, buy it with one plain
+confirmation, and sell harvest to the market — with zero dark patterns.
+**AC:** Given the spec lands, when Kai opens LGH-9, then every rect, state,
+string and price he needs is present without a follow-up question.
+Contents: spec in numbers (px at 1080x1920 + dp on the floor device, 4/8
+spacing, palette names); every state (empty inventory, can't afford,
+already-owned, sell-tab-empty), not just the happy screen; the child-safety
+block satisfied line by line; entry point specced — **the Main Menu card,
+beside Settings** (UI.md §2-3: the HUD has 24 units of slack and the garden
+column no vertical room; the menu is where panel entries live); contrast,
+greyscale and touch-target checks; true-size preview looked at.
+One reconciliation is mandatory: UI.md §6.9 is titled around **"the one
+confirmation"** as a design stance — purchases add a second confirmation
+type, so either the same dialog pattern is reused or the spec says why not.
+**Files/systems:** `docs/UI.md` new §; previews via `tools/art`.
+**Evidence:** her standard report format. **Out of scope:** tool effects
+(LGH-3), level display (LGH-4).
+
+### LGH-3 — Tool effects spec: three tools, tiers as the upgrades
+**Owner:** Nico · **Labels:** design, economy, manuscript, size:S ·
+**Gate:** `[DEFENCE]` (spec) · **Blocked by:** LGH-1
+**Outcome:** "Garden tools to fasten farming" that speed up the child, never
+the plant.
+**AC:** Given the spec lands, when Kai opens LGH-6, then every tool, tier,
+effect and price is a number, and each tool carries its tool-law statement.
+Contents: each tool defined by the action it changes — starting set to cost
+from: watering can tiers (water 1 → 2 → all 4 plots per tap), glove tiers
+(1 → 2 weeds per tap), basket tiers (harvest coin/XP bonus) — with tier
+prices from LGH-1; an explicit statement per tool that it satisfies the tool
+law; what the child sees when a tool acts (feedback, reusing
+`FeedbackLayer`); sprite plan — the five `Art/Pack/Tools/` sprites reused,
+tier marks (e.g. a star pip) as an `[S]` `tools/art` addition, no drawn text.
+**Out of scope:** anything touching `GrowthSimulator` (banned), new crops.
+
+### LGH-4 — Level system spec: XP, curve, recognition
+**Owner:** Nico · **Labels:** design, progression, manuscript, size:M ·
+**Gate:** `[DEFENCE]` (spec) · **Blocked by:** LGH-1
+**Outcome:** Garden work visibly accumulates into levels a child is proud of.
+**AC:** Given the spec lands, when Kai opens LGH-7 and LGH-11, then the XP
+values, the curve, and every level reward are numbers with no gaps.
+Contents: XP sources and values (aligned with `PlayerStats` counters that
+already exist: Planted / Watered / Weeded / Harvested / Quizzes); a curve
+with the first level-up inside session one and no level gating any crop or
+plot (the ground rule, restated as an AC); level rewards = title strings
+(Grade 3 budget), a trophy-tier badge (ties into DECISION D4), and tool-tier
+unlock levels; where it renders — the existing Progress panel plus the
+existing toast, no new screen.
+**Out of scope:** prestige/reset systems, leaderboards (multi-child
+comparison surfaces need a D9-aware design pass of their own).
+
+### LGH-5 — Core: Wallet spend, Inventory, buy/sell transactions
+**Owner:** Kai · **Labels:** build, core, economy, manuscript, size:M ·
+**Gate:** Post-Defence · **Blocked by:** LGH-1
+**Outcome:** The economy's rules exist as tested `LGH.Core` code before any
+button does.
+**AC:**
+- Given a wallet with N coins, when a purchase costing more than N is
+  attempted, then it is refused and nothing changes (and the refusal is a
+  return value, not an exception).
+- Given LGH-1 retires the direct harvest payout, when a crop is harvested,
+  then it lands in `Inventory` as an item and `RewardCalculator` pays per the
+  new table — **Inventory is a new Core concept**: items that exist between
+  harvest and sale, per-profile.
+- Given an inventory item and the market's price table, when sold, then
+  coins increase by the listed price and the item is gone.
+- Buy/sell/refuse paths unit-tested; catalogue read through an
+  `IPlantCatalogue`-style interface so Core stays engine-free.
+**Files:** `Scripts/Core/` (new `Shop.cs`/`Inventory.cs` or similar),
+`Tests/EditMode/`. **Evidence:** dotnet + EditMode counts; no UI.
+**Out of scope:** persistence (LGH-8), UI (LGH-9).
+
+### LGH-6 — Core: tool effects, and the tool-law test
+**Owner:** Kai · **Labels:** build, core, economy, manuscript, size:M ·
+**Gate:** Post-Defence · **Blocked by:** LGH-3, LGH-5
+**Outcome:** Owned tools change what a tap does, provably without touching
+growth.
+**AC:** Given a tool at any tier, when its action fires, then the effect
+matches LGH-3, implemented in `GardenActions` composition (never in
+`GrowthSimulator`). Given every tool at max tier, when
+`GrowthSimulator.EffectiveGrowthSeconds` runs on identical inputs, then its
+outputs equal the no-tools outputs — **the tool-law test, by name** — and
+`CropAssetTests`' G > max(D, S) passes untouched. Refused-tap semantics
+unchanged (`WaterTopUpThreshold` still governs).
+**Files/systems:** `Scripts/Core/GardenActions.cs` + a new tool-effects
+rule, `Tests/EditMode/`.
+**Evidence:** dotnet + EditMode counts including the tool-law test by name.
+**Out of scope:** feedback visuals (LGH-10), tool art (LGH-12).
+
+### LGH-7 — Core: XP and level rule
+**Owner:** Kai · **Labels:** build, core, progression, manuscript, size:S ·
+**Gate:** Post-Defence · **Blocked by:** LGH-4
+**Outcome:** Levels exist as a tested pure rule before anything renders them.
+**AC:** Given a garden or quiz event that updates `PlayerStats`, when it is
+applied at the existing choke-point (`GardenService`, `:115` region), then
+XP accrues per LGH-4's values. Given any XP total, when the level is asked
+for, then it is a pure function of XP (curve from LGH-4), boundary-tested.
+Given any crop or plot listing, when queried at any level, then level is
+never consulted — **no-crop-gating asserted as a test**.
+**Files/systems:** `Scripts/Core/` (new rule), `Tests/EditMode/`.
+**Evidence:** dotnet + EditMode counts; the no-gating test by name.
+**Out of scope:** rendering (LGH-11), persistence (LGH-8), badge art.
+
+### LGH-8 — SaveData v4: wallet-adjacent fields, one migration
+**Owner:** Kai · **Labels:** build, schema, manuscript, size:M ·
+**Gate:** Post-Defence · **Blocked by:** LGH-5, LGH-6, LGH-7 shapes; **v3 shipped first**
+**Outcome:** Inventory, owned tool tiers, XP and level persist per profile,
+migrating v3 saves in one step.
+**AC:** `schemaVersion` 3 → 4; every new field per-profile under
+`profiles/<id>.json` (D9); a migration test loading a **captured real v3
+fixture** (produced the same way v3-A's v2 fixture is — from a device after
+v3 ships, not hand-written); v2 → v3 → v4 chain-load test passes.
+**Why v4 and not more v3 passengers:** v3's three passengers are designed
+and beta-critical; these fields are undesigned until LGH-1/3/4 land. Holding
+v3 for them delays the beta. Because these features are post-beta (D14), v4
+migrates only post-beta saves — the two-migrations cost is real but cheap,
+and it is the price of not risking the beta date.
+
+### LGH-9 — Shop & Market UI build
+**Owner:** Kai · **Labels:** build, ui, economy, manuscript, size:M ·
+**Gate:** Post-Defence · **Blocked by:** LGH-2, LGH-5, LGH-8
+**Outcome:** The shop LGH-2 specifies exists on screen, wired to LGH-5's
+rules.
+**AC:** panel per LGH-2's numbers via `SampleGardenBuilder` (one new
+`BuildShopPanel`, the established pattern: new `GameState`, screen class
+modelled on `AchievementsScreen`); every LGH-2 state reachable; scene
+regenerated via the menu item and declared; purchase chime = existing
+confirm sound or one new `tools/audio` chime per LGH-2's call.
+**Evidence:** EditMode counts, play-through description
+(open shop → can't afford state → earn → buy glove → sell a tomato →
+wallet updates), or the unverified-in-editor line with Jerry's steps.
+**Out of scope:** tool feedback (LGH-10), level row (LGH-11), any new
+GameState beyond the one shop state.
+
+### LGH-10 — Tool feedback wiring
+**Owner:** Kai · **Labels:** build, ui, economy, manuscript, size:S ·
+**Gate:** Post-Defence · **Blocked by:** LGH-6, LGH-9
+**Outcome:** A child sees their tool work — the multi-plot splash, the double
+weed-pull — without being told.
+**AC:** Given an owned tool, when its action fires, then the feedback LGH-3
+specifies plays via the existing `FeedbackLayer`; given the feedback plays,
+when profiled, then ms/frame and GC allocations stay inside the current
+budget (numbers quoted: 16 ms mid tablet / 33 ms floor).
+**Files/systems:** `Scripts/Runtime/Views/FeedbackLayer.cs`,
+`GardenPlotView`. **Evidence:** play-through description + the perf numbers,
+or the unverified-in-editor line. **Out of scope:** new particle systems,
+sounds beyond LGH-2/12's call.
+
+### LGH-11 — Level display: Progress panel row and level-up toast
+**Owner:** Kai · **Labels:** build, ui, progression, manuscript, size:S ·
+**Gate:** Post-Defence · **Blocked by:** LGH-7, LGH-8
+**Outcome:** A child sees their gardener level grow where they already look
+for their progress.
+**AC:** Given a profile with XP, when the Progress panel opens, then level
+and an XP bar render as one new row per LGH-4 (no new screen); given a
+level-up, when it happens, then the existing toast fires with LGH-4's title
+string; given the trophy-tier level, when reached, then its badge appears on
+the badges screen per LGH-4/D4.
+**Files/systems:** `ProgressScreen.cs`, `SampleGardenBuilder`
+(`BuildProgressPanel`), `AchievementContent.cs`; scene regenerated via the
+menu item and declared. **Evidence:** EditMode counts + play-through or the
+unverified-in-editor line. **Out of scope:** any HUD change (the HUD has 24
+units of slack — nothing fits there).
+
+### LGH-12 — Art & audio additions pass (deliberately minimal)
+**Owner:** Nico · **Labels:** design, content, manuscript, size:S ·
+**Gate:** Post-Defence · **Blocked by:** LGH-2, LGH-3
+**Outcome:** The shop and tools ship on the existing pack plus the smallest
+possible additions, keeping the "everything generated, byte-reproducible"
+provenance claim intact.
+**AC:** Given LGH-2 and LGH-3 are final, when this pass lands, then the
+complete list of new sprites (expected: tier pips, at most a shop signboard
+variant) and any new chime exist in `tools/art` / `tools/audio` source,
+regenerate byte-identically, and contain no drawn text (the `letters.mjs`
+rationale); anything beyond `[S]` goes back to Jerry as scope, not built.
+**Files/systems:** `tools/art/sprites/`, `art/asset-pack.json`,
+`tools/audio/` if a chime; PNGs/WAVs through Git LFS.
+**Evidence:** contact-sheet delta + true-size previews; the regenerated pack
+manifest count. **Out of scope:** reworking any existing sprite.
+
+---
+
+## 6. Blocked-by graph and recommended order
+
+```
+LGH-1 (economy table, Nico)
+  ├─→ LGH-2 (shop spec, Nico) ──┐
+  ├─→ LGH-3 (tools spec, Nico) ─┼─→ LGH-12 (art pass, Nico)
+  ├─→ LGH-4 (levels spec, Nico) │
+  └─→ LGH-5 (Core wallet/inventory, Kai)
+         ├─→ LGH-6 (Core tools, Kai; also needs LGH-3)
+         └─→ LGH-7 (Core XP, Kai; also needs LGH-4)
+                └─→ LGH-8 (v4 schema, Kai; needs v3 SHIPPED)
+                       ├─→ LGH-9 (shop UI; needs LGH-2)
+                       ├─→ LGH-10 (tool feedback; needs LGH-6)
+                       └─→ LGH-11 (level UI; needs LGH-7)
+```
+
+Order: **1 → (2,3,4 in parallel) → 5 → (6,7) → 8 → (9,10,11) → 12 trailing.**
+All of it **after** the current queue: Jerry's D1 run, the three-commit tree,
+Kai's two-fix brief, the Settings panel, v3-A, v3-B, the beta build.
+Honest total: roughly **five to seven person-weeks** for a team whose
+capacity also has to cover the beta deployment, the ISO instrument, and the
+defence pack. That arithmetic is what drives D14.
+
+## 7. Decisions only Jerry can make
+
+**D14 — Gate placement.** *Recommend: build issues (LGH-5..12)
+**post-defence**; spec issues (LGH-1..4) written **pre-defence** as
+Recommendations-chapter evidence ("designed, costed, deliberately not built
+before evaluation").* Two arguments, one per gate: the ISO evaluation runs
+on the beta build — a later build containing a shop is not the build 25
+children rated, and a panelist can ask which one the evaluation describes;
+and between beta and defence the three students are analysing data and
+writing Ch. IV-V — 5-7 person-weeks of build does not fit there, so
+"post-beta" honestly means post-defence. If Jerry wants one feature built
+pre-defence anyway, the least-risk candidate is **Levels v1** (LGH-4/7/11
+only, no economy) — but it still costs v4 before the beta build and is not
+recommended.
+
+**D15 — What "Market Place for users" means.** *Recommend: an NPC market —
+the game buys the child's harvest at listed prices (the sell tab, LGH-2/5).*
+Player-to-player trading between devices requires networking and accounts —
+locked constraint 4 (offline, standalone) and a manuscript revision.
+Profile-to-profile trading on one tablet is technically possible after D9
+but not recommended: it lets one child drain a sibling's wallet, has no
+educational payload, and needs its own safety design. If Jerry means real
+multiplayer, that is a **post-defence, manuscript-revising** project — cost
+it then, not now.
+
+**D16 — Do seeds cost coins?** *Recommend: no — all four crops stay free.*
+Charging creates a first-run lockout (0 coins, cannot plant) and changes the
+core loop Ch. I describes. If Jerry wants seed prices anyway: Pechay must
+stay free as the always-available crop, the fresh-profile balance must cover
+one slow-crop seed, and R2's manuscript sentence gains a clause.
+
+**D17 — What "upgrades" means.** *Recommend: tool tiers (LGH-3/6), nothing
+else.* Rejected readings, with costs: *more plots* — the 4-plot layout is
+`SampleGardenBuilder` geometry and UI.md §2 shows no room; a garden-layout
+redesign, `[L]`, its own decision if ever wanted. *Faster growth* — banned
+by the tool law; it would un-land `63c263a` and the headline claim.
+
+## 8. Register and risk
+
+- **R15 (new):** shop / market / upgrades are not claimed by the manuscript.
+- **R16 (new):** XP / levels are not claimed; the five reward types are
+  points, badges, trophies, coins, achievements — "levels" is a sixth.
+- Cheapest honest fix for both: if unbuilt at the panel, one paragraph in
+  Recommendations ("designed, not built; here is the spec and the reason");
+  if built, one Ch. I Scope sentence each plus the Ch. III feature list.
+- Risk changes: **new** — pre-beta/pre-defence scope expansion (5-7
+  person-weeks against a fixed date; mitigated by D14 = build post-defence);
+  **new** — evaluated-build vs defence-build mismatch if any build issue
+  lands pre-defence; **upgraded** — the 24-coin quiz payout stops being a
+  watch item and becomes LGH-1's first row the moment any economy work
+  starts.
