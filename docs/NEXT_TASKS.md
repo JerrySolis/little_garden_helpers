@@ -888,9 +888,10 @@ is not realistic for three students. Each needs an explicit decision, and every
   confirmation - plus the §6.3 Main Menu button. Given the panel ships pre-v3,
   when v3 lands, then rows three and four (per-profile reset semantics, the
   teacher "Gardeners" hold-gate) appear by adding list entries, not by
-  relayout. Owner: Kai. **Blocked on Jerry committing the Pick-step tree**
-  first: this needs a scene rebuild, and `Garden.unity` already carries one
-  uncommitted regeneration - two in one tree is unreviewable.
+  relayout. Owner: Kai. ~~Blocked on Jerry committing the Pick-step tree~~
+  **Unblocked 2026-09-13:** the Pick-step tree is committed (`e1cbbc1`,
+  working tree clean at `51f55ac`), so the scene-rebuild collision is gone.
+  This is now the **next beta-critical Kai item** - see the order of attack.
 - [ ] **Add a Settings panel.** `[S]` `[BETA]`
   Today the only setting in the game is the HUD mute button. Even a small panel
   (mute, and a "start a new garden" reset) makes the app teacher-operable and
@@ -1091,7 +1092,22 @@ disagree, the code is right and this document is a bug". Several are bugs now.
 9. **Sections 5 and 6 in parallel** with the beta scheduling.
 10. **Section 7** whenever someone is blocked on something else.
 11. **Post-beta: Economy & Progression** - Jerry's four requested features
-    (shop, marketplace, upgrades, levels), drafted as issues LGH-1..12 in
-    `docs/FEATURE_ISSUES.md` with decisions D14-D17 pending. Recommended
-    post-beta (D14); registers R15-R16. Not duplicated here - that document
-    is their backlog until Jerry creates the GitHub issues.
+    (shop, marketplace, upgrades, levels), now **live as GitHub issues #1-#12**
+    (created 2026-09-12; `gh issue list` is the view) with decisions D14-D17
+    still pending. Recommended post-beta (D14); registers R15-R16. Not
+    duplicated here - GitHub is their backlog; `docs/FEATURE_ISSUES.md` keeps
+    the rationale. *Status 2026-09-13 evening: **LGH-1 (#1) is delivered and
+    committed on its branches, ready for Jerry's review, merge and issue
+    close** - Nico's `docs/ECONOMY.md` at 2f53037 on
+    `feature-lgh-1-economy-design`, Kai's Wallet/Inventory/IShopCatalogue +
+    3 test files (dotnet 129 passed / 0 failed; **EditMode run in the Unity
+    editor still pending** - run it in the primary project after merging) at
+    7eea0fc on `feature-lgh-1-economy-impl`; both one commit atop
+    `feature-lesson-picker` @ 51f55ac, worktrees clean. Earn audit:
+    Kai's session scratchpad `lgh-1-earn-audit.md`; debug skip is
+    `Editor/DebugTimeSkip.cs`; harvest coins at `GardenService.cs:116`.
+    **Next in this queue: LGH-5 (#5, Kai - Core buy/sell/inventory per
+    ECONOMY.md, behaviour-preserving until D22) and, later, LGH-8 (#8, Kai -
+    SaveData v4), which stays blocked until v3 has shipped.** New decisions
+    D18-D22 in `docs/FEATURE_ISSUES.md` §7; new register row R17. Quiz
+    reprice (flat 8) is frozen until D19.*

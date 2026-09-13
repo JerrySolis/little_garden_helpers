@@ -687,12 +687,20 @@ public static Reward ForAllChallenges() => new Reward { Points = 25, Coins = 4 }
 
 **Calibration.** A full day is 3 x 15 + 25 = **70 points** and 3 x 2 + 4 =
 **10 coins**. Against the existing economy — harvest 20 + 5, a first perfect
-five-question quiz 35 + 5, watering 2, a weed 3 — the day's jobs pay roughly
-what the underlying activity pays, so **finishing all three about doubles the
-day's earnings**. That is a strong pull without being absurd, and coins buy
-nothing yet (`Coins` is displayed and never spent, `GardenScreen.cs:348`), so
-there is no economy to inflate. If a shop is ever added, revisit the coin
-numbers before the points.
+**eight-question** quiz **50 + 8** (`RewardCalculator.cs:24-25,46`: 8 x 5
+points + 10 bonus, coins = correct answers; the quizzes ship 8 questions
+each since `e1cbbc1`, not the 5 this section was first written against),
+watering 2, a weed 3 — the day's jobs pay roughly what the underlying
+activity pays, so **finishing all three about doubles the day's earnings**.
+
+*Erratum 2026-09-13 (LGH-1).* "Coins buy nothing yet" is now true of the
+**shipped build only** (`Coins` displayed and never spent,
+`GardenScreen.cs:395`). The spend side exists on paper: `docs/ECONOMY.md`
+(LGH-1, commit 2f53037) defines the shop and **supersedes the coin numbers
+in this section** — daily jobs repriced to **1 coin per job + 2 bonus**
+(5/day, points unchanged), quiz coins to a **flat 8 on first completion**
+(D19 pending). Rebase the constants above on ECONOMY.md before building
+§7.5; the points values stand.
 
 ### 7.5 The `LGH.Core` rule
 

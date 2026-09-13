@@ -2,10 +2,14 @@
 
 Draft GitHub issues for Jerry's four requested features (2026-09-13):
 in-game shop, garden marketplace, in-game upgrades, garden level-up system.
-**Nothing here is created on GitHub yet** — the repo has zero issues today, and
-creating them is Jerry's verb. Once approved, creation is mechanical: one
-`gh issue create` per LGH-number, in order, with the labels and milestone
-below.
+**Status 2026-09-13: Jerry created issues #1-#12 on GitHub
+(JerrySolis/little_garden_helpers) on 2026-09-12, with the labels below.**
+GitHub is now the system of record for LGH-1..12; this file remains the
+design rationale (ground rules, alignment matrix, D14-D17 arguments). If an
+issue and this file disagree, the issue wins. LGH-1 (#1) was started
+2026-09-13 on branches `feature-lgh-1-economy-design` (Nico, worktree
+`../lgh-1-nico`) and `feature-lgh-1-economy-impl` (Kai, worktree
+`../lgh-1-kai`), both from `feature-lesson-picker` @ 51f55ac.
 
 Written by Tala after verifying the economy's earn side against the tree:
 wallet at `SaveData.cs:28-29`, applied at `GardenService.cs:115-116`, all earn
@@ -116,7 +120,7 @@ invented inside a code change.
   written, then every source and sink is listed with its value, and the
   first affordable purchase arrives inside a child's first two sessions.
 - Given the **harvest double-pay conflict** — harvest currently pays coins
-  directly at `GardenService.cs:115` *and* the market would pay for the same
+  directly at `GardenService.cs:116` *and* the market would pay for the same
   crop — when the table is written, then it resolves it explicitly
   (recommended: harvest yields an **inventory item**, the direct
   `CoinsPerHarvest` payout is retired or reduced to a token, the market pays
@@ -373,6 +377,54 @@ else.* Rejected readings, with costs: *more plots* — the 4-plot layout is
 `SampleGardenBuilder` geometry and UI.md §2 shows no room; a garden-layout
 redesign, `[L]`, its own decision if ever wanted. *Faster growth* — banned
 by the tool law; it would un-land `63c263a` and the headline claim.
+
+**D14 status note (2026-09-13).** Jerry directed the LGH-1 scaffolding
+(committed 7eea0fc: Wallet, Inventory, IShopCatalogue + tests, no behaviour
+change) and the start of LGH-5. Core economy is therefore **building
+pre-defence**; D14's recommendation now applies to the UI-facing tail
+(LGH-9..12) and to the release question in D22. The §8 risk "evaluated-build
+vs defence-build mismatch" is live the moment any of this merges into the
+beta build.
+
+**D18 — Session-length assumption for the first-purchase claim.**
+ECONOMY.md's AC "first affordable purchase inside two sessions" holds with a
+1-coin margin at **15-minute sessions** and **fails at 10-minute sessions**.
+*Recommend: state 15 minutes as the assumed session in ECONOMY.md and the
+beta play-test plan, and schedule beta sessions at >= 15 minutes.* The
+alternative is repricing the cheapest item below glove T2's 10 coins.
+
+**D19 — Quiz payout: flat 8 vs options B/C.** ECONOMY.md prices every quiz
+at a flat 8 coins on first completion (24 total), with options B and C
+documented in the doc. *Recommend: flat 8* — it decouples coins from
+correctness (a struggling reader is not poorer), keeps the 24 total, and
+shrinks R17 to the harvest clause. **Until answered, no code touches
+`RewardCalculator.ForQuiz`** (excluded from LGH-5's scope).
+
+**D20 — Uncapped Pechay grinding.** Pechay sells at 1 coin on a 3-minute
+demo cycle: a determined child can farm it indefinitely. *Recommend: leave
+it uncapped* — at 1 coin per 3 minutes of real attention the price *is* the
+cap, and a cap would need UI, strings and a rule for "why won't it sell".
+Revisit only if beta observation shows children grinding Pechay instead of
+playing.
+
+**D21 — Clock tampering / network time.** Growth and therefore the economy
+run on the offline wall clock (locked constraints 4 and 5): setting the
+device clock forward matures crops and, once selling exists, mints coins.
+*Recommend: accept for the beta and document as a known limitation* —
+sessions are supervised, the APK is side-loaded, and checking network time
+contradicts the offline claim. A clamp ("ignore backwards jumps, cap a
+single forward jump") is a post-defence hardening task if ever wanted.
+
+**D22 — What the beta build contains.** Nico's table rules that harvest
+pays 0 coins **only in the same release as selling**. So: does the beta
+build (the one 25 children and 5 teachers evaluate) contain the economy, or
+does the economy stay unmerged/inert until after the evaluation?
+*Recommend: the beta build ships without the economy's behaviour changes* —
+LGH-5 lands as Core rules + tests with the `GardenService` wiring left
+behaviour-preserving, so the evaluated build matches the manuscript's
+described game and R15-R17 stay Recommendations-sized. If Jerry wants the
+economy in the beta instead, R15-R17 become pre-beta manuscript edits and
+LGH-2/8/9 join the beta-critical path.
 
 ## 8. Register and risk
 
