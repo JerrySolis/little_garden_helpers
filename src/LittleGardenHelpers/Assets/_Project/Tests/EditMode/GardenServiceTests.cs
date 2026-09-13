@@ -100,6 +100,56 @@ namespace LGH.Tests
         }
 
         [Test]
+        public void Tap_RipePlant_WithBasket_PutsTheCropInTheBasketAndPaysNoCoins()
+        {
+            SaveData profile = NewProfile();
+            PlantDefinition def = FastCrop();
+            var basket = new Inventory();
+            GardenService.Tap(profile, 0, Cat(def), def.Id, T0, basket);
+
+            PlotAction action = GardenService.Tap(profile, 0, Cat(def), def.Id, T0 + 250, basket);
+
+            Assert.AreEqual(PlotAction.Harvested, action);
+            Assert.AreEqual(1, basket.CountOf(def.Id));
+            Assert.AreEqual(0, profile.Coins);
+            Assert.AreEqual(RewardCalculator.PointsPerHarvest, profile.Points, "points are unchanged by the basket");
+            Assert.AreEqual(1, profile.Stats.Harvested, "badges still count the harvest");
+            Assert.IsNull(GardenService.PlantAt(profile, 0));
+        }
+
+        [Test]
+        public void Tap_WithBasket_PlantingAndWatering_AreUnchanged()
+        {
+            PlantDefinition def = SlowCrop();
+            SaveData without = NewProfile();
+            SaveData with = NewProfile();
+            var basket = new Inventory();
+
+            foreach (long t in new[] { T0, T0 + 500, T0 + 1500 })
+            {
+                Assert.AreEqual(GardenService.Tap(without, 0, Cat(def), def.Id, t),
+                                GardenService.Tap(with, 0, Cat(def), def.Id, t, basket));
+            }
+
+            Assert.AreEqual(without.Points, with.Points);
+            Assert.AreEqual(without.Coins, with.Coins);
+            Assert.AreEqual(0, basket.Stacks.Count);
+        }
+
+        [Test]
+        public void Tap_Harvest_NearTheWalletCap_StopsAtTheCap()
+        {
+            SaveData profile = NewProfile();
+            profile.Coins = EconomyTable.WalletCap - 1;
+            PlantDefinition def = FastCrop();
+            GardenService.Tap(profile, 0, Cat(def), def.Id, T0);
+
+            GardenService.Tap(profile, 0, Cat(def), def.Id, T0 + 250);
+
+            Assert.AreEqual(EconomyTable.WalletCap, profile.Coins);
+        }
+
+        [Test]
         public void Tap_AfterHarvest_PlantsAgain()
         {
             SaveData profile = NewProfile();

@@ -32,6 +32,14 @@ namespace LGH.Core
             new Reward { Points = PointsPerHarvest, Coins = CoinsPerHarvest };
 
         /// <summary>
+        /// A harvest that goes into the basket to be sold. It pays no coins,
+        /// because the market pays for the crop (docs/ECONOMY.md §2) and paying
+        /// at both ends would pay twice. Used only when a basket is passed to
+        /// GardenService.Tap, which no shipped screen does yet (D22).
+        /// </summary>
+        public static Reward ForHarvestIntoBasket() => new Reward { Points = PointsPerHarvest, Coins = 0 };
+
+        /// <summary>
         /// Points for a finished quiz. A clean run earns a bonus, but a partly
         /// correct run still pays - children should not leave empty-handed.
         /// </summary>

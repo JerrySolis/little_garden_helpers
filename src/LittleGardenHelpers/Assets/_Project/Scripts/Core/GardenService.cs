@@ -19,8 +19,9 @@ namespace LGH.Core
     /// gets weeded, a thirsty one gets watered. The plot's hint icon tells them
     /// which of those the next tap will do.
     ///
-    /// This is also the only place rewards reach the profile, so points and
-    /// coins cannot drift out of step with what happened in the garden.
+    /// This is also the only place gardening and quiz rewards reach the
+    /// profile, so points and coins cannot drift out of step with what
+    /// happened in the garden. Coins go through Wallet.Earn, as Shop.Sell's do.
     /// </summary>
     public static class GardenService
     {
@@ -39,9 +40,14 @@ namespace LGH.Core
         /// Resolves a tap on one plot and applies any reward earned.
         /// Priority is harvest, then weeding, then watering - the most rewarding
         /// action the plot currently offers.
+        ///
+        /// With no <paramref name="basket"/>, a harvest pays coins as it always
+        /// has. With one, the crop goes into the basket as an item and the
+        /// harvest pays no coins - the market pays instead. That switch ships
+        /// only together with selling (docs/ECONOMY.md §2, D22).
         /// </summary>
         public static PlotAction Tap(SaveData profile, int plotIndex, IPlantCatalogue catalogue,
-            string seedId, long nowUnix)
+            string seedId, long nowUnix, Inventory basket = null)
         {
             PlantState plant = PlantAt(profile, plotIndex);
 
@@ -70,7 +76,15 @@ namespace LGH.Core
             {
                 profile.Plants.Remove(plant);
                 profile.Stats.RecordHarvest(plant.DefinitionId);
-                Award(profile, RewardCalculator.ForHarvest());
+                if (basket == null)
+                {
+                    Award(profile, RewardCalculator.ForHarvest());
+                }
+                else
+                {
+                    basket.Add(plant.DefinitionId, 1);
+                    Award(profile, RewardCalculator.ForHarvestIntoBasket());
+                }
                 return PlotAction.Harvested;
             }
 
@@ -113,7 +127,7 @@ namespace LGH.Core
         private static void Award(SaveData profile, Reward reward)
         {
             profile.Points += reward.Points;
-            profile.Coins += reward.Coins;
+            Wallet.Earn(profile, reward.Coins);
         }
 
         /// <summary>True if this quiz has been finished at least once before.</summary>
