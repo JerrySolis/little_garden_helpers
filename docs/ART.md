@@ -83,6 +83,9 @@ node preview-ui.mjs 1 grey   # ...in greyscale, for the colour-blind check
 node preview-ui.mjs menu 0.703          # the main menu instead of the garden
 node preview-ui.mjs menu 0.703 chips=   # ...in its all-growing state
 
+node preview-ui.mjs shop tab=sell 0.703          # the Market panel (UI.md §6.10)
+node preview-ui.mjs shop tab=buy step=confirm 0.703   # ...its purchase confirmation
+
 node preview-ui.mjs loading 0.703       # the loading screen
 node preview-ui.mjs beta 0.703          # ...with the girl helper in it
 node preview-ui.mjs beta-boy 0.703      # ...and with the boy

@@ -25,7 +25,10 @@ generated** — change the builder and re-run
 > `node preview-ui.mjs quiz step=lesson 0.703` for the learning panel (§6.8),
 > whose five steps are `pick`, `lesson`, `last`, `wrong` and `results`, and
 > `node preview-ui.mjs settings 0.703` for the Settings panel (§6.9), which
-> also takes `step=confirm`, `hold=0.6`, `rows=2` and `muted`.
+> also takes `step=confirm`, `hold=0.6`, `rows=2` and `muted`, and
+> `node preview-ui.mjs shop tab=buy 0.703` for the Market panel (§6.10), which
+> takes `tab=sell|buy`, `state=bonus|empty|poor|t2|owned` and
+> `step=confirm|menu`.
 
 What the child actually *reads* on that learning panel — every lesson page,
 question, answer and explanation, and the facts behind them — is
@@ -79,6 +82,9 @@ applied outward.
 | List / answer row | **800-860 x 120-132** | Sliced | quiz choices, badge rows |
 | Cell | **180 x 200** | Sliced | seed packets |
 | Unit | **320 x 320** | Simple | a garden plot |
+| Market row | **860 x 212** | Sliced, PPUM 2 | §6.10 — a 160 icon and three Reading lines |
+| Price pill | **200 x 140** | Sliced | §6.10 — a status plate inside a row, never a target |
+| Tab | **432 x 132** | Sliced | §6.10 — Sell / Buy |
 
 **Hero is a role, not a size someone liked.** It exists because the main menu
 has exactly one thing to do, and a 140-tall button among nothing else reads as
@@ -365,6 +371,11 @@ slowly (50 is a badge target), so three is right, and a right-aligned number
 that outgrows its rect grows leftward into its own icon rather than off the
 panel. If a beta profile does pass 999 coins, widen the coins rect to 116 and
 drop the chip gap from 16 to 8 — the 392 stays 392.
+
+> **Amended by §6.10.** The market makes 999 coins reachable, so the widening
+> is now part of LGH-9. The sum is **408, not 392** (+24 − 8), and the tall
+> phone's clearance falls from 46 to **30**. The new positions are coins −82,
+> coin icon −180, points −278, star −376. §6.10 carries the arithmetic.
 
 ---
 
@@ -1708,6 +1719,11 @@ row:
 
 `Card.sizeDelta` does not change. "Makers" at TMP 40 is about 134 units against
 the 168-unit well, the same fit "Badges" has.
+
+> **Amended by §6.10.** `MarketButton` takes the left half at (-144, -1138),
+> beside Settings. `MakersButton` returns to 560 x 132 at **(0, -1302)** reading
+> "Who made this?", and the card grows **1244 → 1408** (the no-tips state goes
+> to 1168). Settings does not move.
 
 ### States, for both new elements
 
@@ -3657,6 +3673,14 @@ before the beta.
 
 ### The confirmation
 
+> **No longer the only one.** §6.10's purchase confirmation is this dialog
+> again, with the same rects, the same order and the same inert backdrop, built
+> as one `ConfirmDialog` with two callers. Because of that it moves out of
+> `SettingsPanel` to a canvas-level sibling after both panels, and §6.10 gives
+> the build order. It keeps the rule that the answer
+> that changes nothing is first and larger; §6.10 gives the reason that holds
+> for a purchase, which is not "destructive".
+
 The only confirmation in the game. Its own backdrop over the Settings card, so
 the close disc and Back behind it are unreachable while it is open.
 
@@ -3865,6 +3889,764 @@ revision — if it lands on (c) as recommended, `docs/AUDIO.md` needs one line
 saying that `PlayerPrefs` for a device setting is not a contradiction of
 [TECH_STACK.md](TECH_STACK.md)'s "Not PlayerPrefs", which is a statement about
 the Data Tier.
+
+---
+
+## 6.10 MarketPanel — one panel, two tabs, and the second confirmation
+
+![The entry point: Market beside Settings](art/shop-menu-preview.png)
+![Selling](art/shop-sell-preview.png)
+![Buying](art/shop-buy-preview.png)
+![The purchase confirmation](art/shop-buy-confirm-preview.png)
+
+> `node preview-ui.mjs shop step=menu 0.703` for the menu, then `shop tab=sell`,
+> `tab=sell state=bonus` (basket T2 owned), `tab=sell state=empty`, `tab=buy`,
+> `tab=buy state=poor` (0 coins), `tab=buy state=t2` (T3 on offer),
+> `tab=buy state=owned` and `tab=buy step=confirm`, all with `0.703`; add
+> `grey` to any of them. Each state writes its own `docs/art/shop-*-preview.png`.
+
+Answers GitHub issue #2 (LGH-2). Unblocks LGH-9 (the build) and hands two numbers
+to LGH-3 and LGH-12. **Every price on this page comes from
+[ECONOMY.md](ECONOMY.md) §1**, and if the two ever disagree, ECONOMY.md wins.
+Tool *effects* are [TOOLS.md](TOOLS.md)'s (LGH-3); this section only prints
+them. Level display is LGH-4's, and nothing on this panel shows a level.
+
+**Ground truth, and three references that are not on this branch yet.** Tree
+`feature-lgh-2-shop-market-spec` @ `2f53037` (ECONOMY.md from LGH-1). Paths are
+relative to `src/LittleGardenHelpers/Assets/_Project/`.
+[TOOLS.md](TOOLS.md) is LGH-3's, on `feature-lgh-3-tools-spec` @ `0ee3850`.
+[LEVELS.md](LEVELS.md) is LGH-4's draft, uncommitted when this was written.
+`Scripts/Core/Shop.cs`, `OwnedTools.cs` and `Inventory.cs` are LGH-5's, on
+`feature-lgh-5-core-economy` @ `fd65587`. Until those merge, the three links
+404 on this branch; the section quotes every number it takes from them, so it
+reads standalone.
+
+**Written under these readings, stated so they can be corrected:**
+
+| Decision | Reading used | What changes here if it goes the other way |
+|---|---|---|
+| D0 | Ages 6-12, Grade 3 (fixed 2026-09-13) | — |
+| D14 | Spec before the defence, build after | Nothing in the spec. The build is LGH-9 |
+| D15 | NPC market that buys the child's harvest | Player-to-player trading is not this panel; it breaks locked constraint 4 |
+| D16 | Seeds free, so seeds are **not** on the Buy tab | Buy gains a seed section, the card is re-derived (`[M]`), and ECONOMY §6's "never stuck at 0 coins" has to be re-proved first |
+| D17 | Upgrades are tool tiers | Nothing else is for sale, so the Buy tab is three rows |
+| D18 | Session 15 min (recommended, unanswered) | Nothing on the panel. The resume-to-menu route that depended on it was declined (*The loop has a gap* below) |
+| D19 | Quiz coins repriced to a flat 8 (recommended, unanswered) | Nothing. The wallet shows whatever arrived |
+| LGH-4 O1 | Levels do not gate tiers ([LEVELS.md](LEVELS.md) §4.3, draft) | One more row state; see *If a level ever gates a tier* |
+
+Code names are **Market** throughout — `GameState.Market`, `MarketScreen`,
+`BuildMarketPanel`, `MarketButton`. They are the word the child reads, so the
+code, the button and the title stay one word. LGH-9's "one shop state" is that
+one state.
+
+### The loop, and where the panel sits in it
+
+```
+plant (free) → water → weed → wait → harvest ─┐
+     ▲                                         │ +1 item into the basket
+     │                                         ▼
+     │                          Main Menu ── Market ── Sell tab: basket → coins
+     │                                         │
+     └──── the next tap is lighter ◄── Buy tab: coins → a tool tier (one confirmation)
+```
+
+Selling is the coin moment, which moved from the harvest to the sale under
+ECONOMY §2. Buying is the only place coins leave. Nothing else on this panel
+exists.
+
+### The loop has a gap this panel cannot close on its own — decided: Android Back only
+
+**The entry point is the main menu, and the garden has no route back to the
+menu** (§6, *Getting back to it*; §6.0's diagram). A resume from the background
+does not show the menu either (§10). So the loop above really runs like this:
+**harvest today, and the tomato can only be sold after the next cold start.**
+Android keeps a backgrounded app alive for hours, so that can be days away.
+
+Nothing is lost when that happens, because items never spoil (ECONOMY §2) and
+the child can still do everything in ECONOMY §6. But three things break:
+
+1. **ECONOMY §9 assumes items sell in the session they are harvested.** Its
+   tightest case, the sporadic child with no quizzes, buys the glove in session 2
+   with a **1-coin margin**. With the menu as the only way in, the coins from
+   session 2 wait until session 3, and the case slips from S2 to S3. That is the
+   variant that proves LGH-1's "first purchase inside two sessions".
+2. **The harvest's feedback has nowhere to go.** LGH-10 flies the item "to the
+   basket", but the basket cannot be opened from where the child is.
+3. **Settings has the same gap already**, but a teacher opens Settings once a
+   day. A child wants to sell a tomato the moment it is picked.
+
+The two cheap routes, both `[XS]`, neither needing layout:
+
+| Route | Cost | Reaches a 6-year-old? | Verdict |
+|---|---|---|---|
+| ~~(a)~~ **Declined.** A resume after ≥ 600 s away shows the menu. `GameManager.OnApplicationPause(true)` stores the pause time; on `(false)`, if 600 s or more have passed **and the state is not `Quiz`** (a lesson in progress is never thrown away), call `GoTo(GameState.MainMenu)` | ~10 lines. Changes §10's "Resume from background: not shown" row | **Yes.** Every return after a real break lands on the chips and the Market button, and a break becomes a session. 600 s is under D18's 15 minutes | **Recommended** |
+| **(b) Android Back on `Garden` → `GoTo(MainMenu)`** | ~10 lines | Rarely. Young children don't know Back exists, and gesture navigation fires it by accident (which is harmless here) | Recommended **as well**. It is the route a teacher and an older child will find |
+| (c) `btn_home` disc in the HUD | `[S]` ½ day, and it re-derives §3, which this section already tightens to 30 units | Yes | Not recommended. It is the only option that costs layout |
+
+**Decision (Jerry, 2026-09-14): build (b) only in LGH-9.** Android Back on
+`Garden` calls `GoTo(GameState.MainMenu)`. Route (a) is declined, so §10's
+*Resume from background* row stays **Not shown**, and (c) stays not recommended.
+Nico recommended (a) and (b) together; the table keeps (a)'s row only as the
+record of what was weighed. Tala gives the decision its number. It is not a
+manuscript item.
+
+**What this accepts.** Back reaches a teacher and an older child, but rarely a
+6-year-old, and for that child the Market is still reached on a cold start.
+ECONOMY §9.3's no-quiz sporadic variant can therefore still slip from S2 to S3.
+The first economy playtest's *Market discovery* measure watches this. If
+children do not find Back, (a) is the `[XS]` change to revisit.
+
+### The entry point: Market beside Settings — an amendment to §6.3
+
+The issue fixes the entry as *"the Main Menu card, beside Settings"*, and §6.3
+has already filled both halves of that row (Makers left, Settings right). A
+three-way split at 176 wide leaves a 72-unit label well for "Market" (115
+units), so it fails. **So Market takes Makers' half, and "Who made this?" drops
+to the row below at the full 560 x 132 it had before Settings split it.** Settings
+does not move by one unit.
+
+| Child | anchoredPosition | sizeDelta | Spec |
+|---|---|---|---|
+| `Card` | (0, 0) | **(960, 1408)** | was (960, 1244) |
+| **`MarketButton`** | **(-144, -1138)** | **(272, 132)** | `button_orange`, Sliced; glyph `tool_basket` 64, anchor (0,0.5), x 44, raycast off; label offsetMin (88, 14) / offsetMax (-16, -14), TMP **40**, Center, Ink, **"Market"** |
+| `SettingsButton` | (144, -1138) | (272, 132) | **unchanged** (§6.9) |
+| `MakersButton` | **(0, -1302)** | **(560, 132)** | `button_cream`; glyph `reward_heart` 64 at x **66**; label offsetMin (108, 14) / offsetMax (-32, -14), TMP 40, **"Who made this?"** |
+
+```
+ 832 …1032   PlayButton              200   (unchanged)
+1032 …1072   gap                      40
+1072 …1204   Market | Settings        132   272 + 16 + 272
+1204 …1236   gap                      32   (one button row and the next, §1)
+1236 …1368   MakersButton             132
+1368 …1408   card margin              40
+```
+
+Card half-height is **704**. Against the floor device's 910.8 it clears by 206,
+and the tall phone clears by 369. The "No tips asset" state in §6.3 becomes
+**1168** (1408 − 240). Every child above Play keeps its position.
+
+**Why each choice:**
+
+- **`button_orange`**, because the card already has green (Play, the hero), blue
+  (Settings) and cream (Makers). Orange is the palette's own `C.action`, "the do
+  it button". Green-versus-orange is §8's one converging pair, but here the two
+  differ by size (200 vs 132 tall), by position and by glyph, so the hue carries
+  nothing on its own.
+- **`tool_basket`, and never `reward_coin`.** A coin on a menu button is the
+  commercial idiom for "buy coins". The basket is what a market is, and it is
+  what the harvest goes into.
+- **"Market", not "Shop and Market" and not "Shop".** One Grade 3 word for the
+  place where you both sell and buy, the *palengke*. It fits the 168-unit well
+  with 53 to spare, and it is the panel's title, so a child never has to work
+  out that what opened is what they tapped (§6's "My Work" rule).
+- **No badge, dot, glow or count on the button, ever**, including when the child
+  can afford something. That is the child-safety block (below), and it is a
+  line Kai could otherwise add "helpfully".
+
+**If Settings has not landed when LGH-9 is built:** `MarketButton` is **(0,
+-1138) at 560 x 132**, glyph at x 66, label offsetMin (108, 14), and
+`MakersButton` sits at (0, -1302) as above. Split the row in the same change
+that adds Settings, and never leave a lone half-button. **Do not build the
+button before the panel.** §6's rule is unchanged.
+
+`MarketButton` → `AudioManager.Play(SoundId.UiPanel)` → `GoTo(GameState.Market)`.
+
+### The card
+
+`GameState.Market` is **appended at the end of the enum as it stands when LGH-9
+lands**, after `Settings` if §6.9 is in, otherwise after `Developers`. Enum
+values are appended and never reordered. **One exit, the 120 close disc →
+`SoundId.UiBack` → `GoTo(GameState.MainMenu)`.** This is child content, like
+Badges, so it gets no second wide Back button. §6.1 and §6.9 have one only
+because their content is adult-facing.
+
+Card **960 x 1480**, the same height on both tabs, so switching tabs never
+moves the title, the tabs or the disc. That is under the 1540 cabinets, and the
+half-height of 740 clears the floor device by 170.
+
+| Child | anchor | pivot | anchoredPosition | sizeDelta | Spec |
+|---|---|---|---|---|---|
+| `MarketPanel` | stretch | — | offsets 0 | — | `white`, (0.10, 0.16, 0.12, 0.55), `raycastTarget = true`, **starts inactive** |
+| `Card` | centre | (0.5,0.5) | (0, 0) | **(960, 1480)** | `panel_cream`, Sliced |
+| `Title` | (0.5,1) | (0.5,0.5) | (0, -74) | (620, 80) | TMP **56**, Center, Ink, **"Market"** |
+
+Build order: `BuildMarketPanel` after the last existing panel (`SettingsPanel`
+once it lands), then **`BuildConfirmDialog`**, then `BuildToast` last.
+| `CloseButton` | (1,1) | (0.5,0.5) | (-72, -72) | (120, 120) | `btn_close`, Simple, `preserveAspect` |
+| `WalletChip` | (0.5,1) | (0.5,0.5) | (0, -168) | (400, 64) | empty `RectTransform`, no image — see *Wallet chip* |
+| `SellTab` | (0.5,1) | (0.5,0.5) | **(-224, -290)** | **(432, 132)** | see *Tabs* |
+| `BuyTab` | (0.5,1) | (0.5,0.5) | **(224, -290)** | **(432, 132)** | see *Tabs* |
+| `SellList` / `BuyList` | (0.5,1) | (0.5,1) | (0, -380) | **(860, 896)** | `MakeGrid`: cell **(860, 212)**, spacing (0, 16), 1 column. One is active at a time |
+| `SellAllButton` | (0.5,1) | (0.5,0.5) | (0, -1374) | (560, 132) | `button_orange`, Sliced; glyph `reward_coin` 64 at x 66; label offsetMin (108, 14) / offsetMax (-32, -14), TMP **40**, Center, Ink. Sell tab, basket not empty |
+| `EmptyNote` | (0.5,1) | (0.5,0.5) | (0, -1374) | (880, 112) | TMP **40**, Center, Ink, `"Your basket is empty.\nPick ripe food in your garden."` Sell tab, basket empty |
+| `BuyNote` | (0.5,1) | (0.5,0.5) | (0, -1256) | (880, 112) | TMP **40**, Center, **Ink 0.80**, `"Tools make your work faster.\nPlants still grow at their own speed."` Buy tab only |
+| `MarketFx` | stretch of `Card` | — | offsets 0 | — | nested `Canvas` + a second `FeedbackLayer`, **last child of `Card`** — see *Motion* |
+| `ConfirmDialog` | stretch | — | offsets 0 | — | **not a child of this panel** — a canvas-level sibling shared with Settings; see *The second confirmation* |
+
+```
+   0 …  34   card margin
+  34 … 114   Title                 80
+ 136 … 200   WalletChip            64
+ 200 … 224   gap                   24   (a title and the thing it titles)
+ 224 … 356   Tabs                 132
+ 356 … 380   gap                   24
+ 380 …1276   List                 896   4 x 212 + 3 x 16
+1276 …1308   gap                   32
+1308 …1440   Footer               132   Sell all  /  empty note
+1440 …1480   card margin           40
+```
+
+On the Buy tab the list holds three rows (380 … 1048), and `BuyNote` is centred
+in the band the Sell tab's fourth row and footer use (1064 … 1440, centre 1256).
+Rendered at `shop tab=buy 0.703`, the note sits between the rows and the card's
+bottom edge, with about 150 units of cream above it and 130 below. That is
+roughly 100 real pixels each, not the "two thirds of the card empty" §6.8 had
+to fix.
+
+### Wallet chip
+
+The HUD's coin counter is behind the backdrop, so the card carries its own. It
+has two children and is laid out at runtime so the pair centres:
+
+| Element | Spec |
+|---|---|
+| `Coin` | `reward_coin`, 64 x 64, anchor/pivot (0.5,0.5), Simple, `preserveAspect`, raycast off. `x = -g/2 + 32` |
+| `Amount` | TMP **48**, **Left**, Ink, anchor (0.5,0.5), **pivot (0, 0.5)**, sizeDelta (320, 64), `x = -g/2 + 72` |
+| `Gain` | TMP **48**, Left, Ink, pivot (0, 0.5), sizeDelta (240, 64), `x = g/2 + 16`, **starts inactive** |
+
+`g = 72 + Amount.preferredWidth`, recomputed whenever the number changes.
+Numbers use `ToString("N0", CultureInfo.InvariantCulture)`, which gives
+"1,240". Every number on the panel, prices and counts included, uses that one
+format.
+
+**Longest:** "99,999" (the cap) is 6 characters, about 162 units, so g is 234 in
+a 400 rect. `Gain` at "+99,999" ends at 117 + 16 + 189 = 322 from the chip
+centre, inside the card's 480 half-width.
+
+### Tabs
+
+Two 432 x 132, 16 apart. **Sell is on the left and Buy on the right**, because
+reading order follows the loop: selling pays for buying.
+
+| Element | Spec |
+|---|---|
+| background | selected **`button_green`**, unselected **`button_cream`**, Sliced, PPUM 1 (132 ≥ the 128 of borders) |
+| `Glyph` | anchor (0,0.5), pos (72, 0), 84 x 84, Simple, `preserveAspect`, raycast off. **Sell `reward_coin`, Buy `tool_watering_can`** |
+| `Label` | stretch, offsetMin (132, 14), offsetMax (-72, -14), TMP **48**, Center, Ink. **"Sell"** / **"Buy"** |
+| `Tick` | `mark_correct`, anchor (1,0.5), pos (-44, 0), 64 x 64, raycast off, **active on the selected tab only** |
+
+Selected is **fill + tick + the list below it**, three channels, which is the
+seed packet's own idiom (§4). **A glyph is a thing you get:** coins for
+selling, a tool for buying. `tomato_3_ripe` was tried first on Sell and was mush
+at 84, which is §6.2's rule that plant sprites fail below 144.
+
+**Which tab opens**, recomputed on every open and never saved:
+
+1. The basket holds at least one item → **Sell**. A child arriving with a tomato
+   lands where the tomato goes.
+2. Otherwise, coins ≥ the cheapest unowned price (10 while the glove is unowned)
+   → **Buy**. There is something they can do there.
+3. Otherwise → **Sell**. A fresh profile, with no items and no coins, lands on
+   the one screen whose sentence is an action, "Pick ripe food in your
+   garden.", above the full price list. Opening on Buy would have shown
+   three rows of "You need N more." and no next step (§2's second thing a child
+   must always know). If every tool is owned, rule 2 has no price, so step 3
+   applies.
+
+A tap on the unselected tab plays `SoundId.UiTap` and swaps the backgrounds,
+ticks, lists and footers, with no tween (§11: panels do not animate). A tap on
+the selected tab plays `UiTap` and nothing else.
+
+### A row — both tabs, one shape
+
+**860 x 212**, `button_cream` Sliced at **`pixelsPerUnitMultiplier = 2`**,
+colour white. Nothing clamps at 212, so this is not §6.9's fix. The reason is
+the face outline: at PPUM 1 it sits 30 units above the bottom edge, at y 182,
+straight through the pips (142 … 194) and the last line's descenders. At PPUM 2
+it drops to y 197. **The whole row is the `Button`**, and
+every child has `raycastTarget` **off**. The row is 403 x 99 dp on the floor
+tablet, the largest target on any panel, and there is nothing inside it to
+miss.
+
+| Child | anchor | pivot | anchoredPosition | sizeDelta | Spec |
+|---|---|---|---|---|---|
+| `Icon` | (0,0.5) | (0.5,0.5) | (96, 0) | **(160, 160)** | Simple, `preserveAspect` |
+| `Pip_0`, `Pip_1` | (0,0.5) | (0.5,0.5) | slot *k*: (**158 − (slots − 1 − k) x 56**, **-62**) | **(52, 52)** | `tier_pip_on` / `tier_pip_off` (LGH-12). **Buy rows only** |
+| `Title` | (0,1) | (0.5,0.5) | (404, -58) | (416, 48) | TMP **40**, Left, Ink |
+| `Line2` | (0,1) | (0.5,0.5) | (404, -106) | (416, 48) | TMP **40**, Left, Ink |
+| `Status` | (0,1) | (0.5,0.5) | (404, -154) | (416, 48) | TMP **40**, Left, **Ink 0.80** |
+| `BonusGlyph` | (0,1) | (0.5,0.5) | (492, -106) | (48, 48) | `tool_basket`. **Sell rows for okra, tomato, eggplant, while `basket_t2` is owned** |
+| `BonusLabel` | (0,1) | (0, 0.5) | (524, -106) | (88, 48) | TMP 40, Left, Ink, **"+5"** — same condition |
+| `Pill` | (1,0.5) | (0.5,0.5) | (-124, 0) | **(200, 140)** | `button_orange` (can act) / `button_cream` (cannot), Sliced, PPUM 1 |
+| ` └ Coin` | (0,0.5) | (0.5,0.5) | (48, 0) | (64, 64) | `reward_coin` |
+| ` └ Label` | stretch | — | offsetMin (84, 14), offsetMax (-12, -14) | — | TMP **48**, Center, Ink |
+| `OwnedTick` | (1,0.5) | (0.5,0.5) | (-124, 0) | (96, 96) | `mark_correct`, replaces `Pill` at max tier |
+
+Row-local geometry, from the top-left:
+
+```
+icon        x  16…176   y  26…186
+pips        x  76…184   y 142…194   (can: two; glove, basket: the right one)
+text well   x 196…612   lines centred at y 58 / 106 / 154
+bonus tag   x 468…612   y  82…130
+pill        x 636…836   y  36…176
+face outline (ppuM 2)   y ≈ 197     clears the pips by 3 and the last line by 19
+```
+
+**Why 212 and 160, which are not on §1's ladder.** There are two constraints,
+and both were found by rendering:
+
+1. **A plant sprite dies below 144** (§6.2, §6.3). At 120 the okra was a green
+   smudge. At 160 all four crops read at 0.703.
+2. **Pips are icon / 3** (TOOLS §6.1). A 120-tall list row allows an 88 icon,
+   which gives 29-unit pips (20 real pixels), under TOOLS' verified floor of 28 px.
+   The 160 icon gives **52-unit pips, 37 px on the floor tablet**. They are
+   comfortably legible and still clearly subordinate to the tool.
+
+Three lines at Reading 40 plus two 26-unit margins make 212. **§1's size ladder
+gains three roles, each earned rather than liked:** *Market row* 860 x 212,
+*Price pill* 200 x 140 (a status plate, not a target), and *Tab* 432 x 132.
+
+**Every line is Reading 40**, including the status line, because the price, the
+count and the shortfall are what a child reads in order to act (§1). Status
+drops to Ink 0.80 (6.40:1) so the three lines read as name → fact → where you
+stand, with no sixth type step.
+
+### Buy tab — one row per tool, offering its next tier
+
+Fixed order **Glove, Watering can, Basket**, which is ECONOMY S1-S3's order and
+never reshuffles. Each row shows the **next tier the child does not own**, read
+through `OwnedTools.Owns` (LGH-5 branch; [LEVELS.md](LEVELS.md) §7 settles
+storing owned ids rather than tiers). **The can row checks `watering_can_t3`
+first:** owns T3 → max; else owns T2 → offer T3; else offer T2. So a hand-edited
+save holding T3 without T2 shows max, which matches LEVELS' "T3 implies T2".
+
+| Row | Offers | Icon | Title | Line2 | Price | Pips (slots / filled) |
+|---|---|---|---|---|---|---|
+| Glove | `glove_t2` | `tool_glove` | **"Glove"** | **"Pulls 2 weeds."** | 10 | 1 / 0 |
+| Glove, owned | — (max) | | "Glove" | "Pulls 2 weeds." | — tick | 1 / 1 |
+| Watering can | `watering_can_t2` | `tool_watering_can` | **"Watering can"** | **"Waters 2 plants."** | 30 | 2 / 0 |
+| Watering can, T2 owned | `watering_can_t3` | | "Watering can" | **"Waters all plants."** | **100** | 2 / 1 |
+| Watering can, T3 owned | — (max) | | "Watering can" | "Waters all plants." | — tick | 2 / 2 |
+| Basket | `basket_t2` | `tool_basket` | **"Basket"** | **"+5 for slow crops."** | 60 | 1 / 0 |
+| Basket, owned | — (max) | | "Basket" | "+5 for slow crops." | — tick | 1 / 1 |
+
+Status line and pill, by what the child holds:
+
+| Condition | `Status` | Pill | Tap |
+|---|---|---|---|
+| coins ≥ price | **"You have enough."** | `button_orange`, coin + price | opens the confirmation, `SoundId.UiPanel` |
+| coins < price | **"You need {price − coins} more."** | **`button_cream`**, coin + price | **no dialog**: row scale 1.0 → 1.06 → 1.0 over **200 ms** ease-out + `SoundId.UiTap` (§6.9's inert row) |
+| max tier owned | **"It is yours!"** | hidden; `OwnedTick` shown | same bounce + `UiTap` |
+
+**The basket's line was three crop icons first, and they failed.** "+5 coins
+for" followed by okra, tomato and eggplant at 48 units was unreadable at 0.703.
+The row now says **"+5 for slow crops."**, the confirmation names the three
+crops, and on the Sell tab the "+5" tag appears **only on those three rows**.
+The exception is taught where it applies, which is TOOLS §5's contract that the
+bonus is "seen as its own +5, next to the basket, never folded into the price".
+
+**`RequiresMissing` cannot be drawn.** T3 is only ever offered on a row whose
+T2 is owned (rendered at `shop tab=buy state=t2`). The empty second pip is what
+tells a child there is more, without a price or a nudge (TOOLS §3.1).
+
+### Sell tab — four rows, always
+
+Fixed order **Pechay, Okra, Tomato, Eggplant**, cheapest first. That is not the
+seed picker's order, on purpose: reading down the list *is* ECONOMY §4's rule,
+"slower is worth more", and it needs no sentence. Names and ripe sprites come
+from the crop catalogue (`PlantDefinition` display name and stage-3 sprite), so
+they can never drift from the seed picker's.
+
+| Crop | Line2 | Line2 with `basket_t2` owned |
+|---|---|---|
+| Pechay | **"1 coin each"** | "1 coin each" (no tag — E10 pays 0 on pechay) |
+| Okra | **"15 coins each"** | "15 coins each" + `tool_basket` **"+5"** |
+| Tomato | **"20 coins each"** | "20 coins each" + tag |
+| Eggplant | **"30 coins each"** | "30 coins each" + tag |
+
+| Count | `Status` | Pill | Tap anywhere on the row |
+|---|---|---|---|
+| ≥ 1 | **"You have {n}."** | `button_orange`, coin + **"Sell"** | **sells all of that crop**, no confirmation |
+| 0 | **"You have none yet."** | `button_cream`, coin + "Sell" | bounce 200 ms + `UiTap`, nothing else |
+
+**A row sells the whole stack, not one.** "Sell" beside "You have 12." reads as
+*sell these*, and a child who wanted one pechay sold gets twelve coins instead,
+which loses nothing because an item has no other use (ECONOMY §7.3). Selling one
+at a time was the other reading, and for a pechay grower it means a 24-tap chore
+added to the loop. **No confirmation** on either sell, because nothing is lost.
+
+Counts are drawn whole, "You have 1,234.", with no "99+". ECONOMY §6 left this
+to LGH-2. The status well holds 21 characters, which is seven digits.
+
+`SellAllButton` reads **"Sell all for {total}"**, where total = Σ count x (price
+\+ bonus). It sells every non-empty row in list order, and there is no bulk bonus
+(ECONOMY §7.3). It shows whenever the basket is not empty, **including when only
+one row has anything**, where it does exactly what that row does. That
+duplicate is accepted: gating it on two rows would add a third footer state
+(button, note, nothing) to save a harmless second route.
+
+### What each tap does — mapped to LGH-5's outcomes
+
+LGH-5's `Shop.Buy` / `Shop.Sell` (branch `feature-lgh-5-core-economy`,
+`Scripts/Core/Shop.cs`, not yet merged) never
+throw and change nothing on refusal. The UI checks affordability, ownership and
+count **before** calling, so every refusal below except the first of each table
+is a defensive branch that normal play cannot reach. It is still specified,
+because "unreachable" is a claim about today's code.
+
+| `BuyOutcome` (after "Buy for N") | Shown | Sound |
+|---|---|---|
+| **`Bought`** | dialog closes; wallet −price, `Gain` shows **"-{price}"**; one coin flies **wallet → the row's pill**; the row re-renders (next tier, or tick at max); the newly filled pip pops 1.0 → 1.25 → 1.0 over 220 ms | **`SoundId.UiConfirm`** |
+| `CannotAfford` | dialog closes; all rows re-render (the status now shows the shortfall) | `UiTap` |
+| `AlreadyOwned` | dialog closes; rows re-render (tick) | `UiTap` |
+| `RequiresMissing` | dialog closes; rows re-render | `UiTap` |
+| `NotSold` | dialog closes; rows re-render; `Debug.LogWarning` with the id | `UiTap` |
+| "Keep my coins" | dialog closes, nothing else | `SoundId.UiBack` |
+
+| `SellOutcome` | Shown | Sound |
+|---|---|---|
+| **`Sold`** | count → "You have none yet.", pill → cream; wallet += `CoinsPaid`, `Gain` shows **"+{CoinsPaid}"**; one coin flies **pill → wallet**; with the bonus, a **second coin from `BonusGlyph`** in the same frame (TOOLS §5) | **`SoundId.Harvest`** |
+| `NotHeld` | row re-renders from the inventory; no coin | `UiTap` |
+| `NotBought` | row re-renders; `Debug.LogWarning` | `UiTap` |
+
+`SellAll` calls `Shop.Sell(..., count)` once per non-empty row and sums
+`CoinsPaid`. It plays **one** `Harvest`, flies one coin per row sold plus one per
+bonus (at most 7), and shows one `Gain` with the sum.
+
+**`CoinsPaid` is shown, not `count x price`.** The two differ only at the
+99,999 cap, where `Wallet.Earn` clamps. The count still empties, a coin still
+flies, and `Gain` shows the smaller real number. That case is unreachable in
+practice (ECONOMY §6) and honest if it is ever reached.
+
+**Sounds: no new chime.** `UiConfirm` is the "yes, and done" the menu's Play
+already uses. `Harvest` is the sound a child already associates with coins
+arriving, and under ECONOMY §2 the coins now arrive here rather than at the plot.
+LGH-9's AC asked for this call. **LGH-12 needs no audio.**
+
+### The second confirmation — the mandatory reconciliation with §6.9
+
+§6.9 calls its reset dialog "the only confirmation in the game". **Purchases
+add a second one, and it reuses §6.9's dialog exactly** — same component, same
+rects, same backdrop, same order rule. It is not a second design.
+
+| Child | anchor | anchoredPosition | sizeDelta | Spec (identical to §6.9 except the strings and two sprites) |
+|---|---|---|---|---|
+| `ConfirmDialog` | stretch, **canvas child** | offsets 0 | — | `white`, (0.10, 0.16, 0.12, 0.55), `raycastTarget = true`, **inert**, starts inactive |
+| `Card` | centre | (0, 0) | (860, 680) | `panel_cream`, Sliced |
+| `Title` | (0.5,1) | (0, -80) | (780, 80) | TMP 56, Center, Ink |
+| `Body` | (0.5,1) | (0, -248) | (780, 144) | TMP 40, Center, wrap, Ink, three lines |
+| `SafeButton` | (0.5,1) | (0, -406) | (560, 140) | `button_green`; glyph `btn_back` 84 at x 86; TMP **48**, **"Keep my coins"** |
+| `ActButton` | (0.5,1) | (0, -574) | (560, 132) | `button_orange`; glyph **the tool's sprite** 84 at x 86; TMP **40**, **"Buy for {price}"** |
+
+| Offer | Title | Body line 1 | Body line 2 | Body line 3 | Act glyph |
+|---|---|---|---|---|---|
+| `glove_t2` | **"Buy the glove?"** | "It pulls 2 weeds at once." | "It costs 10 coins." | "You will have {coins − 10} left." | `tool_glove` |
+| `watering_can_t2` | **"Buy the watering can?"** | "It waters 2 plants at once." | "It costs 30 coins." | "You will have {…} left." | `tool_watering_can` |
+| `watering_can_t3` | "Buy the watering can?" | "It waters all your plants." | "It costs 100 coins." | "You will have {…} left." | `tool_watering_can` |
+| `basket_t2` | **"Buy the basket?"** | "+5 for okra, tomato, eggplant." | "It costs 60 coins." | "You will have {…} left." | `tool_basket` |
+
+**Longest:** title "Buy the watering can?" is 21 characters, about 565 of 780.
+Body "+5 for okra, tomato, eggplant." is 30 characters, about 576 of 780. "You will
+have 99,899 left." is 26. All are measured at 0.48 em and all fit on one line.
+Line 3 teaches the subtraction the purchase is, and makes the cost concrete
+without a word of pressure.
+
+**Why the same order, and the honest reason for it.** §6.9 put the safe answer
+first because its other answer is destructive. A purchase is not destructive,
+so that reason does not carry over and this section does not borrow it. The
+reasons that do hold:
+
+1. **Coins leaving is the one irreversible act in the economy.** There are no
+   refunds (ECONOMY §7.4). So the button that changes something is second and a
+   type step smaller, exactly as in the other dialog where something changes.
+2. **A child learns one dialog shape once.** In both dialogs the top green
+   button with the back arrow means *leave everything as it is*. If a second
+   dialog put "yes" in that slot, the same position would mean opposite things
+   on two screens.
+3. **Orange already means "you can act" on this card**, because it is the
+   affordable pill's colour and `C.action`, so the act button matches what the
+   child just tapped.
+4. **The easy answer is "no".** On a purchase surface for 6-year-olds that is
+   the opposite of a dark pattern, and the child-safety block is the floor.
+
+What it costs is a child who taps the big green button by reflex and buys
+nothing. They tap the row again and the same dialog answers the same way,
+which is no dead end and no loss. **Watch for it:** in the playtest, count
+"Keep my coins" taps that are followed within 3 s by a tap on the same row. If
+that happens to 2 of 5 children or more, swap to variant B.
+
+| Variant | Order | For | Against |
+|---|---|---|---|
+| **A. Same order as §6.9** (chosen) | Keep (green, 140, 48) → Buy (orange, 132, 40) | one component, one learned shape, "no" is easy | a reflex tap cancels |
+| B. Act first | Buy (green, 140, 48) → Keep (cream, 132, 40) | fastest yes | the top slot means opposite things in the two dialogs; needs a per-dialog order flag |
+
+**Build it once, and build it where both panels can reach it.** A GameObject
+has one parent, so a dialog shared by Settings and Market cannot be a child of
+either. **`ConfirmDialog` is a full-screen stretch child of the canvas, with its
+own backdrop, built after `SettingsPanel` and `MarketPanel` and before
+`AchievementToast`** (§2: build order is load-bearing, and the toast stays last).
+Its view is `ConfirmDialog.Show(title, line1, line2, line3, safeLabel,
+actLabel, actGlyph, onAct)` and `Hide()`. `SettingsScreen` and `MarketScreen`
+each hold a serialized reference and call `Show`. The dialog is not a
+`GameState`; it is an overlay over whichever panel called it, exactly as §6.9's
+was. If §6.9's dialog is already in the build as a child of `SettingsPanel`,
+LGH-9 moves it out to this slot, `[S]`. That is the cheapest way to make "reuse
+the same dialog pattern" true in the code as well as on the page.
+
+**The backdrop is inert**, for §6.9's reason, and both buttons exit, so there is
+no dead end.
+
+### Motion
+
+| What | Duration | Curve | Job |
+|---|---|---|---|
+| Coin, pill → wallet (sale) / wallet → pill (purchase) | **750 ms** | `FeedbackLayer`'s own ease-out + 120-unit arc, end scale 0.45 | shows where the coins went — cause and effect |
+| `Gain` "+N" / "-N" | pop 0.8 → 1.0 over **150 ms** ease-out, hold **600 ms**, fade **200 ms** | — | the number of the thing that just happened |
+| `Amount` changes | set **in the tap frame**; scale 1.0 → 1.15 → 1.0 over **220 ms** half-sine (§11's success pop) | — | inside 100 ms, whatever the coin is doing |
+| Inert row bounce | 1.0 → 1.06 → 1.0 over **200 ms** ease-out | — | "I heard you, and there is nothing to do" |
+| Newly filled pip | 1.0 → 1.25 → 1.0 over **220 ms** half-sine | — | the tier that was just bought |
+| Tab switch | **none** | — | panels do not animate (§11) |
+
+**Why a second `FeedbackLayer` and not the garden's.** `PlotFx` is built before
+every panel (§2's build order), so its coin would fly *under* this card.
+`MarketFx` is the same class, pooled, allocating nothing, on its own nested
+`Canvas`, as the **last child of `Card`**. It has `coinTarget` = `WalletChip/Coin`,
+`poolSize` **8** (the sell-all ceiling of 7 plus one), and the rest at their
+defaults. It needs **one new public method**, `PlayCoin(Vector2 from, Vector2
+to)`, which is `PlayHarvest`'s coin half with explicit ends (four lines).
+`GardenScreen.Update` ticks it beside `feedbackLayer`, null-checked, so no view
+gets its own `Update`. A fresh tween would have been new code for a motion the
+child has already learned on the harvest.
+
+### States
+
+**Lead with this: the Sell tab has no empty screen.** An empty basket is the
+same four rows at zero, every price still visible, and one sentence where
+"Sell all" would be. Nothing on it is a dead end, and it teaches the whole price
+list before the child owns a thing.
+
+| State | What is on screen |
+|---|---|
+| **Fresh profile** | Opens on **Sell** (no items, no coins): four rows at "You have none yet.", every price visible, `EmptyNote` saying what to do. Tapping **Buy** shows wallet "0", three cream pills, "You need 10 more." / "30 more." / "60 more.", all pips empty, `BuyNote`. Rendered: `tab=sell state=empty` and `tab=buy state=poor` |
+| **Happy path, sell** | Opens on **Sell**. Rows with counts are orange; tap → `Harvest`, coin to the chip, "+60", count to "none yet". Rendered: `tab=sell` |
+| **Empty inventory (sell tab empty)** | Four rows, "You have none yet.", cream pills, `EmptyNote` in the footer, no `SellAllButton`. Rendered: `tab=sell state=empty` |
+| **Can't afford** | Cream pill with the price still on it, and "You need {n} more." in words and a number. Tap → bounce + `UiTap`, no dialog. Rendered: `tab=buy` (basket row) |
+| **Happy path, buy** | Orange pill → the confirmation → "Buy for 30" → `UiConfirm`, coin to the row, "-30", pip fills. Rendered: `tab=buy step=confirm` |
+| **Already owned** | `OwnedTick` in place of the pill, all pips filled, "It is yours!". Tap → bounce + `UiTap`. Rendered: `tab=buy state=owned` |
+| **Next tier on offer** | Can row: "Waters all plants.", 100, one pip of two filled. Rendered: `tab=buy state=t2` |
+| **Just spent to 0** | Wallet "0"; every unowned row goes cream with its shortfall. The bought row shows its next tier or the tick |
+| **Basket T2 owned** | "+5" and `tool_basket` beside okra, tomato and eggplant only; "Sell all for" includes the bonus. Rendered: `tab=sell state=bonus` |
+| **Everything owned** | Three ticks. Buy is still reachable and still true; coins now only grow (ECONOMY §1.2) |
+| **Wallet at cap (99,999)** | Sales still go through; the count empties, a coin flies, `Gain` shows the clamped `CoinsPaid` (possibly "+0"). Chip reads "99,999". Unreachable in practice |
+| **Migrated v3 profile** | Whatever coins it kept (ECONOMY §8), an empty basket, all T1. Nothing special is drawn |
+| **Confirmation open** | Card behind an inert backdrop; the disc and tabs cannot be reached |
+| **Sell right after a harvest, same session** | **Unreachable until route (b) exists** — see *The loop has a gap*. After LGH-9: Back → menu → Market, or the next cold start |
+| **Longest strings** | Row line: 18 characters ("Waters all plants.", "You need 100 more.", "You have none yet.", "+5 for slow crops."), ~346 of 416. Footer "Sell all for 12,345", 19 characters, ~365 of 420. Chip "99,999". Confirmation, above |
+| **Offline** | Identical. Nothing is fetched |
+| **Close, twice** | `GoTo` ignores the current state |
+| **Resume from background while open** | The panel stays; `Open()` is not re-run, and nothing it shows can change while the app is away (no clock in the economy, ECONOMY §7.6) |
+| **No `MarketScreen` wired** | `MarketButton` is not built (the builder only adds it with the panel); the menu keeps §6.3's row |
+
+**If a level ever gates a tier** (LGH-4 O1 flips — not recommended there): the
+row keeps its price and gets a cream pill, `Status` reads **"At level {n}."**, and
+a tap bounces. It needs no new rect. That is the whole contingency.
+
+**ECONOMY §14 Q4, answered: no sell price on the seed packets.** The packet name
+well is 164 units at Label 32 (§4) and a number would push the name out. The
+Market's cheapest-first list teaches the same rule one screen away. Revisit only
+if the playtest shows children abandoning long crops (ECONOMY §4.2's dial).
+
+### Child-safety block, line by line (issue #2)
+
+| Rule | How this panel meets it | Where |
+|---|---|---|
+| Every coin is earned in play | The panel's only coin source is selling harvest the child grew. There is no gift, bonus, daily reward or "free coins" row | Sell tab |
+| No real money anywhere, no way to add any, nothing priced in it | No currency symbol (no ₱, no $), no "get more coins", no link, no store, no network call. Prices say "coins". The menu glyph is a basket, never a coin | whole panel, `MarketButton` |
+| Banned: timers-to-skip | Nothing on the panel mentions time or growth; no item touches growth (the tool law, TOOLS §4). `BuyNote` says so to the child | Buy tab |
+| Banned: random or loot purchases | Each row names exactly one effect and the confirmation restates it; no boxes, no chance, no hidden contents | Buy rows, dialog |
+| Banned: scarcity and urgency | No stock counts, no "only N left", no countdown, no sale tags, no "new" badge; prices are fixed constants; items never spoil, so there is no "sell now" | whole panel |
+| Banned: confirmation-shaming | Decline is "Keep my coins", neutral, first, and the easy one; no "Are you sure you want to miss out?" | dialog |
+| Banned: nagging | No dot, glow or count on `MarketButton` ever; nothing outside this panel prompts a purchase; can't-afford shows a number and no "earn more!" call to action | menu, Buy rows |
+| Prices visible before any tap | Every buy price and every sell price is on screen the moment the tab opens. T3's 100 appears when it is on offer (after T2); the empty pip says there is more without advertising it | both tabs |
+| One plain confirmation per purchase | Exactly one dialog, three plain lines, two buttons; no second step. Selling takes none, because nothing is lost (ECONOMY §7.3) | dialog |
+| Levels never gate claimed content | No level appears on this panel; seeds are not sold (D16) | — |
+| Everything per profile (D9) | Wallet, basket and owned tools are read from the active profile on every `Open()` | `MarketScreen.Open` |
+
+### Accessibility
+
+Contrast, computed with the WCAG 2.1 formula from `palette.mjs`, Ink `#3A3226`:
+
+| Pair | Ratio | Where | Verdict |
+|---|---|---|---|
+| Ink on `panel_cream` | **11.72 : 1** | title, wallet, notes, dialog body | AAA |
+| Ink on `button_cream` (row, cream pill, tab) | **11.72 : 1** | row title and line 2, unaffordable price | AAA |
+| Ink 0.80 on cream | **6.40 : 1** | `Status`, `BuyNote` | AA |
+| Ink on `button_orange` (`C.action`) | **5.93 : 1** | price, "Sell", "Sell all", "Market", "Buy for N" | AA |
+| Ink on `button_green` (`C.correct`) | **5.09 : 1** | selected tab, "Keep my coins" | AA |
+| INK outline on cream | **11.72 : 1** | pill, tick, pip and icon edges | UI 3:1, passes |
+
+**Colour is never the only channel:**
+
+| State pair | Colour | Second channel | Third |
+|---|---|---|---|
+| Can buy / can't | orange → cream (**1.98 : 1**) | "You have enough." / "You need 7 more." | the dialog opens / the row bounces |
+| Owned / not | pill → green tick | all pips filled | "It is yours!" |
+| Tier bought / not | gold → cream star | outlined star present / absent (TOOLS §6.2) | pip count |
+| Has crop / none | orange → cream pill | "You have 3." / "You have none yet." | coin flies / bounce |
+| Tab on / off | green → cream (2.30 : 1) | tick | the list below |
+| Keep / Buy | green → orange (**1.17 : 1**) | 140 → 132 tall, Heading 48 → Reading 40 | order, glyph, words |
+| Long crop / pechay | — | "+5" tag present / absent | — |
+
+**Greyscale, looked at** (`shop tab=sell|buy|step=confirm 0.703 grey`): the
+affordable pill is visibly darker than the cream one (luminance 0.44 against
+0.93). The selected tab is darker and ticked. The two dialog buttons collapse to
+nearly one grey, as §6.9's do, and are separated by size, type step, glyph and
+words. **In greyscale the tomato and eggplant plants look alike; the row title
+names them.** Under deuteranopia the only converging hue pair is §8's
+green/orange, and every use of it above carries two other channels.
+
+**Touch targets and type**, on §7's factors (7-inch tablet x 0.469, phone x 0.447):
+
+| Element | ref | 7" tablet | Phone | Verdict |
+|---|---|---|---|---|
+| Market row (the button) | 860 x 212 | **403 x 99 dp** | 384 x 95 dp | above 64; the largest target on any panel |
+| Tab | 432 x 132 | 203 x **62 dp** | 193 x 59 dp | above 48; the same class as Badges |
+| `SellAllButton` | 560 x 132 | 263 x 62 | 250 x 59 | above 48 |
+| Close disc | 120 | 56 dp | 54 dp | above 48; matches every panel |
+| `SafeButton` / `ActButton` | 560 x 140 / 132 | 263 x 66 / 62 | 250 x 63 / 59 | as §6.9 |
+| `MarketButton` (menu) | 272 x 132 | 128 x 62 | 122 x 59 | above 48; matches Settings |
+| `MakersButton` (menu) | 560 x 132 | 263 x 62 | 250 x 59 | unchanged class |
+| Pill, pip, tick, chip | — | — | — | **not targets**, raycast off |
+| Title | 56 | 26 sp | 25 sp | Display |
+| Tab label, price, wallet, "Keep my coins" | 48 | 22 sp | 21 sp | Heading |
+| Every row line, notes, dialog body, footer | 40 | **19 sp** | **18 sp** | at the Reading floor; nothing on this panel is under 40 |
+
+**Audio is never load-bearing:** every sound above duplicates a visible change,
+and the panel is fully operable muted.
+
+### An amendment to §3 — the HUD coin counter, which ECONOMY §6 hands to LGH-2
+
+A child who keeps selling passes 999 coins around week eight (ECONOMY §6), and
+the coins rect holds three digits. §3's fix is "widen the coins rect to 116 and
+drop the chip gap from 16 to 8 — the 392 stays 392". **The arithmetic gives
+408, not 392:**
+
+```
+             margin  24
+coins number     24 …140   (116)       anchoredPosition.x = −82
+                  8
+coin icon       148 …212   (64)        anchoredPosition.x = −180
+      chip gap   8
+points number   220 …336   (116)       anchoredPosition.x = −278
+                  8
+star icon       344 …408   (64)        anchoredPosition.x = −376
+```
+
+| Device | Clearance to the mute disc, 392 (today) | 408 (after) |
+|---|---|---|
+| Reference | 160 | **144** |
+| Tall phone | 46 | **30** |
+| Budget tablet | 218 | **202** |
+
+(§3's table prints the budget tablet's mute disc at -177.2 .. -81.2. With the
+HUD's left edge at -549.2 and the disc at HUD-local 440, it is **-157.2 ..
+-61.2**, and that is what makes its 218 correct. It is a typo in one column, and
+the clearance was right.)
+
+**30 units on the tall phone is still clear**, but it is the tightest horizontal
+gap in the build. Build it in LGH-9. Four digits hold 9,999 coins, which is 68
+weeks of the diligent child. If a beta runs on phones and 30 looks cramped, the
+other route is points 116 → 108 (exactly four digits at 27), which gives 400 and
+38.
+
+### Cost
+
+| Item | Size | Notes |
+|---|---|---|
+| `GameState.Market`, `MarketScreen.cs` (open, tabs, rows built once then re-rendered in place, the tap table above) | `[M]` ~1.5 days | modelled on `AchievementsScreen`; rows are built once per open and updated in place, so a tap allocates only its strings |
+| `BuildMarketPanel` in `SampleGardenBuilder`, after the last panel and before `BuildToast` | `[S]` ~½ day | `MakeImage` / `MakeLabel` / `MakeButton` / `AddButtonGlyph` / `MakeGrid` cover every rect |
+| `ConfirmDialog` lifted out of §6.9 (or built once for both) | `[S]` | one component, two callers |
+| `MarketFx`: second `FeedbackLayer` + `PlayCoin(from, to)` + one tick line in `GardenScreen` | `[XS]` | no new particle system |
+| `Gain` label, wallet pop, row bounce, pip pop | `[XS]` | coroutines on the existing tick, no DOTween dependency |
+| Menu row split + Makers re-seat | `[XS]` | three numbers |
+| HUD coins widen (§3 amendment) | `[XS]` | four numbers |
+| Route (b) Android Back on `Garden` → menu | `[XS]` | **decided (b) only**, build in LGH-9. Route (a) declined |
+| Tier pips `tier_pip_on` / `tier_pip_off` | LGH-12's `[S]` | **at 52 units here, not TOOLS §6.1's assumed 40** |
+| **New art from this spec** | **none** | the pips are LGH-12's; everything else is in the pack |
+| **New colours** | **none** | |
+| **New sounds** | **none** | `UiPanel`, `UiTap`, `UiBack`, `UiConfirm`, `Harvest` |
+| **`LGH.Core` changes** | **none beyond LGH-5** | `Shop.Buy`, `Shop.Sell(count)`, `OwnedTools.Owns`, `Inventory` already cover every tap; no EditMode test from this spec |
+| **Runtime, floor device** | — | ~65 graphics while open, zero when closed. Without an atlas that is about 20 draw calls — the four ripe sprites live in *Plants*, the tools in *Tools* — so §12's one-atlas item now pays twice; put Plants' stage-3 sprites and Tools in it. `MarketFx` ticks only while a coin is in the air |
+
+### The argument for the panel — ISO/IEC 25010
+
+- **Appropriateness recognisability.** Every row says what it gives and what it
+  costs before any tap, in a picture and a sentence. The Sell list runs cheapest
+  to dearest, so "slow crops are worth more" can be read off the list without
+  being told.
+- **Learnability.** One panel, one row shape on both tabs, and the one dialog
+  shape the game already has. The coin flies the way the harvest coin always
+  did, so a child has seen this motion before.
+- **Operability.** Every row is a 403 x 99 dp target with nothing inside it to
+  miss. Buying is two taps, selling one. The panel is reachable in one tap from
+  launch, and from the garden with Android Back (route (b)).
+- **User-error protection.** A confirmation appears exactly where coins leave
+  and nowhere else. The safe answer is first and larger. A can't-afford or
+  already-owned tap cannot open anything. The balance can never go negative
+  (LGH-5). Selling takes no confirmation because nothing is lost.
+- **User interface aesthetics.** No new colour, sprite, sound or type step. The
+  size ladder gains three roles, each derived from a render.
+- **Accessibility.** Contrast is computed for every pair. Every state pair has
+  two non-colour channels, checked in greyscale. Every string is at Reading 40
+  or above. Audio is never the only channel.
+- **Functional appropriateness.** `BuyNote` puts the tool law in front of the
+  child — *plants still grow at their own speed* — on the one screen where a
+  child might think a tool buys growth.
+- **Performance efficiency.** A static panel, pooled coins, rows re-rendered in
+  place, and one atlas item named.
+
+**How to measure it** (post-defence under D14, first economy playtest):
+
+- Task completion, observed: *"Sell your tomato, then buy the glove."* Target 4
+  of 5 unaided, and the time to do it.
+- **Market discovery:** from a fresh profile with a ripe tomato, does the child
+  find Market without being told? This measures route (b), Back, as much as the
+  button. If children do not find Back, revisit route (a).
+- **Reflex cancels:** "Keep my coins" followed by a tap on the same row within
+  3 s. Two of five children or more → variant B.
+- **Accidental purchases: zero.** A single one is a finding about the dialog.
+- Smiley-face item: *"Was it easy to buy a tool?"* Teacher item, mapped to
+  appropriateness recognisability: *"The game shows the price and what an item
+  does before the child buys it."*
+
+### Requires manuscript revision
+
+**None new.** The panel is inside register rows that already exist:
+
+- **R15** (the manuscript claims no shop, market or upgrades): this is the
+  surface R15 describes. If the panel is unbuilt at the defence, it is
+  Recommendations-chapter evidence ("designed, costed, deliberately not built")
+  under D14. If it is built, add one Ch. I Scope sentence, and if Ch. III lists the
+  main menu's items, add "Market". `[S]`.
+- **R17** (candidate, ECONOMY §13): this panel is where "harvest earns an item
+  that sells for coins" becomes visible, so if Ch. I or III says harvesting pays
+  coins, R17 is the row that catches it. Nothing new is created here.
+
+Nothing here touches locked constraints 1-7: Unity + C# + uGUI, touch-first,
+offline, no real money, growth untouched (the Buy tab even says so), and the four
+real crops by name.
+
+### Handed to other issues
+
+| To | What |
+|---|---|
+| **LGH-3 / TOOLS.md §6.1, §11 Q3** | The shop icon is **160**, so pips are **52 x 52**, overhang 8, gap 4, last slot centred at icon-local right + 8 − 26. TOOLS' assumed 120 / 40 is replaced |
+| **LGH-12** | Build the pips at 128 px export as TOOLS §6 specifies; they are drawn at 52 units (37 px on the floor tablet), so 128 px has headroom. No audio needed |
+| **LGH-5** | Nothing changes. The UI pre-checks every refusal with `Wallet`, `OwnedTools.Owns` and `Inventory.CountOf`; the basket total is the sum of four `CountOf` calls, so no Core addition is needed |
+| **LGH-1 / ECONOMY.md** | §9.3's no-quiz sporadic variant can slip S2 → S3 for a child who does not find Back (route (b) only was decided). §6's HUD row: 408, not 392. §14 Q4: answered no |
+| **LGH-9** | Build route (b): Android Back on `Garden` → `GoTo(GameState.MainMenu)`. Route (a) declined by Jerry, 2026-09-14 |
+| **Tala** | Number the route decision (Back only) in the decision register |
 
 ---
 
