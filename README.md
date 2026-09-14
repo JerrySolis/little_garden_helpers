@@ -44,7 +44,7 @@ For why the stack is what it is, and the manuscript constraints behind it, see
 
 ## Art
 
-The game ships its own 2D sprite pack — 80 sprites covering four crops at four
+The game ships its own 2D sprite pack — 84 sprites covering four crops at four
 growth stages each, the plot, tools, rewards, UI, background scenery, the two
 garden helpers and the Loading screen's swappable wallpaper. The PNGs are committed, so opening the project needs nothing
 extra; changing a sprite means rebuilding it from the SVG sources with Node.

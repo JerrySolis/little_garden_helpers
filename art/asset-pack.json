@@ -1,7 +1,7 @@
 {
   "pack": "Little Garden Helpers 2D asset pack",
   "generatedBy": "tools/art/build-art.mjs",
-  "spriteCount": 80,
+  "spriteCount": 84,
   "sprites": [
     {
       "name": "soil",
@@ -356,6 +356,28 @@
       "svg": "art/svg/tools/tool_seed_packet.svg"
     },
     {
+      "name": "tier_pip_on",
+      "group": "Tools",
+      "note": "Tool tier bought - filled star pip",
+      "pixels": [
+        128,
+        128
+      ],
+      "png": "Assets/_Project/Art/Pack/Tools/tier_pip_on.png",
+      "svg": "art/svg/tools/tier_pip_on.svg"
+    },
+    {
+      "name": "tier_pip_off",
+      "group": "Tools",
+      "note": "Tool tier not bought yet - empty pip",
+      "pixels": [
+        128,
+        128
+      ],
+      "png": "Assets/_Project/Art/Pack/Tools/tier_pip_off.png",
+      "svg": "art/svg/tools/tier_pip_off.svg"
+    },
+    {
       "name": "reward_coin",
       "group": "Rewards",
       "note": "Coin - the currency",
@@ -420,6 +442,17 @@
       ],
       "png": "Assets/_Project/Art/Pack/Rewards/icon_water_drop.png",
       "svg": "art/svg/rewards/icon_water_drop.svg"
+    },
+    {
+      "name": "level_badge",
+      "group": "Rewards",
+      "note": "Gardener level - number drawn by TMP",
+      "pixels": [
+        256,
+        256
+      ],
+      "png": "Assets/_Project/Art/Pack/Rewards/level_badge.png",
+      "svg": "art/svg/rewards/level_badge.svg"
     },
     {
       "name": "white",
@@ -552,6 +585,17 @@
       ],
       "png": "Assets/_Project/Art/Pack/UI/meter_fill_growth.png",
       "svg": "art/svg/ui/meter_fill_growth.svg"
+    },
+    {
+      "name": "meter_fill_level",
+      "group": "UI",
+      "note": "Gardener level progress fill",
+      "pixels": [
+        512,
+        128
+      ],
+      "png": "Assets/_Project/Art/Pack/UI/meter_fill_level.png",
+      "svg": "art/svg/ui/meter_fill_level.svg"
     },
     {
       "name": "btn_close",

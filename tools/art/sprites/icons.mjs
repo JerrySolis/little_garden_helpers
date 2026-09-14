@@ -189,6 +189,18 @@ const sowGlyph = stack(
   at(10, -22, 214, 1, leaf(104, 46, { fill: C.leafDark, sw: OUTLINE * 1.3 })),
 );
 
+/**
+ * The disc every tier pip sits on. Pips are shown at about a third of the tool
+ * icon beside them (52 units next to a 160 icon in the Market row), so they
+ * carry 2.4x OUTLINE to land at the same on-screen line weight as that icon;
+ * at 1x the ring would draw under 1 px and vanish. The hint discs set the
+ * precedent at 1.4x.
+ *
+ * The disc is what keeps an empty pip visible: a bare creamDark star on a
+ * cream row nearly disappeared (TOOLS.md §6.2, rejected variant B).
+ */
+const pipDisc = circle(M, M, 230, { fill: C.cream, sw: OUTLINE * 2.4 });
+
 // ---------------------------------------------------------------------------
 
 export function iconSprites() {
@@ -226,6 +238,16 @@ export function iconSprites() {
     { name: 'tool_seed_packet', group: 'Tools', note: 'Seed packet', w: S, h: S, out: 256,
       body: at(M, M, 0, 1.1, seedPacketGlyph) },
 
+    // --- tool tier pips (LGH-12; docs/TOOLS.md §6, placed by UI.md §6.10) ---
+    // Composited in uGUI beside the tool icon, one per tier above T1, so a
+    // future tier is a layout change and not new art. Filled vs empty is
+    // carried by the INK-outlined star being present or absent, not by gold vs
+    // cream (1.46:1), so the pair survives greyscale.
+    { name: 'tier_pip_on', group: 'Tools', note: 'Tool tier bought - filled star pip', w: S, h: S, out: 128,
+      body: stack(pipDisc, at(M, M + 14, 0, 1, star(196, { fill: C.gold, sw: OUTLINE * 2.4 }))) },
+    { name: 'tier_pip_off', group: 'Tools', note: 'Tool tier not bought yet - empty pip', w: S, h: S, out: 128,
+      body: stack(pipDisc, at(M, M + 14, 0, 1, star(196, { fill: C.creamDark, stroke: null }))) },
+
     // --- rewards --------------------------------------------------------
     { name: 'reward_coin', group: 'Rewards', note: 'Coin - the currency', w: S, h: S, out: 256,
       body: at(M, M, 0, 0.94, coinGlyph) },
@@ -239,5 +261,19 @@ export function iconSprites() {
       body: at(M, M, 0, 1.06, sunGlyph) },
     { name: 'icon_water_drop', group: 'Rewards', note: 'Plain water drop, no disc', w: S, h: S, out: 256,
       body: at(M, M, 0, 1.4, waterDropGlyph) },
+
+    // --- gardener level (LGH-12; docs/LEVELS.md §8, placed by §6) ----------
+    // Gold disc with a sprout: "a reward that grows". The centre is left empty
+    // cream so TextMeshPro draws the level number on it; no digits are baked in.
+    // The disc sits 46/512 below the sprite centre, hence LevelNumber's y -11.
+    { name: 'level_badge', group: 'Rewards', note: 'Gardener level - number drawn by TMP', w: S, h: S, out: 256,
+      body: stack(
+        line(M, M - 150, M, M - 192, { stroke: C.stem, sw: OUTLINE * 2.6 }),
+        at(M, M - 188, -144, 1, leaf(96, 42, { fill: C.leaf, sw: OUTLINE * 1.3 })),
+        at(M, M - 188, -36, 1, leaf(96, 42, { fill: C.leafDark, sw: OUTLINE * 1.3 })),
+        circle(M, M + 46, 200, { fill: C.gold, sw: OUTLINE * 1.4 }),
+        circle(M, M + 66, 170, { fill: C.goldDark, stroke: null, opacity: 0.35 }),
+        circle(M, M + 46, 164, { fill: C.cream, sw: OUTLINE * 1.2 }),
+      ) },
   ];
 }
