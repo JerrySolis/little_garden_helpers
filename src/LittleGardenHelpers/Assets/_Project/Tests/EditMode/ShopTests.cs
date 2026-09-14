@@ -283,6 +283,21 @@ namespace LGH.Tests
         }
 
         [Test]
+        public void Sell_NegativePriceInAuthoredData_IsRefusedRatherThanTakingCoins()
+        {
+            var badData = new DictionaryShopCatalogue(null, new[] { new SellOffer { ItemId = "typo", PriceCoins = -10 } });
+            SaveData profile = ProfileWith(5);
+            Inventory basket = BasketWith("typo", 1);
+
+            SellResult result = Shop.Sell(profile, basket, new OwnedTools(), badData, "typo");
+
+            Assert.AreEqual(SellOutcome.NotBought, result.Outcome);
+            Assert.AreEqual(0, result.CoinsPaid);
+            Assert.AreEqual(5, profile.Coins);
+            Assert.AreEqual(1, basket.CountOf("typo"));
+        }
+
+        [Test]
         public void Sell_MissingArguments_RefuseWithoutThrowing()
         {
             Inventory basket = BasketWith(EconomyTable.Tomato, 1);
