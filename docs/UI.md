@@ -4346,7 +4346,7 @@ rects, same backdrop, same order rule. It is not a second design.
 | `ConfirmDialog` | stretch, **canvas child** | offsets 0 | — | `white`, (0.10, 0.16, 0.12, 0.55), `raycastTarget = true`, **inert**, starts inactive |
 | `Card` | centre | (0, 0) | (860, 680) | `panel_cream`, Sliced |
 | `Title` | (0.5,1) | (0, -80) | (780, 80) | TMP 56, Center, Ink |
-| `Body` | (0.5,1) | (0, -248) | (780, 144) | TMP 40, Center, wrap, Ink, three lines |
+| `Body` | (0.5,1) | (0, -224) | (780, 144) | TMP 40, Center, wrap, Ink, three lines (§6.9's corrected value; -248 was the old typo) |
 | `SafeButton` | (0.5,1) | (0, -406) | (560, 140) | `button_green`; glyph `btn_back` 84 at x 86; TMP **48**, **"Keep my coins"** |
 | `ActButton` | (0.5,1) | (0, -574) | (560, 132) | `button_orange`; glyph **the tool's sprite** 84 at x 86; TMP **40**, **"Buy for {price}"** |
 

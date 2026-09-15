@@ -146,6 +146,9 @@ namespace LGH.Runtime
             Image background = rowGo.GetComponent<Image>();
             background.sprite = rowSprite;
             background.type = Image.Type.Sliced;
+            // Same 64-border clamp as BuildCell: at 1 the outline runs through
+            // the Role line. docs/UI.md §6.1 and §6.9.
+            background.pixelsPerUnitMultiplier = 2f;
             background.color = Color.white;
 
             var iconGo = new GameObject("Icon", typeof(RectTransform), typeof(Image));

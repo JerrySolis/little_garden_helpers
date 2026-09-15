@@ -128,6 +128,10 @@ namespace LGH.Runtime
             Image background = cellGo.GetComponent<Image>();
             background.sprite = unlocked && earnedCellSprite != null ? earnedCellSprite : cellSprite;
             background.type = Image.Type.Sliced;
+            // button_cream and button_green both carry a 64 border, which would
+            // want 128 of a 120 cell; Unity squashes it and the face outline
+            // strikes through the Detail line. docs/UI.md §6.9.
+            background.pixelsPerUnitMultiplier = 2f;
             background.color = Color.white;
 
             var iconGo = new GameObject("Icon", typeof(RectTransform), typeof(Image));
