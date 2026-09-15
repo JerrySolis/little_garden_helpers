@@ -47,6 +47,19 @@ namespace LGH.Runtime
             banner.gameObject.SetActive(false);
         }
 
+        /// <summary>
+        /// Drops every queued badge and hides the banner. Called when the
+        /// gardener changes, so a badge earned by one child is never announced
+        /// to the next (docs/UI.md §6.11, Wiring).
+        /// </summary>
+        public void Clear()
+        {
+            _pending.Clear();
+            if (_running != null) StopCoroutine(_running);
+            _running = null;
+            Hide();
+        }
+
         /// <summary>Queues a badge to be announced.</summary>
         public void Show(AchievementDefinition definition)
         {

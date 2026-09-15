@@ -54,14 +54,20 @@ namespace LGH.Runtime
         [SerializeField] private DevelopersScreen developersScreen;
 
         [Header("Settings")]
-        [Tooltip("Mute and \"Start a new garden\". Opened from the menu; its " +
-                 "exits go back to the menu, and a reset lands in the garden.")]
+        [Tooltip("Mute, Switch gardener, \"Start a new garden\" and the Gardeners " +
+                 "hold. Opened from the menu; its exits go back to the menu, and " +
+                 "a reset lands in the garden.")]
         [SerializeField] private SettingsScreen settingsScreen;
 
         [Header("Market")]
         [Tooltip("Sell the harvest, buy tool tiers. Opened from the menu; its " +
                  "exit goes back to the menu. Not built while the economy is off.")]
         [SerializeField] private MarketScreen marketScreen;
+
+        [Header("Gardeners")]
+        [Tooltip("\"Who is playing?\" and teacher mode. Opened on a cold start " +
+                 "with two or more gardeners, and from Settings.")]
+        [SerializeField] private ProfilePickerScreen profilePickerScreen;
 
         [Tooltip("MarketFx, the Market card's own pooled coins. Ticked here " +
                  "beside the garden's layer so no view has its own Update.")]
@@ -103,11 +109,10 @@ namespace LGH.Runtime
 
             if (seedPicker != null)
             {
-                // Restore the seed the child last chose, so the garden opens
-                // the way they left it.
-                seedPicker.Initialise(_game.Catalogue, _game.Profile.SelectedSeedId);
+                // The cells only. Which one is chosen is the gardener's, and is
+                // set in OnProfileChanged once there is a gardener.
+                seedPicker.Initialise(_game.Catalogue, "");
                 seedPicker.SelectionChanged += OnSeedChanged;
-                _game.Profile.SelectedSeedId = seedPicker.SelectedId;
             }
 
             if (plotManager == null)
@@ -162,21 +167,68 @@ namespace LGH.Runtime
             // gardening or the quiz - is announced the same way.
             if (achievementToast != null) _game.AchievementUnlocked += achievementToast.Show;
 
-            // Catch up badges the profile already qualifies for, so a save made
-            // before a badge existed is not stuck locked forever.
-            _game.CheckAchievements();
+            _game.ProfileChanged += OnProfileChanged;
 
-            RefreshAll();
+            // A hand-built scene with no picker still plays: open the first
+            // gardener rather than sit on a garden that belongs to nobody.
+            bool selectedHere = false;
+            if (_game.Profile == null && profilePickerScreen == null)
+            {
+                ProfileSummary first = ProfileRoster.OpenWithoutPicker(_game.ListProfiles());
+                selectedHere = first != null && _game.SelectProfile(first.ProfileId);
+            }
+
+            // At zero or one gardener GameManager opened one in Awake, before
+            // anything here was subscribed, so bind to it by hand. At two or
+            // more there is nobody yet: the garden behind the picker draws empty
+            // soil and a blank HUD until a tile is tapped.
+            if (!selectedHere) OnProfileChanged(_game.Profile);
 
             // Everything is wired, so leave Boot. Done last on purpose: the
             // subscription above has to exist before the first transition, or
             // nothing would be listening to it - which is also why a badge the
             // profile already qualified for can be announced over the menu.
             //
-            // A scene without a menu wired goes straight to the garden, the
-            // same null check every other panel gets. A hand-built scene still
-            // plays.
-            _game.GoTo(mainMenuScreen != null ? GameState.MainMenu : GameState.Garden);
+            // The picker comes before the menu, not after it: the menu's chips
+            // read the gardener (UI.md §6.11). A scene without a menu wired goes
+            // straight to the garden. A hand-built scene still plays.
+            if (_game.Profile == null && profilePickerScreen != null) _game.GoTo(GameState.ProfilePicker);
+            else _game.GoTo(mainMenuScreen != null ? GameState.MainMenu : GameState.Garden);
+        }
+
+        /// <summary>
+        /// A different gardener, or none. Everything that read the old one is
+        /// rebound: queued toasts are dropped first so child A's badge is not
+        /// shown to child B, the seed packet is the new child's own, badges they
+        /// already qualify for are caught up, and plots and HUD are redrawn.
+        /// docs/UI.md §6.11, "Every way back". A new view that caches anything
+        /// from the profile must subscribe to ProfileChanged too.
+        /// </summary>
+        private void OnProfileChanged(SaveData profile)
+        {
+            if (achievementToast != null) achievementToast.Clear();
+
+            if (profile == null)
+            {
+                if (seedPicker != null) seedPicker.ClearSelection();
+                RefreshAll();
+                return;
+            }
+
+            if (seedPicker != null)
+            {
+                // Restore the seed the child last chose, so the garden opens
+                // the way they left it.
+                int index = seedPicker.IndexOf(profile.SelectedSeedId);
+                seedPicker.Select(index >= 0 ? index : 0, notify: false);
+                profile.SelectedSeedId = seedPicker.SelectedId;
+            }
+
+            // Catch up badges the profile already qualifies for, so a save made
+            // before a badge existed is not stuck locked forever.
+            _game.CheckAchievements();
+
+            RefreshAll();
         }
 
         /// <summary>
@@ -192,6 +244,7 @@ namespace LGH.Runtime
             if (previous == GameState.Developers && developersScreen != null) developersScreen.Hide();
             if (previous == GameState.Settings && settingsScreen != null) settingsScreen.Hide();
             if (previous == GameState.Market && marketScreen != null) marketScreen.Hide();
+            if (previous == GameState.ProfilePicker && profilePickerScreen != null) profilePickerScreen.Hide();
 
             switch (next)
             {
@@ -221,6 +274,9 @@ namespace LGH.Runtime
                 case GameState.Market:
                     OpenMarket();
                     break;
+                case GameState.ProfilePicker:
+                    OpenProfilePicker();
+                    break;
             }
         }
 
@@ -232,6 +288,8 @@ namespace LGH.Runtime
 
         private void OnSeedChanged(string seedId)
         {
+            if (_game.Profile == null) return;
+
             _game.Profile.SelectedSeedId = seedId;
             _game.SaveNow();
             RefreshAll();
@@ -358,9 +416,28 @@ namespace LGH.Runtime
             marketScreen.Open();
         }
 
+        /// <summary>
+        /// Which picker - a cold start, Switch gardener or teacher mode - is
+        /// the picker's own to work out from what Settings asked for. Without a
+        /// picker Start has already opened a gardener, so the menu is safe.
+        /// </summary>
+        private void OpenProfilePicker()
+        {
+            if (profilePickerScreen == null)
+            {
+                Debug.LogError("[GardenScreen] Profile picker requested but no picker screen is assigned.");
+                _game.GoTo(mainMenuScreen != null ? GameState.MainMenu : GameState.Garden);
+                return;
+            }
+
+            profilePickerScreen.Open();
+        }
+
         private void OnDestroy()
         {
             if (_game == null) return;
+
+            _game.ProfileChanged -= OnProfileChanged;
 
             if (achievementToast != null) _game.AchievementUnlocked -= achievementToast.Show;
             _game.StateChanged -= OnStateChanged;
@@ -493,8 +570,9 @@ namespace LGH.Runtime
         {
             SaveData profile = _game.Profile;
 
-            if (pointsLabel != null) pointsLabel.text = profile.Points.ToString();
-            if (coinsLabel != null) coinsLabel.text = profile.Coins.ToString();
+            // Blank, never the last child's numbers, while nobody is picked.
+            if (pointsLabel != null) pointsLabel.text = profile != null ? profile.Points.ToString() : "";
+            if (coinsLabel != null) coinsLabel.text = profile != null ? profile.Coins.ToString() : "";
         }
 
         private void RefreshAll()

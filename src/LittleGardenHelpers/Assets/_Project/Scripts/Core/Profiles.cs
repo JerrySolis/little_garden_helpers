@@ -22,6 +22,56 @@ namespace LGH.Core
         public static bool AskOnColdStart(int count) => count >= 2;
 
         /// <summary>
+        /// What a cold start does with the profiles on disk, and what teacher
+        /// mode does when the open gardener was removed (UI.md §6.11, "Every
+        /// way back"). <see cref="AskOnColdStart"/> on the file count, with one
+        /// gap closed: a picker whose tiles are all unreadable has no tile that
+        /// opens and no close disc, so it creates a gardener instead of asking.
+        /// </summary>
+        public static ColdStartAction ColdStart(IReadOnlyList<ProfileSummary> sortedProfiles)
+        {
+            if (ReadableCount(sortedProfiles) == 0) return ColdStartAction.CreateFirst;
+            return AskOnColdStart(sortedProfiles.Count) ? ColdStartAction.Ask : ColdStartAction.OpenFirst;
+        }
+
+        public static int ReadableCount(IReadOnlyList<ProfileSummary> profiles)
+        {
+            if (profiles == null) return 0;
+
+            int readable = 0;
+            foreach (ProfileSummary profile in profiles)
+            {
+                if (profile != null && profile.Readable) readable++;
+            }
+            return readable;
+        }
+
+        /// <summary>
+        /// Whether teacher mode offers Remove on this tile. An unreadable tile
+        /// always can - it opens nothing. A readable one cannot when it is the
+        /// last readable gardener, so the tablet never goes back to zero
+        /// gardeners that open (UI.md §6.11, "The last gardener cannot be removed").
+        /// </summary>
+        public static bool CanRemoveGardener(IReadOnlyList<ProfileSummary> profiles, string profileId)
+        {
+            if (profiles == null) return false;
+
+            foreach (ProfileSummary profile in profiles)
+            {
+                if (profile == null || profile.ProfileId != profileId) continue;
+                return !profile.Readable || CanRemove(ReadableCount(profiles));
+            }
+            return false;
+        }
+
+        /// <summary>Teacher mode's grid: every profile, plus the add tile while there is room.</summary>
+        public static int TeacherSlots(int count)
+        {
+            int shown = Math.Min(Math.Max(count, 0), MaxProfiles);
+            return CanAdd(shown) ? shown + 1 : shown;
+        }
+
+        /// <summary>
         /// The profile to open while there is no picker screen: the first
         /// readable one in PROFILES.md §4 order, or null if none can be read.
         /// Not "most recently played" - §4 and §8 rule out remembering who
@@ -36,6 +86,41 @@ namespace LGH.Core
                 if (profile != null && profile.Readable) return profile;
             }
             return null;
+        }
+    }
+
+    /// <summary>What a cold start does. docs/UI.md §6.11, "Where it sits in the loop".</summary>
+    public enum ColdStartAction
+    {
+        /// <summary>Nothing on disk opens: create "Gardener" and open it (the zero-profile state).</summary>
+        CreateFirst,
+
+        /// <summary>Exactly one profile: open it without asking (PROFILES.md §4).</summary>
+        OpenFirst,
+
+        /// <summary>Two or more: show "Who is playing?".</summary>
+        Ask
+    }
+
+    /// <summary>
+    /// A gardener card's Save, as a rule: the name is tidied and must be
+    /// valid, and the avatar must be one of the eight. docs/UI.md §6.11.
+    /// </summary>
+    public static class ProfileEdit
+    {
+        /// <summary>
+        /// Writes the tidied name and the avatar onto the profile. Returns false,
+        /// and changes nothing, when the name is not 1-14 allowed characters or
+        /// the avatar is not on the list.
+        /// </summary>
+        public static bool Apply(SaveData profile, string rawName, string avatarId)
+        {
+            if (profile == null || !ProfileNames.IsValid(rawName)) return false;
+            if (AvatarAssignment.IndexOf(avatarId) < 0) return false;
+
+            profile.PlayerName = ProfileNames.Normalize(rawName);
+            profile.AvatarId = avatarId;
+            return true;
         }
     }
 
@@ -141,6 +226,62 @@ namespace LGH.Core
             int index = ((position % count) + count) % count;
             return List[index];
         }
+
+        /// <summary>The avatar's place in <see cref="List"/>, or -1 if it is not one of the eight.</summary>
+        public static int IndexOf(string avatarId)
+        {
+            for (int i = 0; i < List.Count; i++)
+            {
+                if (List[i] == avatarId) return i;
+            }
+            return -1;
+        }
+
+        /// <summary>
+        /// The avatars every readable profile except <paramref name="exceptProfileId"/>
+        /// shows, each resolved at its position in the sorted list - the same
+        /// picture its tile draws. Pass null to count every profile (a new gardener).
+        /// </summary>
+        public static List<string> TakenByOthers(IReadOnlyList<ProfileSummary> sortedProfiles, string exceptProfileId)
+        {
+            var taken = new List<string>();
+            if (sortedProfiles == null) return taken;
+
+            for (int i = 0; i < sortedProfiles.Count; i++)
+            {
+                ProfileSummary profile = sortedProfiles[i];
+                if (profile == null || !profile.Readable || profile.ProfileId == exceptProfileId) continue;
+                taken.Add(Resolve(profile.AvatarId, i));
+            }
+            return taken;
+        }
+
+        /// <summary>How one cell of the gardener card's avatar grid is drawn and what a tap on it does.</summary>
+        public static AvatarCell CellFor(string avatarId, string ownAvatarId, IReadOnlyList<string> takenByOthers)
+        {
+            if (avatarId == ownAvatarId) return AvatarCell.Own;
+            if (takenByOthers != null)
+            {
+                foreach (string taken in takenByOthers)
+                {
+                    if (taken == avatarId) return AvatarCell.Taken;
+                }
+            }
+            return AvatarCell.Free;
+        }
+    }
+
+    /// <summary>One avatar cell on the gardener card. docs/UI.md §6.11.</summary>
+    public enum AvatarCell
+    {
+        /// <summary>This gardener's: green, ticked. A tap changes nothing.</summary>
+        Own,
+
+        /// <summary>Nobody's: a tap makes it this gardener's.</summary>
+        Free,
+
+        /// <summary>Another gardener's: faded and locked. A tap only bounces.</summary>
+        Taken
     }
 
     /// <summary>
@@ -209,6 +350,13 @@ namespace LGH.Core
         /// <summary>Where the legacy pair goes once imported: kept, and never read again.</summary>
         public const string LegacyArchiveName = "profile.legacy.json";
         public const string LegacyArchiveBackupName = "profile.legacy.bak.json";
+
+        /// <summary>
+        /// Under profiles/. Teacher mode's Remove moves a profile's files here
+        /// and never deletes them (FEATURE_ISSUES D24.2). The scan reads only
+        /// profiles/ itself, so nothing here is listed or counts toward eight.
+        /// </summary>
+        public const string RemovedDirectoryName = "removed";
 
         public const int IdLength = 32;
 
