@@ -22,6 +22,10 @@
  *   node preview-ui.mjs quiz step=pick   the learning panel, choosing a lesson
  *   node preview-ui.mjs quiz step=lesson ...a lesson page with the narrator
  *                                    (also last / wrong / results)
+ *   node preview-ui.mjs settings     the Settings panel (step=confirm etc.)
+ *   node preview-ui.mjs shop tab=buy the Market panel (tab=sell|buy,
+ *                                    state=bonus|empty|poor|t2|owned,
+ *                                    step=confirm|menu) - UI.md section 6.10
  *
  * Arguments are order-free: a number is the scale, "grey" is greyscale, and
  * "menu", "credits", "loading", "beta", "beta-boy", "splash", "quiz", "settings"
@@ -174,6 +178,8 @@ const SLICE = {
   panel_wood: [80, 80, 80, 80],
   button_cream: [64, 64, 64, 64],
   button_green: [64, 64, 64, 64],
+  button_orange: [64, 64, 64, 64],
+  button_blue: [64, 64, 64, 64],
   speech_bubble: [80, 150, 80, 80],
 };
 
@@ -332,7 +338,7 @@ function gardenScreen() {
 // menu is a panel over the running garden, not a separate scene.
 // ---------------------------------------------------------------------------
 
-function mainMenu() {
+function mainMenu(market = false) {
   const parts = gardenScreen();
 
   // The shared panel backdrop: white at (0.10, 0.16, 0.12, 0.55).
@@ -340,10 +346,15 @@ function mainMenu() {
 
   // Card 960 x 1244, centred on the canvas: left 60, top 338. It was 832
   // before the tip board and the makers button; every child is top-anchored,
-  // so nothing above the tip board moved.
+  // so nothing above the tip board moved. With the Market button (UI.md
+  // §6.10) it is 1408 and top 256 - one more 132 row and its 32 gap.
+  const CARD_H = market ? 1408 : 1244;
   const L = 60;
-  const T = 338;
-  parts.push(stretch('panel_cream', L, T, 960, 1244));
+  const T = 960 - CARD_H / 2;
+  // The Market variant is new, so it uses slice(); the 1244 card stays on
+  // stretch() so menu-tip-preview.png stays byte-stable.
+  parts.push(market ? slice('panel_cream', L, T, 960, CARD_H, SLICE.panel_cream)
+    : stretch('panel_cream', L, T, 960, CARD_H));
 
   // Title plate: panel_wood 800 x 260, 40 below the card's top edge.
   parts.push(stretch('panel_wood', L + 80, T + 40, 800, 260));
@@ -404,6 +415,28 @@ function mainMenu() {
   parts.push(fit('btn_play', 40, 40, 120, 120));
   parts.push(text('Play', 360, 118, 48, 'middle'));
   parts.push(`</g>`);
+
+  if (market) {
+    // UI.md §6.10: Market takes the left half of §6.3's split row, beside
+    // Settings, which keeps its exact (144, -1138). "Who made this?" goes back
+    // to the full 560 x 132 secondary wide button one row lower.
+    parts.push(`<g transform="translate(260 ${T + 1072})">`);
+    parts.push(slice('button_orange', 0, 0, 272, 132, SLICE.button_orange));
+    parts.push(fit('tool_basket', 12, 34, 64, 64));
+    parts.push(text('Market', 172, 80, 40, 'middle'));
+    parts.push(`</g>`);
+    parts.push(`<g transform="translate(548 ${T + 1072})">`);
+    parts.push(slice('button_blue', 0, 0, 272, 132, SLICE.button_blue));
+    parts.push(fit('btn_settings', 12, 34, 64, 64));
+    parts.push(text('Settings', 172, 80, 40, 'middle'));
+    parts.push(`</g>`);
+    parts.push(`<g transform="translate(260 ${T + 1236})">`);
+    parts.push(slice('button_cream', 0, 0, 560, 132, SLICE.button_cream));
+    parts.push(fit('reward_heart', 34, 34, 64, 64));
+    parts.push(text('Who made this?', 318, 80, 40, 'middle'));
+    parts.push(`</g>`);
+    return parts;
+  }
 
   // The one secondary row: the route to the Developers panel. Cream, so it
   // does not compete with the hero, and 560 x 132 - the size ladder's
@@ -917,7 +950,7 @@ function settingsPanel() {
 }
 
 // ---------------------------------------------------------------------------
-// The profile picker - docs/UI.md section 6.10
+// The profile picker - docs/UI.md section 6.11
 //
 //   node preview-ui.mjs picker 0.703                 child mode, eight gardeners
 //   node preview-ui.mjs picker count=2 0.703         ...two (1 and 0 never show it)
@@ -927,7 +960,7 @@ function settingsPanel() {
 //   node preview-ui.mjs picker step=edit             the gardener card, keyboard up
 //   node preview-ui.mjs picker step=remove           the remove confirmation
 //
-// Geometry is §6.10's. Tiles are 432 x 296 in two columns, 16 apart, because a
+// Geometry is §6.11's. Tiles are 432 x 296 in two columns, 16 apart, because a
 // 14-character name at Reading 40 needs ~269 units and a three-column tile's
 // well is 240 - see "Why two columns" there.
 // ---------------------------------------------------------------------------
@@ -1098,6 +1131,197 @@ function pickerPanel() {
   return parts;
 }
 
+
+// ---------------------------------------------------------------------------
+// The Market panel - docs/UI.md section 6.10 (LGH-2)
+//
+//   node preview-ui.mjs shop step=menu            the entry point on the menu
+//   node preview-ui.mjs shop tab=sell             selling, basket T1
+//   node preview-ui.mjs shop tab=sell state=bonus ...with basket T2 owned
+//   node preview-ui.mjs shop tab=sell state=empty the empty basket
+//   node preview-ui.mjs shop tab=buy              buying, 45 coins
+//   node preview-ui.mjs shop tab=buy state=poor   a fresh profile, 0 coins
+//   node preview-ui.mjs shop tab=buy state=t2     glove + can T2 owned; T3 on offer
+//   node preview-ui.mjs shop tab=buy state=owned  every tool at max tier
+//   node preview-ui.mjs shop tab=buy step=confirm the purchase confirmation
+//
+// Drawn over the dimmed main menu with the Market row, because that is where
+// it is opened from.
+// ---------------------------------------------------------------------------
+
+function shopPanel() {
+  const arg = (k, dflt) => {
+    const a = process.argv.find((v) => v.startsWith(`${k}=`));
+    return a ? a.slice(k.length + 1) : dflt;
+  };
+  const step = arg('step', 'default');
+  const tab = arg('tab', 'sell');
+  const state = arg('state', 'default');
+
+  const parts = mainMenu(true);
+  if (step === 'menu') return parts;
+  parts.push(`<rect width="${W}" height="${H}" fill="rgb(26,41,31)" fill-opacity="0.55"/>`);
+
+  // Card 960 x 1480, centred: left 60, top 220. The same height on both tabs,
+  // so switching tabs never moves the title, the tabs or the close disc.
+  const HC = 1480;
+  const L = 60;
+  const T = 960 - HC / 2;
+  parts.push(slice('panel_cream', L, T, 960, HC, SLICE.panel_cream));
+  parts.push(midText('Market', 540, T + 74, 56));
+  parts.push(fit('btn_close', L + 828, T + 12, 120, 120));
+
+  // Wallet chip, card-local 136..200: coin 64 + number at Heading 48, centred
+  // as a pair. The HUD's counter is behind the backdrop, so the card has its own.
+  const coins = tab === 'buy'
+    ? (state === 'poor' ? 0 : state === 'owned' ? 1240 : state === 't2' ? 64 : 45)
+    : (state === 'empty' ? 45 : 26);
+  const label = coins.toLocaleString('en-US');
+  const numW = label.length * 27;
+  const groupW = 64 + 8 + numW;
+  parts.push(fit('reward_coin', 540 - groupW / 2, T + 136, 64, 64));
+  parts.push(midText(label, 540 - groupW / 2 + 72, T + 168, 48, 'start'));
+
+  // Tabs, card-local 224..356: two 432 x 132, 16 apart. Sell first, because
+  // selling is what pays for buying. Selected = button_green + tick + Heading.
+  [['sell', 'Sell', 'reward_coin', 100], ['buy', 'Buy', 'tool_watering_can', 548]]
+    .forEach(([id, word, glyph, x]) => {
+      const on = id === tab;
+      parts.push(slice(on ? 'button_green' : 'button_cream', x, T + 224, 432, 132,
+        on ? SLICE.button_green : SLICE.button_cream));
+      parts.push(fit(glyph, x + 30, T + 248, 84, 84));
+      parts.push(midText(word, x + 246, T + 290, 48));
+      if (on) parts.push(fit('mark_correct', x + 356, T + 258, 64, 64));
+    });
+
+  // Rows: 860 x 212, 16 apart, from card-local 380. Three lines at Reading 40
+  // centred at 58 / 106 / 154 inside the row, a 120 icon centred at x 84, and
+  // a 200 x 140 pill at x 636..836.
+  const rowTop = (i) => T + 380 + i * 228;
+  const X0 = L + 50;
+
+  const pill = (x0, y0, afford, word) => {
+    parts.push(slice(afford ? 'button_orange' : 'button_cream', x0 + 636, y0 + 36, 200, 140,
+      afford ? SLICE.button_orange : SLICE.button_cream));
+    parts.push(fit('reward_coin', x0 + 652, y0 + 74, 64, 64));
+    parts.push(midText(word, x0 + 774, y0 + 106, 48));
+  };
+
+  if (tab === 'sell') {
+    const bonus = state === 'bonus';
+    const counts = state === 'empty' ? [0, 0, 0, 0] : [12, 0, 3, 1];
+    const CROPS = [
+      ['pechay_3_ripe', 'Pechay', 1, false],
+      ['okra_3_ripe', 'Okra', 15, true],
+      ['tomato_3_ripe', 'Tomato', 20, true],
+      ['eggplant_3_ripe', 'Eggplant', 30, true],
+    ];
+    let total = 0;
+    CROPS.forEach(([sprite, name, price, long], i) => {
+      const y0 = rowTop(i);
+      const n = counts[i];
+      total += n * (price + (bonus && long ? 5 : 0));
+      parts.push(slice('button_cream', X0, y0, 860, 212, SLICE.button_cream, 2));
+      parts.push(fit(sprite, X0 + 16, y0 + 26, 160, 160));
+      parts.push(midText(name, X0 + 196, y0 + 58, 40, 'start'));
+      parts.push(midText(price === 1 ? '1 coin each' : `${price} coins each`, X0 + 196, y0 + 106, 40, 'start'));
+      if (bonus && long) {
+        parts.push(fit('tool_basket', X0 + 468, y0 + 82, 48, 48));
+        parts.push(midText('+5', X0 + 524, y0 + 106, 40, 'start'));
+      }
+      parts.push(midText(n > 0 ? `You have ${n}.` : 'You have none yet.', X0 + 196, y0 + 154, 40, 'start', MUTED));
+      pill(X0, y0, n > 0, 'Sell');
+    });
+
+    if (total > 0) {
+      parts.push(`<g transform="translate(260 ${T + 1308})">`);
+      parts.push(slice('button_orange', 0, 0, 560, 132, SLICE.button_orange));
+      parts.push(fit('reward_coin', 34, 34, 64, 64));
+      parts.push(text(`Sell all for ${total}`, 318, 80, 40, 'middle'));
+      parts.push('</g>');
+    } else {
+      parts.push(midText('Your basket is empty.', 540, T + 1350, 40));
+      parts.push(midText('Pick ripe food in your garden.', 540, T + 1398, 40));
+    }
+    return parts;
+  }
+
+  // --- Buy ------------------------------------------------------------------
+  // One row per tool, offering its next tier. Fixed order: glove, can, basket.
+  // state=t2: glove and can T2 bought, so the can row offers T3 at 100 with
+  // one pip filled - the only way T3 is ever shown, which is why the shop can
+  // never draw BuyOutcome.RequiresMissing.
+  const owned = state === 'owned';
+  const t2 = state === 't2';
+  const TOOLS = [
+    // sprite, title, effect, price, pip slots, filled pips, max tier owned
+    ['tool_glove', 'Glove', 'Pulls 2 weeds.', 10, 1, owned || t2 ? 1 : 0, owned || t2],
+    ['tool_watering_can', 'Watering can', owned || t2 ? 'Waters all plants.' : 'Waters 2 plants.',
+      t2 ? 100 : 30, 2, owned ? 2 : t2 ? 1 : 0, owned],
+    ['tool_basket', 'Basket', null, 60, 1, owned ? 1 : 0, owned],
+  ];
+  TOOLS.forEach(([sprite, title, effect, price, slots, filled, isMax], i) => {
+    const y0 = rowTop(i);
+    parts.push(slice('button_cream', X0, y0, 860, 212, SLICE.button_cream, 2));
+    parts.push(fit(sprite, X0 + 16, y0 + 26, 160, 160));
+    // Pips: icon / 3 = 52, overhanging the 160 icon's bottom-right by 8, 4
+    // apart - TOOLS.md §6.1's rule at this row's icon size. Last slot centred
+    // at row x 158, the one before at 102; bottom edge at row y 194.
+    // tier_pip_on / tier_pip_off are pack sprites since LGH-12.
+    for (let s = 0; s < slots; s++) {
+      const cx = 158 - (slots - 1 - s) * 56;
+      parts.push(fit(s < filled ? 'tier_pip_on' : 'tier_pip_off', X0 + cx - 26, y0 + 142, 52, 52));
+    }
+    parts.push(midText(title, X0 + 196, y0 + 58, 40, 'start'));
+    if (effect) {
+      parts.push(midText(effect, X0 + 196, y0 + 106, 40, 'start'));
+    } else {
+      // Three 48-unit crop icons were drawn here first and were mush at 0.703.
+      parts.push(midText('+5 for slow crops.', X0 + 196, y0 + 106, 40, 'start'));
+    }
+    let status;
+    if (isMax) {
+      status = 'It is yours!';
+      parts.push(fit('mark_correct', X0 + 688, y0 + 58, 96, 96));
+    } else {
+      const afford = coins >= price;
+      status = afford ? 'You have enough.' : `You need ${price - coins} more.`;
+      pill(X0, y0, afford, String(price));
+    }
+    parts.push(midText(status, X0 + 196, y0 + 154, 40, 'start', MUTED));
+  });
+
+  // Below the three rows, centred in the band 1064..1440 that the Sell tab's
+  // fourth row and footer occupy: the one sentence of the tool law a child needs.
+  parts.push(midText('Tools make your work faster.', 540, T + 1232, 40, 'middle', MUTED));
+  parts.push(midText('Plants still grow at their own speed.', 540, T + 1280, 40, 'middle', MUTED));
+
+  if (step !== 'confirm') return parts;
+
+  // --- The purchase confirmation: §6.9's ConfirmPanel, same rects ----------
+  parts.push(`<rect width="${W}" height="${H}" fill="rgb(26,41,31)" fill-opacity="0.55"/>`);
+  const CH = 680;
+  const CT = 960 - CH / 2;
+  parts.push(slice('panel_cream', 110, CT, 860, CH, SLICE.panel_cream));
+  parts.push(midText('Buy the watering can?', 540, CT + 80, 56));
+  ['It waters 2 plants.', 'It costs 30 coins.', 'You will have 15 left.']
+    .forEach((line, i) => parts.push(midText(line, 540, CT + 176 + i * 48, 40)));
+
+  parts.push(`<g transform="translate(260 ${CT + 336})">`);
+  parts.push(slice('button_green', 0, 0, 560, 140, SLICE.button_green));
+  parts.push(fit('btn_back', 44, 28, 84, 84));
+  parts.push(text('Keep my coins', 338, 88, 48, 'middle'));
+  parts.push('</g>');
+
+  parts.push(`<g transform="translate(260 ${CT + 508})">`);
+  parts.push(slice('button_orange', 0, 0, 560, 132, SLICE.button_orange));
+  parts.push(fit('tool_watering_can', 44, 24, 84, 84));
+  parts.push(text('Buy for 30', 338, 82, 40, 'middle'));
+  parts.push('</g>');
+
+  return parts;
+}
+
 // ---------------------------------------------------------------------------
 
 const args = process.argv.slice(2);
@@ -1123,6 +1347,15 @@ const SCREENS = {
       .filter(Boolean).map((a) => `-${a.replace('=', '')}`).join('')}-preview.png`],
   settings: [settingsPanel,
     `settings-${(args.find((a) => a.startsWith('step=')) ?? 'step=default').slice(5)}-preview.png`],
+  // Named after tab, state and step, so every state of the Market panel is its
+  // own file - UI.md §6.10 embeds them side by side.
+  shop: [shopPanel, (() => {
+    const v = (k, d) => (args.find((a) => a.startsWith(`${k}=`)) ?? `${k}=${d}`).slice(k.length + 1);
+    if (v('step', 'default') === 'menu') return 'shop-menu-preview.png';
+    const stepPart = v('step', 'default') === 'confirm' ? '-confirm' : '';
+    const statePart = v('state', 'default') === 'default' ? '' : `-${v('state', 'default')}`;
+    return `shop-${v('tab', 'sell')}${statePart}${stepPart}-preview.png`;
+  })()],
   // Named after the mark, so `mark=app_mark` does not overwrite the publisher
   // logo's preview - the two files side by side are the sequence check.
   splash: [splashScreen,

@@ -37,7 +37,7 @@ page — they need `git lfs pull` and nothing else. Node is only needed to
 
 ## What is in it
 
-80 sprites, in eight groups:
+84 sprites, in eight groups:
 
 - **Plot** (7) — the soil bed watered, dry and with a planting hole; the timber
   raised-bed frame; a weed and a weed patch; a clay pot.
@@ -45,9 +45,17 @@ page — they need `git lfs pull` and nothing else. Node is only needed to
   stages each: seed, sprout, leafy, ripe.
 - **Hints** (4) — the tap-hint discs, one per `PlotAction`: plant, water, weed,
   harvest.
-- **Tools** (5) — watering can, trowel, glove, basket, seed packet.
-- **Rewards** (6) — coin, star, badge, heart, sun, water drop.
-- **UI** (30) — buttons, panels, meters, round icon buttons, quiz marks, a
+- **Tools** (7) — watering can, trowel, glove, basket, seed packet, and the two
+  tier pips (`tier_pip_on`, `tier_pip_off`) the Market row places beside a tool
+  icon, one per tier above the first ([UI.md](UI.md) §6.10). They export at
+  128 px, not 256: they are shown at 52 units.
+- **Rewards** (7) — coin, star, badge, heart, sun, water drop, and
+  `level_badge`, the gold sprout disc for the gardener level (`docs/LEVELS.md`
+  §6, §8, from the LGH-4 level spec). Its cream centre is left empty on purpose: TextMeshPro draws the
+  level number on it, so no digits are baked into the art.
+- **UI** (31) — buttons, panels, meters (including `meter_fill_level`, the
+  gardener-level fill, which alone among the fills carries an INK outline so
+  its length survives greyscale on the track), round icon buttons, quiz marks, a
   speech bubble, the lesson book glyph, the 1×1 white fill, the app mark
   (`app_mark` plus the two Android adaptive-icon layers `app_icon_bg` and
   `app_icon_fg`) and the studio mark (`studio_mark`) — see "The app mark, and
@@ -82,6 +90,9 @@ node preview-ui.mjs 1 grey   # ...in greyscale, for the colour-blind check
 
 node preview-ui.mjs menu 0.703          # the main menu instead of the garden
 node preview-ui.mjs menu 0.703 chips=   # ...in its all-growing state
+
+node preview-ui.mjs shop tab=sell 0.703          # the Market panel (UI.md §6.10)
+node preview-ui.mjs shop tab=buy step=confirm 0.703   # ...its purchase confirmation
 
 node preview-ui.mjs loading 0.703       # the loading screen
 node preview-ui.mjs beta 0.703          # ...with the girl helper in it

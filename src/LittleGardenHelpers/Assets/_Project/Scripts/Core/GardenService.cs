@@ -14,13 +14,36 @@ namespace LGH.Core
     }
 
     /// <summary>
+    /// A tap's full result once tools can reach more than the tapped plot.
+    /// PlotAction keeps its members because hint sprites are indexed by it;
+    /// the extra reach is carried here instead, allocation-free. TOOLS.md §2.6.
+    /// </summary>
+    public struct TapResult
+    {
+        /// <summary>What happened to the tapped plot. Still drives the hint and the sound.</summary>
+        public PlotAction Action;
+
+        /// <summary>Bit i set = plot i was watered by this tap, the tapped plot included.</summary>
+        public int WateredMask;
+
+        /// <summary>Plots this tap watered, 0 to 4.</summary>
+        public int WateredCount;
+
+        /// <summary>Weeds this tap pulled from the tapped plot, 0 to 2.</summary>
+        public int WeedsPulled;
+    }
+
+    /// <summary>
     /// One tap, one sensible action. Children should not have to select a tool
     /// first: an empty plot gets planted, a ripe one gets harvested, a weedy one
     /// gets weeded, a thirsty one gets watered. The plot's hint icon tells them
     /// which of those the next tap will do.
     ///
-    /// This is also the only place rewards reach the profile, so points and
-    /// coins cannot drift out of step with what happened in the garden.
+    /// This is also the only place gardening and quiz rewards reach the
+    /// profile, so points, coins and XP cannot drift out of step with what
+    /// happened in the garden. Coins go through Wallet.Earn, as Shop.Sell's do;
+    /// XP goes through AddXp, in the same call as the PlayerStats counter it is
+    /// aligned with (docs/LEVELS.md §1.4).
     /// </summary>
     public static class GardenService
     {
@@ -39,10 +62,36 @@ namespace LGH.Core
         /// Resolves a tap on one plot and applies any reward earned.
         /// Priority is harvest, then weeding, then watering - the most rewarding
         /// action the plot currently offers.
+        ///
+        /// With no <paramref name="basket"/>, a harvest pays coins as it always
+        /// has. With one, the crop goes into the basket as an item and the
+        /// harvest pays no coins - the market pays instead. That switch ships
+        /// only together with selling (docs/ECONOMY.md §2, D22).
         /// </summary>
         public static PlotAction Tap(SaveData profile, int plotIndex, IPlantCatalogue catalogue,
-            string seedId, long nowUnix)
+            string seedId, long nowUnix, Inventory basket = null) =>
+            TapWithTools(profile, plotIndex, catalogue, seedId, nowUnix, basket).Action;
+
+        /// <summary>
+        /// <see cref="Tap"/>, with the tools the child has bought. The priority
+        /// is the same; a tool only changes how far the chosen action reaches.
+        /// The can acts only when the tapped plot itself wants water, the glove
+        /// only on the tapped plot, and the basket not at all - it pays at the
+        /// sale (Shop.Sell). Tools reach GardenActions and never GrowthSimulator,
+        /// so no tool changes how a plant grows. docs/TOOLS.md §2.
+        ///
+        /// Tiers come from <paramref name="owned"/> and XP goes to
+        /// <paramref name="xp"/> because neither is on SaveData until the v4
+        /// schema (LGH-8). Null owned means every tool at tier 1; null xp records
+        /// no XP. Both null is exactly <see cref="Tap"/>.
+        ///
+        /// XP is written here and never read: no level changes what a tap does
+        /// (LEVELS.md §0).
+        /// </summary>
+        public static TapResult TapWithTools(SaveData profile, int plotIndex, IPlantCatalogue catalogue,
+            string seedId, long nowUnix, Inventory basket = null, OwnedTools owned = null, PlayerXp xp = null)
         {
+            var result = new TapResult { Action = PlotAction.StillGrowing };
             PlantState plant = PlantAt(profile, plotIndex);
 
             if (plant == null)
@@ -52,17 +101,18 @@ namespace LGH.Core
                 // An unknown seed plants nothing rather than throwing. The
                 // picker should never offer one, but a save naming a crop that
                 // has since been removed must not break the garden.
-                if (seed == null) return PlotAction.StillGrowing;
+                if (seed == null) return result;
 
                 profile.Plants.Add(GardenActions.Plant(plotIndex, seed, nowUnix));
                 profile.Stats.Planted++;
-                return PlotAction.Planted;
+                result.Action = PlotAction.Planted;
+                return result;
             }
 
             // Always the plant's own rules, never the selected seed's - an
             // eggplant must not grow on a tomato's timings.
             PlantDefinition definition = catalogue.Get(plant.DefinitionId);
-            if (definition == null) return PlotAction.StillGrowing;
+            if (definition == null) return result;
 
             GrowthSimulator.Advance(plant, definition, nowUnix);
 
@@ -70,25 +120,101 @@ namespace LGH.Core
             {
                 profile.Plants.Remove(plant);
                 profile.Stats.RecordHarvest(plant.DefinitionId);
-                Award(profile, RewardCalculator.ForHarvest());
-                return PlotAction.Harvested;
+                AddXp(xp, XpTable.HarvestXp(plant.DefinitionId));
+                if (basket == null)
+                {
+                    Award(profile, RewardCalculator.ForHarvest());
+                }
+                else
+                {
+                    basket.Add(plant.DefinitionId, 1);
+                    Award(profile, RewardCalculator.ForHarvestIntoBasket());
+                }
+                result.Action = PlotAction.Harvested;
+                return result;
             }
 
-            if (GardenActions.RemoveWeed(plant, definition, nowUnix))
+            // Points and stats are per weed and per plant, not per tap, so a
+            // bought tool never slows a child's badges down. TOOLS.md §2.5.
+            int pullsAllowed = ToolTable.GloveWeedsPerPull(ToolTable.TierOf(owned, ToolId.Glove));
+            while (result.WeedsPulled < pullsAllowed && GardenActions.RemoveWeed(plant, definition, nowUnix))
             {
+                result.WeedsPulled++;
                 profile.Stats.Weeded++;
                 Award(profile, RewardCalculator.ForWeedRemoved());
-                return PlotAction.Weeded;
+                AddXp(xp, XpTable.CareXp(plant.DefinitionId));
+            }
+            if (result.WeedsPulled > 0)
+            {
+                result.Action = PlotAction.Weeded;
+                return result;
             }
 
             if (GardenActions.Water(plant, definition, nowUnix))
             {
-                profile.Stats.Watered++;
-                Award(profile, RewardCalculator.ForWatering());
-                return PlotAction.Watered;
+                RecordWatering(profile, plant, xp, ref result);
+                int extraPlots = ToolTable.CanPlotsPerWaterTap(ToolTable.TierOf(owned, ToolId.Can)) - 1;
+                if (extraPlots > 0) SpillWater(profile, plant, catalogue, nowUnix, extraPlots, xp, ref result);
+                result.Action = PlotAction.Watered;
             }
 
-            return PlotAction.StillGrowing;
+            return result;
+        }
+
+        /// <summary>
+        /// Waters up to <paramref name="extraPlots"/> other thirsty plants,
+        /// driest first, lower plot number on a tie. Ripe plants are skipped;
+        /// weedy ones are watered and keep their weeds. Nothing is planted or
+        /// harvested. A selection pass per plot rather than a sort, so a tap
+        /// allocates nothing. TOOLS.md §2.2.
+        /// </summary>
+        private static void SpillWater(SaveData profile, PlantState tapped, IPlantCatalogue catalogue,
+            long nowUnix, int extraPlots, PlayerXp xp, ref TapResult result)
+        {
+            List<PlantState> plants = profile.Plants;
+
+            foreach (PlantState other in plants)
+            {
+                if (other == tapped) continue;
+                PlantDefinition definition = catalogue.Get(other.DefinitionId);
+                if (definition != null) GrowthSimulator.Advance(other, definition, nowUnix);
+            }
+
+            for (int reached = 0; reached < extraPlots; reached++)
+            {
+                PlantState driest = null;
+                foreach (PlantState other in plants)
+                {
+                    if (other == tapped || other.IsHarvestable) continue;
+                    if (other.WaterLevel01 >= GardenActions.WaterTopUpThreshold) continue;
+                    if (catalogue.Get(other.DefinitionId) == null) continue;
+
+                    if (driest == null
+                        || other.WaterLevel01 < driest.WaterLevel01
+                        || (other.WaterLevel01 == driest.WaterLevel01 && other.PlotIndex < driest.PlotIndex))
+                    {
+                        driest = other;
+                    }
+                }
+
+                // A watered plant is back at 1.0, above the threshold, so the
+                // next pass cannot pick it again.
+                if (driest == null || !GardenActions.Water(driest, catalogue.Get(driest.DefinitionId), nowUnix)) return;
+                RecordWatering(profile, driest, xp, ref result);
+            }
+        }
+
+        /// <summary>XP is the watered plant's crop's, not the tapped plant's.</summary>
+        private static void RecordWatering(SaveData profile, PlantState watered, PlayerXp xp, ref TapResult result)
+        {
+            // The garden has four plots; a save naming a plot outside 0-30 gets
+            // no mask bit rather than a shift that wraps onto a real plot.
+            int plotIndex = watered.PlotIndex;
+            if (plotIndex >= 0 && plotIndex < 31) result.WateredMask |= 1 << plotIndex;
+            result.WateredCount++;
+            profile.Stats.Watered++;
+            Award(profile, RewardCalculator.ForWatering());
+            AddXp(xp, XpTable.CareXp(watered.DefinitionId));
         }
 
         /// <summary>
@@ -113,7 +239,22 @@ namespace LGH.Core
         private static void Award(SaveData profile, Reward reward)
         {
             profile.Points += reward.Points;
-            profile.Coins += reward.Coins;
+            Wallet.Earn(profile, reward.Coins);
+        }
+
+        /// <summary>
+        /// The only place XP is added. Never subtracts, and stops at the cap.
+        /// A null ledger records nothing, so callers that do not track XP yet
+        /// (the shipped screens, until LGH-8 and LGH-11) behave as before.
+        /// </summary>
+        private static void AddXp(PlayerXp xp, int amount)
+        {
+            if (xp == null || amount <= 0) return;
+
+            int room = XpTable.XpCap - xp.Xp;
+            if (room <= 0) return;
+
+            xp.Xp += amount < room ? amount : room;
         }
 
         /// <summary>True if this quiz has been finished at least once before.</summary>
@@ -133,8 +274,12 @@ namespace LGH.Core
         /// pays in full; retakes pay a smaller, points-only reward so practice
         /// stays worthwhile without becoming a coin farm.
         /// Returns what was earned, so the results screen can show it.
+        ///
+        /// XP is flat on a first completion whatever the score, and 0 on a
+        /// retake, so a weaker reader never levels slower (LEVELS.md X9, X10).
         /// </summary>
-        public static Reward CompleteQuiz(SaveData profile, string quizId, int correctCount, int questionCount, long nowUnix)
+        public static Reward CompleteQuiz(SaveData profile, string quizId, int correctCount, int questionCount,
+            long nowUnix, PlayerXp xp = null)
         {
             if (profile == null) return Reward.None;
 
@@ -156,6 +301,7 @@ namespace LGH.Core
                 : RewardCalculator.ForQuiz(correctCount, questionCount);
 
             Award(profile, reward);
+            if (!isRepeat && questionCount > 0) AddXp(xp, XpTable.QuizFirstCompletionXp);
             return reward;
         }
 
