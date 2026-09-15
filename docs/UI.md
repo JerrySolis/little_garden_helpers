@@ -3915,7 +3915,7 @@ them. Level display is LGH-4's, and nothing on this panel shows a level.
 `feature-lgh-2-shop-market-spec` @ `2f53037` (ECONOMY.md from LGH-1). Paths are
 relative to `src/LittleGardenHelpers/Assets/_Project/`.
 [TOOLS.md](TOOLS.md) is LGH-3's, on `feature-lgh-3-tools-spec` @ `0ee3850`.
-[LEVELS.md](LEVELS.md) is LGH-4's draft, uncommitted when this was written.
+[LEVELS.md](LEVELS.md) is LGH-4's, on `feature-lgh-4-level-spec` @ `6ff6560`.
 `Scripts/Core/Shop.cs`, `OwnedTools.cs` and `Inventory.cs` are LGH-5's, on
 `feature-lgh-5-core-economy` @ `fd65587`. Until those merge, the three links
 404 on this branch; the section quotes every number it takes from them, so it
@@ -3979,7 +3979,7 @@ The two cheap routes, both `[XS]`, neither needing layout:
 
 | Route | Cost | Reaches a 6-year-old? | Verdict |
 |---|---|---|---|
-| ~~(a)~~ **Declined.** A resume after ≥ 600 s away shows the menu. `GameManager.OnApplicationPause(true)` stores the pause time; on `(false)`, if 600 s or more have passed **and the state is not `Quiz`** (a lesson in progress is never thrown away), call `GoTo(GameState.MainMenu)` | ~10 lines. Changes §10's "Resume from background: not shown" row | **Yes.** Every return after a real break lands on the chips and the Market button, and a break becomes a session. 600 s is under D18's 15 minutes | **Recommended** |
+| ~~(a)~~ **Declined.** A resume after ≥ 600 s away shows the menu. `GameManager.OnApplicationPause(true)` stores the pause time; on `(false)`, if 600 s or more have passed **and the state is not `Quiz`** (a lesson in progress is never thrown away), call `GoTo(GameState.MainMenu)` | ~10 lines. Changes §10's "Resume from background: not shown" row | **Yes.** Every return after a real break lands on the chips and the Market button, and a break becomes a session. 600 s is under D18's 15 minutes | ~~Recommended~~ Declined (see *Decision* below) |
 | **(b) Android Back on `Garden` → `GoTo(MainMenu)`** | ~10 lines | Rarely. Young children don't know Back exists, and gesture navigation fires it by accident (which is harmless here) | Recommended **as well**. It is the route a teacher and an older child will find |
 | (c) `btn_home` disc in the HUD | `[S]` ½ day, and it re-derives §3, which this section already tightens to 30 units | Yes | Not recommended. It is the only option that costs layout |
 
@@ -4069,9 +4069,6 @@ half-height of 740 clears the floor device by 170.
 | `MarketPanel` | stretch | — | offsets 0 | — | `white`, (0.10, 0.16, 0.12, 0.55), `raycastTarget = true`, **starts inactive** |
 | `Card` | centre | (0.5,0.5) | (0, 0) | **(960, 1480)** | `panel_cream`, Sliced |
 | `Title` | (0.5,1) | (0.5,0.5) | (0, -74) | (620, 80) | TMP **56**, Center, Ink, **"Market"** |
-
-Build order: `BuildMarketPanel` after the last existing panel (`SettingsPanel`
-once it lands), then **`BuildConfirmDialog`**, then `BuildToast` last.
 | `CloseButton` | (1,1) | (0.5,0.5) | (-72, -72) | (120, 120) | `btn_close`, Simple, `preserveAspect` |
 | `WalletChip` | (0.5,1) | (0.5,0.5) | (0, -168) | (400, 64) | empty `RectTransform`, no image — see *Wallet chip* |
 | `SellTab` | (0.5,1) | (0.5,0.5) | **(-224, -290)** | **(432, 132)** | see *Tabs* |
@@ -4082,6 +4079,9 @@ once it lands), then **`BuildConfirmDialog`**, then `BuildToast` last.
 | `BuyNote` | (0.5,1) | (0.5,0.5) | (0, -1256) | (880, 112) | TMP **40**, Center, **Ink 0.80**, `"Tools make your work faster.\nPlants still grow at their own speed."` Buy tab only |
 | `MarketFx` | stretch of `Card` | — | offsets 0 | — | nested `Canvas` + a second `FeedbackLayer`, **last child of `Card`** — see *Motion* |
 | `ConfirmDialog` | stretch | — | offsets 0 | — | **not a child of this panel** — a canvas-level sibling shared with Settings; see *The second confirmation* |
+
+Build order: `BuildMarketPanel` after the last existing panel (`SettingsPanel`
+once it lands), then **`BuildConfirmDialog`**, then `BuildToast` last.
 
 ```
    0 …  34   card margin
@@ -4216,7 +4216,7 @@ stand, with no sixth type step.
 
 Fixed order **Glove, Watering can, Basket**, which is ECONOMY S1-S3's order and
 never reshuffles. Each row shows the **next tier the child does not own**, read
-through `OwnedTools.Owns` (LGH-5 branch; [LEVELS.md](LEVELS.md) §7 settles
+through `OwnedTools.Owns` (LGH-5 branch; [LEVELS.md](LEVELS.md) §10 settles
 storing owned ids rather than tiers). **The can row checks `watering_can_t3`
 first:** owns T3 → max; else owns T2 → offer T3; else offer T2. So a hand-edited
 save holding T3 without T2 shows max, which matches LEVELS' "T3 implies T2".
