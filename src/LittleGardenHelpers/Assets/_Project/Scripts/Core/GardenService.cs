@@ -40,8 +40,10 @@ namespace LGH.Core
     /// which of those the next tap will do.
     ///
     /// This is also the only place gardening and quiz rewards reach the
-    /// profile, so points and coins cannot drift out of step with what
-    /// happened in the garden. Coins go through Wallet.Earn, as Shop.Sell's do.
+    /// profile, so points, coins and XP cannot drift out of step with what
+    /// happened in the garden. Coins go through Wallet.Earn, as Shop.Sell's do;
+    /// XP goes through AddXp, in the same call as the PlayerStats counter it is
+    /// aligned with (docs/LEVELS.md §1.4).
     /// </summary>
     public static class GardenService
     {
@@ -78,12 +80,16 @@ namespace LGH.Core
         /// sale (Shop.Sell). Tools reach GardenActions and never GrowthSimulator,
         /// so no tool changes how a plant grows. docs/TOOLS.md §2.
         ///
-        /// Tiers come from <paramref name="owned"/> because tool tiers are not
-        /// on SaveData until the v4 schema (LGH-8). Null means every tool at
-        /// tier 1, which is exactly <see cref="Tap"/>.
+        /// Tiers come from <paramref name="owned"/> and XP goes to
+        /// <paramref name="xp"/> because neither is on SaveData until the v4
+        /// schema (LGH-8). Null owned means every tool at tier 1; null xp records
+        /// no XP. Both null is exactly <see cref="Tap"/>.
+        ///
+        /// XP is written here and never read: no level changes what a tap does
+        /// (LEVELS.md §0).
         /// </summary>
         public static TapResult TapWithTools(SaveData profile, int plotIndex, IPlantCatalogue catalogue,
-            string seedId, long nowUnix, Inventory basket = null, OwnedTools owned = null)
+            string seedId, long nowUnix, Inventory basket = null, OwnedTools owned = null, PlayerXp xp = null)
         {
             var result = new TapResult { Action = PlotAction.StillGrowing };
             PlantState plant = PlantAt(profile, plotIndex);
@@ -114,6 +120,7 @@ namespace LGH.Core
             {
                 profile.Plants.Remove(plant);
                 profile.Stats.RecordHarvest(plant.DefinitionId);
+                AddXp(xp, XpTable.HarvestXp(plant.DefinitionId));
                 if (basket == null)
                 {
                     Award(profile, RewardCalculator.ForHarvest());
@@ -135,6 +142,7 @@ namespace LGH.Core
                 result.WeedsPulled++;
                 profile.Stats.Weeded++;
                 Award(profile, RewardCalculator.ForWeedRemoved());
+                AddXp(xp, XpTable.CareXp(plant.DefinitionId));
             }
             if (result.WeedsPulled > 0)
             {
@@ -144,9 +152,9 @@ namespace LGH.Core
 
             if (GardenActions.Water(plant, definition, nowUnix))
             {
-                RecordWatering(profile, plant.PlotIndex, ref result);
+                RecordWatering(profile, plant, xp, ref result);
                 int extraPlots = ToolTable.CanPlotsPerWaterTap(ToolTable.TierOf(owned, ToolId.Can)) - 1;
-                if (extraPlots > 0) SpillWater(profile, plant, catalogue, nowUnix, extraPlots, ref result);
+                if (extraPlots > 0) SpillWater(profile, plant, catalogue, nowUnix, extraPlots, xp, ref result);
                 result.Action = PlotAction.Watered;
             }
 
@@ -161,7 +169,7 @@ namespace LGH.Core
         /// allocates nothing. TOOLS.md §2.2.
         /// </summary>
         private static void SpillWater(SaveData profile, PlantState tapped, IPlantCatalogue catalogue,
-            long nowUnix, int extraPlots, ref TapResult result)
+            long nowUnix, int extraPlots, PlayerXp xp, ref TapResult result)
         {
             List<PlantState> plants = profile.Plants;
 
@@ -192,18 +200,21 @@ namespace LGH.Core
                 // A watered plant is back at 1.0, above the threshold, so the
                 // next pass cannot pick it again.
                 if (driest == null || !GardenActions.Water(driest, catalogue.Get(driest.DefinitionId), nowUnix)) return;
-                RecordWatering(profile, driest.PlotIndex, ref result);
+                RecordWatering(profile, driest, xp, ref result);
             }
         }
 
-        private static void RecordWatering(SaveData profile, int plotIndex, ref TapResult result)
+        /// <summary>XP is the watered plant's crop's, not the tapped plant's.</summary>
+        private static void RecordWatering(SaveData profile, PlantState watered, PlayerXp xp, ref TapResult result)
         {
             // The garden has four plots; a save naming a plot outside 0-30 gets
             // no mask bit rather than a shift that wraps onto a real plot.
+            int plotIndex = watered.PlotIndex;
             if (plotIndex >= 0 && plotIndex < 31) result.WateredMask |= 1 << plotIndex;
             result.WateredCount++;
             profile.Stats.Watered++;
             Award(profile, RewardCalculator.ForWatering());
+            AddXp(xp, XpTable.CareXp(watered.DefinitionId));
         }
 
         /// <summary>
@@ -231,6 +242,21 @@ namespace LGH.Core
             Wallet.Earn(profile, reward.Coins);
         }
 
+        /// <summary>
+        /// The only place XP is added. Never subtracts, and stops at the cap.
+        /// A null ledger records nothing, so callers that do not track XP yet
+        /// (the shipped screens, until LGH-8 and LGH-11) behave as before.
+        /// </summary>
+        private static void AddXp(PlayerXp xp, int amount)
+        {
+            if (xp == null || amount <= 0) return;
+
+            int room = XpTable.XpCap - xp.Xp;
+            if (room <= 0) return;
+
+            xp.Xp += amount < room ? amount : room;
+        }
+
         /// <summary>True if this quiz has been finished at least once before.</summary>
         public static bool HasCompletedQuiz(SaveData profile, string quizId)
         {
@@ -248,8 +274,12 @@ namespace LGH.Core
         /// pays in full; retakes pay a smaller, points-only reward so practice
         /// stays worthwhile without becoming a coin farm.
         /// Returns what was earned, so the results screen can show it.
+        ///
+        /// XP is flat on a first completion whatever the score, and 0 on a
+        /// retake, so a weaker reader never levels slower (LEVELS.md X9, X10).
         /// </summary>
-        public static Reward CompleteQuiz(SaveData profile, string quizId, int correctCount, int questionCount, long nowUnix)
+        public static Reward CompleteQuiz(SaveData profile, string quizId, int correctCount, int questionCount,
+            long nowUnix, PlayerXp xp = null)
         {
             if (profile == null) return Reward.None;
 
@@ -271,6 +301,7 @@ namespace LGH.Core
                 : RewardCalculator.ForQuiz(correctCount, questionCount);
 
             Award(profile, reward);
+            if (!isRepeat && questionCount > 0) AddXp(xp, XpTable.QuizFirstCompletionXp);
             return reward;
         }
 
