@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using LGH.Core;
 using TMPro;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using UnityEngine;
 
@@ -56,6 +57,15 @@ namespace LGH.Runtime
         [Tooltip("Mute and \"Start a new garden\". Opened from the menu; its " +
                  "exits go back to the menu, and a reset lands in the garden.")]
         [SerializeField] private SettingsScreen settingsScreen;
+
+        [Header("Market")]
+        [Tooltip("Sell the harvest, buy tool tiers. Opened from the menu; its " +
+                 "exit goes back to the menu. Not built while the economy is off.")]
+        [SerializeField] private MarketScreen marketScreen;
+
+        [Tooltip("MarketFx, the Market card's own pooled coins. Ticked here " +
+                 "beside the garden's layer so no view has its own Update.")]
+        [SerializeField] private FeedbackLayer marketFx;
 
         [Header("Feedback")]
         [Tooltip("Pooled water drops and flying rewards. Optional: without it " +
@@ -181,6 +191,7 @@ namespace LGH.Runtime
             if (previous == GameState.MainMenu && mainMenuScreen != null) mainMenuScreen.Hide();
             if (previous == GameState.Developers && developersScreen != null) developersScreen.Hide();
             if (previous == GameState.Settings && settingsScreen != null) settingsScreen.Hide();
+            if (previous == GameState.Market && marketScreen != null) marketScreen.Hide();
 
             switch (next)
             {
@@ -206,6 +217,9 @@ namespace LGH.Runtime
                     break;
                 case GameState.Settings:
                     OpenSettings();
+                    break;
+                case GameState.Market:
+                    OpenMarket();
                     break;
             }
         }
@@ -323,6 +337,23 @@ namespace LGH.Runtime
             settingsScreen.Open();
         }
 
+        /// <summary>
+        /// Opened from the menu, so a missing panel falls back to the menu. With
+        /// the economy switched off there is no Market to reach, whatever the
+        /// scene holds.
+        /// </summary>
+        private void OpenMarket()
+        {
+            if (marketScreen == null || !EconomySettings.EconomyEnabled)
+            {
+                Debug.LogError("[GardenScreen] Market requested but no market screen is assigned, or the economy is off.");
+                _game.GoTo(GameState.MainMenu);
+                return;
+            }
+
+            marketScreen.Open();
+        }
+
         private void OnDestroy()
         {
             if (_game == null) return;
@@ -408,7 +439,19 @@ namespace LGH.Runtime
             float delta = Time.unscaledDeltaTime;
 
             if (feedbackLayer != null) feedbackLayer.Tick(delta);
+            if (marketFx != null) marketFx.Tick(delta);
             if (butterfly != null) butterfly.Tick(delta);
+
+            // Android Back arrives as the Escape key under the Input System.
+            // On the garden it goes to the menu - the route to the Market for
+            // a child holding a fresh harvest (docs/UI.md §6.10, route (b)).
+            // Every other state ignores it: panels keep their own exits.
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame && _game.CurrentState == GameState.Garden)
+            {
+                AudioManager.Play(SoundId.UiBack);
+                _game.GoTo(GameState.MainMenu);
+            }
 
             if (_messageTimer <= 0f) return;
 

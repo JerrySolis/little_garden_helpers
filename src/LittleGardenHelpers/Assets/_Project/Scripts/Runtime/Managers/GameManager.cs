@@ -12,10 +12,12 @@ namespace LGH.Runtime
     /// Garden for almost all of its life after that, with Quiz, Badges,
     /// Progress and the menu as panels laid over it.
     ///
-    /// Developers and Settings are the panels opened from the menu rather than
-    /// from the garden, and therefore the ones whose exits go back to MainMenu.
-    /// Settings has one further edge: starting a new garden lands in Garden.
-    /// See docs/UI.md §6.1, §6.9 and docs/ARCHITECTURE.md §2.2.
+    /// Developers, Settings and Market are the panels opened from the menu
+    /// rather than from the garden, and therefore the ones whose exits go back
+    /// to MainMenu. Settings has one further edge: starting a new garden lands
+    /// in Garden. Android Back on Garden goes to MainMenu, which is how a child
+    /// reaches the Market to sell what they just picked.
+    /// See docs/UI.md §6.1, §6.9, §6.10 and docs/ARCHITECTURE.md §2.2.
     ///
     /// Append new states; never reorder. Nothing serializes a GameState today,
     /// but the values show up in logs and in anything that reads them by
@@ -30,7 +32,8 @@ namespace LGH.Runtime
         Progress,
         MainMenu,
         Developers,
-        Settings
+        Settings,
+        Market
     }
 
     /// <summary>
