@@ -18,7 +18,12 @@ namespace LGH.Core
         CoinsReached,
         QuizCompleted,
         PerfectQuiz,
-        LessonRead
+        LessonRead,
+        // Serialized as an int in Resources/Content, so append only (GROWTH.md §7.7).
+        /// <summary>Stats.ChallengesCompleted.</summary>
+        ChallengesCompleted,
+        /// <summary>Stats.BestStreakDays.</summary>
+        StreakReached
     }
 
     /// <summary>
@@ -124,6 +129,8 @@ namespace LGH.Core
                 case AchievementCondition.QuizCompleted: return stats.QuizzesCompleted;
                 case AchievementCondition.PerfectQuiz: return stats.PerfectQuizzes;
                 case AchievementCondition.LessonRead: return profile.CompletedLessonIds.Count;
+                case AchievementCondition.ChallengesCompleted: return stats.ChallengesCompleted;
+                case AchievementCondition.StreakReached: return stats.BestStreakDays;
 
                 case AchievementCondition.HarvestedCrop:
                     // An empty or unknown crop id can never be satisfied, rather

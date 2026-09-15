@@ -138,8 +138,12 @@ namespace LGH.Runtime
 
             BuildCatalogue();
 
+            // One save per child (docs/PROFILES.md). Until the picker exists this
+            // never asks: an old profile.json is imported as profile #1, the
+            // first profile in §4 order opens, and a fresh install gets
+            // "Gardener" - so Profile is never null after Awake.
             _store = new FileSaveStore();
-            Profile = _store.Load() ?? SaveData.NewProfile("Gardener", _clock.UtcNowUnix);
+            Profile = _store.LoadStartupProfile(_clock.UtcNowUnix);
 
             CatchUpAllPlants();
         }
@@ -305,7 +309,8 @@ namespace LGH.Runtime
         /// <summary>
         /// Empties every plot and saves at once. Points, badges and everything
         /// else the child has earned stay - GardenService.ResetGarden holds
-        /// that rule and its test proves it. Device-wide until profiles exist.
+        /// that rule and its test proves it. Only the open profile's garden, written
+        /// to only that profile's file.
         /// </summary>
         public void ResetGarden()
         {

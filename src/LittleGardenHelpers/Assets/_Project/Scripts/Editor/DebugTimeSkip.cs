@@ -73,24 +73,37 @@ namespace LGH.EditorTools
         }
 
         /// <summary>
-        /// Out of Play mode there is no GameManager, so the saved profile is
-        /// edited directly. No catch-up is needed: the game advances every
-        /// plant to the present the next time it loads.
+        /// Out of Play mode there is no GameManager, so every saved profile is
+        /// edited directly - there is no "current" gardener on disk. No
+        /// catch-up is needed: the game advances every plant to the present
+        /// the next time it loads. A pre-v4 profile.json is not touched; Play
+        /// once to import it.
         /// </summary>
         private static void SkipOnDisk(long seconds, int hours)
         {
             var store = new FileSaveStore();
-            SaveData profile = store.Load();
-            if (profile == null)
+            long now = new SystemClock().UtcNowUnix;
+            int profiles = 0;
+            int plants = 0;
+
+            foreach (ProfileSummary summary in store.ListProfiles())
+            {
+                SaveData profile = summary.Readable ? store.Load(summary.ProfileId) : null;
+                if (profile == null) continue;
+
+                plants += Age(profile, seconds);
+                store.Save(profile, now);
+                profiles++;
+            }
+
+            if (profiles == 0)
             {
                 Debug.LogWarning("[LGH] Nothing to skip: no saved profile in " +
-                                 Application.persistentDataPath + ". Press Play and plant something first.");
+                                 store.ProfilesDirectory + ". Press Play and plant something first.");
                 return;
             }
 
-            int plants = Age(profile, seconds);
-            store.Save(profile, new SystemClock().UtcNowUnix);
-            Report(plants, hours, "in the saved profile");
+            Report(plants, hours, $"in {profiles} saved profile(s)");
         }
 
         private static int Age(SaveData profile, long seconds)

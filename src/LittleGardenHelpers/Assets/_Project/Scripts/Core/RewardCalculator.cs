@@ -24,6 +24,19 @@ namespace LGH.Core
         public const int PointsPerCorrectAnswer = 5;
         public const int PerfectQuizBonus = 10;
 
+        // Daily jobs: points per docs/GROWTH.md §7.4, coins as repriced by
+        // docs/ECONOMY.md E15-E16 (5 a day, not GROWTH's 10). No XP (LEVELS.md §1.2).
+        public const int PointsPerChallenge = 15;
+        public const int CoinsPerChallenge = 1;
+        public const int AllChallengesBonusPoints = 25;
+        public const int AllChallengesBonusCoins = 2;
+
+        public static Reward ForChallenge() =>
+            new Reward { Points = PointsPerChallenge, Coins = CoinsPerChallenge };
+
+        public static Reward ForAllChallenges() =>
+            new Reward { Points = AllChallengesBonusPoints, Coins = AllChallengesBonusCoins };
+
         public static Reward ForWatering() => new Reward { Points = PointsPerWatering };
 
         public static Reward ForWeedRemoved() => new Reward { Points = PointsPerWeedRemoved };
