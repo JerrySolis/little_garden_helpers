@@ -214,28 +214,49 @@ namespace LGH.Runtime
                 ? (IReadOnlyList<AchievementDefinition>)_achievements.achievements
                 : System.Array.Empty<AchievementDefinition>();
 
-        /// <summary>Raised once per badge, the moment it is earned.</summary>
+        /// <summary>
+        /// Raised once per badge, the moment it is earned, and once per
+        /// level-up with the synthetic definition from <see cref="LevelToast.For"/>.
+        /// </summary>
         public event System.Action<AchievementDefinition> AchievementUnlocked;
 
         /// <summary>
-        /// Awards any badge the profile has just earned and announces it.
+        /// Announces a new level, then any badge the same event earned, and
+        /// saves if either changed the profile (docs/LEVELS.md §6.2).
         /// Call after anything that changes the player's stats; it is cheap and
         /// only fires for genuinely new unlocks.
         /// </summary>
         public void CheckAchievements()
         {
-            if (_achievements == null || Profile == null) return;
+            if (Profile == null) return;
+            bool changed = false;
 
-            List<string> newlyUnlocked = AchievementService.Evaluate(Profile, Achievements, CropIds);
-            if (newlyUnlocked.Count == 0) return;
-
-            foreach (string id in newlyUnlocked)
+            // With the economy off there is no level row to show and no XP
+            // accrues (LEVELS.md, decisions table, D22). LevelAnnounced is left alone
+            // so a migrated child still gets their one "your old work counted"
+            // toast in the build where levels exist. A local, not the const,
+            // so the other branch is not flagged unreachable.
+            bool levelsShown = EconomySettings.EconomyEnabled;
+            int level = levelsShown ? LevelToast.ShouldAnnounce(Profile.Xp.Xp, Profile.LevelAnnounced) : 0;
+            if (level > 0)
             {
-                AchievementDefinition definition = _achievements.Find(id);
-                if (definition != null) AchievementUnlocked?.Invoke(definition);
+                Profile.LevelAnnounced = level;
+                AchievementUnlocked?.Invoke(LevelToast.For(level));
+                changed = true;
             }
 
-            SaveNow();
+            if (_achievements != null)
+            {
+                List<string> newlyUnlocked = AchievementService.Evaluate(Profile, Achievements, CropIds);
+                foreach (string id in newlyUnlocked)
+                {
+                    AchievementDefinition definition = _achievements.Find(id);
+                    if (definition != null) AchievementUnlocked?.Invoke(definition);
+                }
+                if (newlyUnlocked.Count > 0) changed = true;
+            }
+
+            if (changed) SaveNow();
         }
 
         /// <summary>Crop ids, for the "harvest every crop" badge.</summary>

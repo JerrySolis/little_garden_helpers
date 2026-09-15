@@ -21,8 +21,11 @@ namespace LGH.Runtime
         [SerializeField] private TMP_Text titleLabel;
         [SerializeField] private TMP_Text descriptionLabel;
 
-        [Tooltip("Indexed by AchievementDefinition.BadgeStyle: star, badge, heart, coin.")]
+        [Tooltip("Indexed by AchievementDefinition.BadgeStyle: star, badge, heart, coin, level.")]
         [SerializeField] private Sprite[] badgeSprites;
+
+        [Tooltip("Child of the badge icon. Shown only on a level-up, drawing the level on level_badge.")]
+        [SerializeField] private TMP_Text levelNumberLabel;
 
         [Header("Motion")]
         [SerializeField] private float hiddenY = 260f;
@@ -72,6 +75,13 @@ namespace LGH.Runtime
             {
                 int style = Mathf.Clamp(definition.BadgeStyle, 0, badgeSprites.Length - 1);
                 badgeIcon.sprite = badgeSprites[style];
+            }
+
+            if (levelNumberLabel != null)
+            {
+                bool levelUp = definition.BadgeStyle == LevelToast.LevelBadgeStyle;
+                levelNumberLabel.gameObject.SetActive(levelUp);
+                if (levelUp) levelNumberLabel.text = definition.Threshold.ToString();
             }
 
             banner.gameObject.SetActive(true);

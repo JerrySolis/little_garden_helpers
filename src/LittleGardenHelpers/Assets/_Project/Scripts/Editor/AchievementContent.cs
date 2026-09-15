@@ -20,7 +20,8 @@ namespace LGH.EditorTools
     {
         public const string AssetPath = "Assets/_Project/Resources/Content/Achievements.asset";
 
-        // BadgeStyle: 0 star, 1 badge, 2 heart, 3 coin.
+        // BadgeStyle: 0 star, 1 badge, 2 heart, 3 coin. 4 is level_badge, used
+        // only by the level-up toast (LevelToast.LevelBadgeStyle), never here.
         private const int Star = 0;
         private const int Badge = 1;
         private const int Heart = 2;

@@ -127,6 +127,36 @@ namespace LGH.Core
     }
 
     /// <summary>
+    /// docs/LEVELS.md §6.1: what the Progress panel's level row shows, derived
+    /// from XP so the screen only copies strings.
+    /// </summary>
+    public static class LevelRow
+    {
+        public const string TopLevelCaption = "Top level!";
+
+        /// <summary>The number drawn on the badge.</summary>
+        public static string Number(int xp) => LevelCurve.LevelFor(xp).ToString();
+
+        /// <summary>"Level 3: Water Helper".</summary>
+        public static string Title(int xp)
+        {
+            int level = LevelCurve.LevelFor(xp);
+            return "Level " + level + ": " + LevelCurve.Title(level);
+        }
+
+        /// <summary>0..1 into the current level; a full bar at the top level.</summary>
+        public static float Fill(int xp) => LevelCurve.Progress01(xp);
+
+        /// <summary>"17 more to Level 4", or "Top level!".</summary>
+        public static string Caption(int xp)
+        {
+            int level = LevelCurve.LevelFor(xp);
+            if (level == LevelCurve.MaxLevel) return TopLevelCaption;
+            return LevelCurve.XpToNext(xp) + " more to Level " + (level + 1);
+        }
+    }
+
+    /// <summary>
     /// docs/LEVELS.md §6.2: one toast, for the highest level reached, never
     /// one per level crossed. The runtime hook is LGH-11's; the rule is here
     /// so it is testable.
