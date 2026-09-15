@@ -1475,6 +1475,12 @@ namespace LGH.EditorTools
             icon.preserveAspect = true;
             icon.raycastTarget = false;
 
+            // docs/LEVELS.md §6.2: drawn on level_badge's cream centre, which
+            // sits 46/512 below the sprite's middle - hence -11 at 120 units.
+            // AchievementToast shows it only for BadgeStyle 4.
+            TMP_Text levelNumber = MakeLevelNumber(icon.rectTransform);
+            levelNumber.gameObject.SetActive(false);
+
             TMP_Text title = MakeLabel("Title", banner.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f),
                 new Vector2(82, 30), new Vector2(-228, 56), 48, TextAlignmentOptions.Left);
             title.color = Ink;
@@ -1489,6 +1495,7 @@ namespace LGH.EditorTools
             so.FindProperty("badgeIcon").objectReferenceValue = icon;
             so.FindProperty("titleLabel").objectReferenceValue = title;
             so.FindProperty("descriptionLabel").objectReferenceValue = description;
+            so.FindProperty("levelNumberLabel").objectReferenceValue = levelNumber;
             FillBadgeSprites(so.FindProperty("badgeSprites"));
             so.ApplyModifiedPropertiesWithoutUndo();
 
@@ -1496,12 +1503,25 @@ namespace LGH.EditorTools
         }
 
         /// <summary>
+        /// The level drawn on level_badge, for the toast and the Progress row
+        /// alike: TMP 48, Ink, centred on the badge's cream disc.
+        /// </summary>
+        private static TMP_Text MakeLevelNumber(RectTransform badge)
+        {
+            TMP_Text number = MakeLabel("LevelNumber", badge, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0, -11), new Vector2(96, 64), 48, TextAlignmentOptions.Center);
+            number.color = Ink;
+            return number;
+        }
+
+        /// <summary>
         /// Indexed by AchievementDefinition.BadgeStyle. Keep this order in step
-        /// with the constants in AchievementContent.
+        /// with the constants in AchievementContent; index 4 is
+        /// LevelToast.LevelBadgeStyle, the level-up toast's.
         /// </summary>
         private static void FillBadgeSprites(SerializedProperty property)
         {
-            string[] names = { "reward_star", "reward_badge", "reward_heart", "reward_coin" };
+            string[] names = { "reward_star", "reward_badge", "reward_heart", "reward_coin", "level_badge" };
 
             property.arraySize = names.Length;
             for (int i = 0; i < names.Length; i++)
@@ -1523,17 +1543,23 @@ namespace LGH.EditorTools
         /// and this method only lays out the empty frames.
         ///
         /// Card-local vertical budget, card 960 x 1540, measured down from the
-        /// card's top edge. Move any of these and redo the arithmetic:
+        /// card's top edge, with the economy on (docs/LEVELS.md §6.1, Layout
+        /// A). Move any of these and redo the arithmetic:
         ///
         ///   Title            74 .. 114     (Display 56)
         ///   Summary         156 .. 180     (Label 32)
-        ///   Stat grid       228 .. 512     3 x 2 of 280 x 132, spacing 20
-        ///   Crop meter cap  560 .. 600     (Label 32, filled at runtime)
-        ///   Crop meter      616 .. 736     480 x 120
-        ///   Crop shelf      760 .. 960     4 of 208 x 200, spacing 16
-        ///   Quiz caption   1008 .. 1048    (Label 32)
-        ///   Quiz list      1064 .. 1484    3 of 860 x 132, spacing 12
-        ///   card bottom    1540            -> 56 of margin
+        ///   Level row       228 .. 360     860 x 132
+        ///   Stat grid       380 .. 664     3 x 2 of 280 x 132, spacing 20
+        ///   Crop meter cap  712 .. 752     (Label 32, filled at runtime)
+        ///   Crop meter      768 .. 888     480 x 120
+        ///   Crop shelf      912 .. 1112    4 of 208 x 200, spacing 16
+        ///   Quiz caption   1160 .. 1200    (Label 32)
+        ///   Quiz list      1216 .. 1492    2 of 860 x 132, spacing 12
+        ///   card bottom    1540            -> 48 of margin
+        ///
+        /// With the economy off there is no XP (D22) and no level row: every
+        /// row from the stat grid down sits 152 higher and the quiz list keeps
+        /// three rows (1064 .. 1484, 56 of margin), exactly the pre-level panel.
         ///
         /// There is no ScrollRect, exactly as on the badges panel: a fourth
         /// quiz row or a fifth crop would be invisible rather than clipped, so
@@ -1570,11 +1596,15 @@ namespace LGH.EditorTools
             close.image.type = Image.Type.Simple;
             close.image.preserveAspect = true;
 
+            bool levels = EconomyOn;
+            float drop = levels ? 152 : 0;
+            LevelRowParts levelRow = levels ? BuildLevelRow(cardRect) : default;
+
             // Six counters, three across. Read left to right they are the life
             // of one plant - planted, watered, weeded, picked - and then the
             // two learning counts. Each cell is an icon, the number at Heading
             // 48, and one word at Label 32 under it.
-            RectTransform statGrid = MakeGrid("StatGrid", cardRect, new Vector2(0, -228),
+            RectTransform statGrid = MakeGrid("StatGrid", cardRect, new Vector2(0, -228 - drop),
                 new Vector2(880, 284), new Vector2(280, 132), new Vector2(20, 20), 3);
 
             // The one place meter_fill_growth is used. docs/UI.md section 5
@@ -1588,11 +1618,11 @@ namespace LGH.EditorTools
             // Image.Type.Filled does not slice: any other ratio squashes the
             // rounded caps. Same constraint as the plot's 192 x 48 meter.
             TMP_Text meterLabel = MakeLabel("CropMeterLabel", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0, -580), new Vector2(880, 40), 32, TextAlignmentOptions.Center);
+                new Vector2(0, -580 - drop), new Vector2(880, 40), 32, TextAlignmentOptions.Center);
             meterLabel.color = Ink;
 
             Image meterFrame = MakeImage("CropMeter", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0, -676), new Vector2(480, 120));
+                new Vector2(0, -676 - drop), new Vector2(480, 120));
             meterFrame.sprite = ArtPack.Load("meter_frame");
             meterFrame.type = Image.Type.Simple;
             meterFrame.preserveAspect = false;
@@ -1611,22 +1641,26 @@ namespace LGH.EditorTools
             // its seed sprite rather than a greyed ripe one - a sprite swap
             // instead of a tint, and truer: the eggplant is not locked, it is
             // not grown yet.
-            RectTransform cropGrid = MakeGrid("CropShelf", cardRect, new Vector2(0, -760),
+            RectTransform cropGrid = MakeGrid("CropShelf", cardRect, new Vector2(0, -760 - drop),
                 new Vector2(880, 200), new Vector2(208, 200), new Vector2(16, 0), 4);
 
             TMP_Text quizCaption = MakeLabel("QuizCaption", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0, -1028), new Vector2(880, 40), 32, TextAlignmentOptions.Center);
+                new Vector2(0, -1028 - drop), new Vector2(880, 40), 32, TextAlignmentOptions.Center);
             quizCaption.text = "My last quizzes";
             quizCaption.color = Ink;
 
-            RectTransform quizList = MakeGrid("QuizList", cardRect, new Vector2(0, -1064),
-                new Vector2(860, 420), new Vector2(860, 132), new Vector2(0, 12), 1);
+            RectTransform quizList = MakeGrid("QuizList", cardRect, new Vector2(0, -1064 - drop),
+                new Vector2(860, levels ? 276 : 420), new Vector2(860, 132), new Vector2(0, 12), 1);
 
             var screen = backdrop.gameObject.AddComponent<ProgressScreen>();
             var so = new SerializedObject(screen);
             so.FindProperty("panel").objectReferenceValue = backdrop.gameObject;
             so.FindProperty("closeButton").objectReferenceValue = close;
             so.FindProperty("summaryLabel").objectReferenceValue = summary;
+            so.FindProperty("levelNumberLabel").objectReferenceValue = levelRow.Number;
+            so.FindProperty("levelTitleLabel").objectReferenceValue = levelRow.Title;
+            so.FindProperty("levelFill").objectReferenceValue = levelRow.Fill;
+            so.FindProperty("levelCaptionLabel").objectReferenceValue = levelRow.Caption;
             so.FindProperty("statGrid").objectReferenceValue = statGrid;
             so.FindProperty("statCellSprite").objectReferenceValue = ArtPack.Load("button_cream");
             FillStatIcons(so.FindProperty("statIcons"));
@@ -1642,6 +1676,75 @@ namespace LGH.EditorTools
 
             backdrop.gameObject.SetActive(false);
             return screen;
+        }
+
+        private struct LevelRowParts
+        {
+            public TMP_Text Number;
+            public TMP_Text Title;
+            public Image Fill;
+            public TMP_Text Caption;
+        }
+
+        /// <summary>
+        /// docs/LEVELS.md §6.1's LevelRow: badge with the level on it, "Level
+        /// {n}: {Title}", a 192 x 48 meter and the "k more to Level n+1"
+        /// caption. ProgressScreen fills all four at runtime.
+        /// </summary>
+        private static LevelRowParts BuildLevelRow(RectTransform cardRect)
+        {
+            // pixelsPerUnitMultiplier 2: at 1, button_cream's 64-unit borders
+            // eat a 132-tall row, the same fix every 120-132 row has (UI.md
+            // §BadgesPanel).
+            Image row = MakeImage("LevelRow", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, -228), new Vector2(860, 132), pivotY: 1f);
+            row.sprite = ArtPack.Load("button_cream");
+            row.type = Image.Type.Sliced;
+            row.pixelsPerUnitMultiplier = 2f;
+            row.color = Color.white;
+            row.raycastTarget = false;
+            RectTransform rowRect = row.rectTransform;
+
+            Image badge = MakeImage("LevelBadge", rowRect, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                new Vector2(16, 0), new Vector2(120, 120), pivotX: 0f);
+            badge.sprite = ArtPack.Load("level_badge");
+            badge.type = Image.Type.Simple;
+            badge.preserveAspect = true;
+            badge.raycastTarget = false;
+
+            TMP_Text number = MakeLevelNumber(badge.rectTransform);
+
+            // Offsets (152, 4) .. (-24, 60) as a centre and size on a
+            // horizontally stretched anchor, the shape MakeLabel takes.
+            TMP_Text title = MakeLabel("LevelTitle", rowRect, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f),
+                new Vector2(64, 32), new Vector2(-176, 56), 40, TextAlignmentOptions.Left);
+            title.overflowMode = TextOverflowModes.Ellipsis;
+            title.color = Ink;
+
+            // 192 x 48 is the plot meter's 4:1: Filled does not slice.
+            Image meterFrame = MakeImage("LevelMeter", rowRect, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                new Vector2(152, -30), new Vector2(192, 48), pivotX: 0f);
+            meterFrame.sprite = ArtPack.Load("meter_frame");
+            meterFrame.type = Image.Type.Simple;
+            meterFrame.preserveAspect = false;
+            meterFrame.raycastTarget = false;
+
+            Image fill = MakeImage("Fill", meterFrame.rectTransform, Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero, stretch: true);
+            fill.sprite = ArtPack.Load("meter_fill_level");
+            fill.type = Image.Type.Filled;
+            fill.fillMethod = Image.FillMethod.Horizontal;
+            fill.fillOrigin = (int)Image.OriginHorizontal.Left;
+            fill.fillAmount = 0f;
+            fill.raycastTarget = false;
+
+            // Offsets (360, -58) .. (-24, -2). The caption is what tells a full
+            // bar from an empty one in greyscale (LEVELS.md §8.1) - keep it.
+            TMP_Text caption = MakeLabel("LevelCaption", rowRect, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f),
+                new Vector2(168, -30), new Vector2(-384, 56), 32, TextAlignmentOptions.Left);
+            caption.color = Ink;
+
+            return new LevelRowParts { Number = number, Title = title, Fill = fill, Caption = caption };
         }
 
         /// <summary>

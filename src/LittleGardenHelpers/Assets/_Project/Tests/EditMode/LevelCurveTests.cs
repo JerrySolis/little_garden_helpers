@@ -224,5 +224,34 @@ namespace LGH.Tests
             Assert.AreEqual("You are a Garden Master now.", top.Description);
             Assert.LessOrEqual(top.Title.Length, 9);
         }
+
+        // ---- The Progress panel row (§6.1, §6.3) ----------------------
+
+        [TestCase(0, "1", "Level 1: New Gardener", 0f, "3 more to Level 2", TestName = "LevelRow_FreshProfile")]
+        [TestCase(3, "2", "Level 2: Seed Planter", 0f, "32 more to Level 3", TestName = "LevelRow_FirstLevelUp")]
+        [TestCase(58, "3", "Level 3: Water Helper", 23f / 40f, "17 more to Level 4", TestName = "LevelRow_MidLevel")]
+        [TestCase(75, "4", "Level 4: Weed Puller", 0f, "55 more to Level 5", TestName = "LevelRow_ExactlyOnThreshold")]
+        [TestCase(1199, "9", "Level 9: Harvest Hero", 399f / 400f, "1 more to Level 10", TestName = "LevelRow_OneShortOfTop")]
+        [TestCase(1200, "10", "Level 10: Garden Master", 1f, "Top level!", TestName = "LevelRow_MaxLevel")]
+        [TestCase(1250, "10", "Level 10: Garden Master", 1f, "Top level!", TestName = "LevelRow_PastMaxKeepsFullBar")]
+        [TestCase(-5, "1", "Level 1: New Gardener", 0f, "3 more to Level 2", TestName = "LevelRow_CorruptNegativeXp")]
+        public void LevelRow_EveryState(int xp, string number, string title, float fill, string caption)
+        {
+            Assert.AreEqual(number, LevelRow.Number(xp));
+            Assert.AreEqual(title, LevelRow.Title(xp));
+            Assert.AreEqual(fill, LevelRow.Fill(xp), 1e-6f);
+            Assert.AreEqual(caption, LevelRow.Caption(xp));
+        }
+
+        [Test]
+        public void LevelRow_LongestTitleFitsTheSpecBudget()
+        {
+            int longest = 0;
+            for (int level = 1; level <= LevelCurve.MaxLevel; level++)
+            {
+                longest = System.Math.Max(longest, LevelRow.Title(LevelCurve.XpToReach(level)).Length);
+            }
+            Assert.AreEqual(23, longest, "\"Level 10: Garden Master\" is §6.1's measured longest line");
+        }
     }
 }

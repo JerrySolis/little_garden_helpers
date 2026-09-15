@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using LGH.Core;
 using TMPro;
@@ -29,6 +30,15 @@ namespace LGH.Runtime
         [SerializeField] private GameObject panel;
         [SerializeField] private Button closeButton;
         [SerializeField] private TMP_Text summaryLabel;
+
+        [Header("My level (docs/LEVELS.md §6.1)")]
+        [Tooltip("Left empty by the builder when the economy is off: no row, three quiz rows.")]
+        [SerializeField] private TMP_Text levelNumberLabel;
+        [SerializeField] private TMP_Text levelTitleLabel;
+
+        [Tooltip("meter_fill_level. Image.Type.Filled, horizontal, from the left.")]
+        [SerializeField] private Image levelFill;
+        [SerializeField] private TMP_Text levelCaptionLabel;
 
         [Header("What I have done")]
         [SerializeField] private RectTransform statGrid;
@@ -69,8 +79,15 @@ namespace LGH.Runtime
             "Planted", "Watered", "Weeded", "Picked", "Quizzes", "Perfect"
         };
 
-        /// <summary>How many past attempts the quiz list has room for.</summary>
-        private const int MaxQuizRows = 3;
+        /// <summary>
+        /// How many past attempts the quiz list has room for: the level row
+        /// takes the third row's height (docs/LEVELS.md §6.1, Layout A).
+        /// </summary>
+        private int MaxQuizRows => levelTitleLabel != null ? 2 : 3;
+
+        private const float LevelFillSeconds = 0.3f;
+
+        private Coroutine _levelFillTween;
 
         // The art pack's ink, #3A3226. Kept in step with SampleGardenBuilder,
         // SeedPicker and AchievementsScreen; see docs/UI.md §1.
@@ -124,6 +141,7 @@ namespace LGH.Runtime
         /// <summary>Actually hides the panel. Driven by the state change.</summary>
         public void Hide()
         {
+            StopLevelFillTween();
             if (panel != null) panel.SetActive(false);
         }
 
@@ -138,10 +156,54 @@ namespace LGH.Runtime
             SaveData profile = _game.Profile;
             PlayerStats stats = profile.Stats;
 
+            BuildLevel(profile.Xp.Xp);
             BuildSummary(stats);
             BuildStats(stats);
             BuildCrops(stats);
             BuildQuizzes(profile.QuizHistory);
+        }
+
+        /// <summary>
+        /// The level row. The words come from LevelRow in Core; this only
+        /// copies them and eases the bar in from empty, so the child sees it
+        /// fill rather than finding it already full.
+        /// </summary>
+        private void BuildLevel(int xp)
+        {
+            if (levelTitleLabel == null) return;
+
+            if (levelNumberLabel != null) levelNumberLabel.text = LevelRow.Number(xp);
+            levelTitleLabel.text = LevelRow.Title(xp);
+            if (levelCaptionLabel != null) levelCaptionLabel.text = LevelRow.Caption(xp);
+
+            if (levelFill == null) return;
+            StopLevelFillTween();
+            levelFill.fillAmount = 0f;
+            _levelFillTween = StartCoroutine(TweenLevelFill(LevelRow.Fill(xp)));
+        }
+
+        /// <summary>300 ms, ease-out, unscaled. Deactivating the panel stops it.</summary>
+        private IEnumerator TweenLevelFill(float target)
+        {
+            float elapsed = 0f;
+            while (elapsed < LevelFillSeconds)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(elapsed / LevelFillSeconds);
+                t = 1f - (1f - t) * (1f - t);
+                levelFill.fillAmount = target * t;
+                yield return null;
+            }
+
+            levelFill.fillAmount = target;
+            _levelFillTween = null;
+        }
+
+        private void StopLevelFillTween()
+        {
+            if (_levelFillTween == null) return;
+            StopCoroutine(_levelFillTween);
+            _levelFillTween = null;
         }
 
         /// <summary>
