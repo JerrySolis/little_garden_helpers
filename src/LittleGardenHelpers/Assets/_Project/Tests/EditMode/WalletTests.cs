@@ -104,6 +104,62 @@ namespace LGH.Tests
         }
 
         [Test]
+        public void Earn_AddsAndReturnsTheAmount()
+        {
+            SaveData profile = ProfileWith(FixtureBalance);
+
+            Assert.AreEqual(FixtureCost, Wallet.Earn(profile, FixtureCost));
+            Assert.AreEqual(FixtureBalance + FixtureCost, profile.Coins);
+        }
+
+        [Test]
+        public void Earn_PastTheCap_StopsAtTheCapAndReturnsWhatFit()
+        {
+            SaveData profile = ProfileWith(EconomyTable.WalletCap - 3);
+
+            Assert.AreEqual(3, Wallet.Earn(profile, FixtureCost));
+            Assert.AreEqual(EconomyTable.WalletCap, profile.Coins);
+            Assert.AreEqual(0, Wallet.Earn(profile, FixtureCost));
+            Assert.AreEqual(EconomyTable.WalletCap, profile.Coins);
+        }
+
+        [Test]
+        public void Earn_IntMaxValue_NeverOverflows()
+        {
+            SaveData profile = ProfileWith(FixtureBalance);
+
+            Wallet.Earn(profile, int.MaxValue);
+
+            Assert.AreEqual(EconomyTable.WalletCap, profile.Coins);
+        }
+
+        [Test]
+        public void Earn_BalanceAlreadyAboveCap_IsNeverTakenAway()
+        {
+            // Coins a child holds are never confiscated (ECONOMY.md §8), cap or not.
+            SaveData profile = ProfileWith(EconomyTable.WalletCap + 5);
+
+            Assert.AreEqual(0, Wallet.Earn(profile, FixtureCost));
+            Assert.AreEqual(EconomyTable.WalletCap + 5, profile.Coins);
+        }
+
+        [TestCase(0)]
+        [TestCase(-5)]
+        public void Earn_NonPositiveAmount_ChangesNothing(int amount)
+        {
+            SaveData profile = ProfileWith(FixtureBalance);
+
+            Assert.AreEqual(0, Wallet.Earn(profile, amount));
+            Assert.AreEqual(FixtureBalance, profile.Coins);
+        }
+
+        [Test]
+        public void Earn_NullProfile_ReturnsZeroWithoutThrowing()
+        {
+            Assert.AreEqual(0, Wallet.Earn(null, FixtureCost));
+        }
+
+        [Test]
         public void TrySpend_RepeatedUntilBroke_StopsAtTheLastAffordablePurchase()
         {
             SaveData profile = ProfileWith(FixtureBalance);
