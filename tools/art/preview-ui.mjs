@@ -57,7 +57,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { doc, circle, star, at, stack, OUTLINE } from './lib/svg.mjs';
+import { doc } from './lib/svg.mjs';
 import { C, INK } from './lib/palette.mjs';
 import { uiSprites } from './sprites/ui.mjs';
 import { iconSprites } from './sprites/icons.mjs';
@@ -966,22 +966,6 @@ function settingsPanel() {
 // it is opened from.
 // ---------------------------------------------------------------------------
 
-/**
- * PREVIEW-ONLY copy of docs/TOOLS.md §6's tier pips (LGH-3). They are not in
- * the pack: LGH-12 adds them to sprites/icons.mjs. Drawn here so the shop row
- * can be judged at true size with the pips it will actually carry. Delete this
- * and use get('tier_pip_on') once LGH-12 lands.
- */
-function pip(on, x, y, size) {
-  const S = 512;
-  const M = 256;
-  const disc = circle(M, M, 230, { fill: C.cream, sw: OUTLINE * 2.4 });
-  const body = on
-    ? stack(disc, at(M, M + 14, 0, 1, star(196, { fill: C.gold, sw: OUTLINE * 2.4 })))
-    : stack(disc, at(M, M + 14, 0, 1, star(196, { fill: C.creamDark, stroke: null })));
-  return `<g transform="translate(${x} ${y}) scale(${size / S})">${body}</g>`;
-}
-
 function shopPanel() {
   const arg = (k, dflt) => {
     const a = process.argv.find((v) => v.startsWith(`${k}=`));
@@ -1100,9 +1084,10 @@ function shopPanel() {
     // Pips: icon / 3 = 52, overhanging the 160 icon's bottom-right by 8, 4
     // apart - TOOLS.md §6.1's rule at this row's icon size. Last slot centred
     // at row x 158, the one before at 102; bottom edge at row y 194.
+    // tier_pip_on / tier_pip_off are pack sprites since LGH-12.
     for (let s = 0; s < slots; s++) {
       const cx = 158 - (slots - 1 - s) * 56;
-      parts.push(pip(s < filled, X0 + cx - 26, y0 + 142, 52));
+      parts.push(fit(s < filled ? 'tier_pip_on' : 'tier_pip_off', X0 + cx - 26, y0 + 142, 52, 52));
     }
     parts.push(midText(title, X0 + 196, y0 + 58, 40, 'start'));
     if (effect) {

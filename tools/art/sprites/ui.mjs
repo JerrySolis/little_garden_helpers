@@ -337,6 +337,14 @@ export function uiSprites() {
       body: meterFill(C.water, C.waterLight) },
     { name: 'meter_fill_growth', group: 'UI', note: 'Growth progress fill', w: S, h: 128, out: 512,
       body: meterFill(C.leaf, C.leafLight) },
+    // Outlined, unlike the water and growth fills: gold on the creamDark track is
+    // 1.12:1 and vanishes in greyscale. The INK edge is what shows how far it
+    // fills (LGH-12; docs/LEVELS.md §8).
+    { name: 'meter_fill_level', group: 'UI', note: 'Gardener level progress fill', w: S, h: 128, out: 512,
+      body: stack(
+        rect(22, 22, S - 44, 84, 42, { fill: C.gold, sw: OUTLINE * 1.2 }),
+        rect(40, 34, S - 80, 20, 10, { fill: C.goldLight, stroke: null, opacity: 0.8 }),
+      ) },
 
     // --- round icon buttons ---------------------------------------------
     { name: 'btn_close', group: 'UI', note: 'Close', w: S, h: S, out: 256,
