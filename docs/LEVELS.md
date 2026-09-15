@@ -771,11 +771,31 @@ and two toasts (Level 4, Level 10). **Re-rendered and re-inspected on
 2026-09-14** (`preview-levels.mjs`): the row at 0.703 in colour and greyscale
 and the toasts at 0.703 in colour and greyscale; the findings below still hold.
 
-**Why no PNG is committed here, unlike LGH-2.** `UI.md` §6.10 committed its
-`docs/art/shop-*-preview.png` because every sprite it drew is already in the
-pack. These two sprites are not (LGH-12 adds them), so a committed preview
-would show art the pack cannot rebuild. The previews stay in the session
-scratchpad; LGH-12 renders the real ones after adding the entries.
+**Committed previews (LGH-12, 2026-09-15).** Both sprites are now in the pack,
+so the real previews are committed, rendered from the pack by
+`tools/art/preview-ui.mjs` at 0.703, colour and greyscale:
+
+| State | Colour | Greyscale |
+|---|---|---|
+| Row, fresh (0 XP) | ![](art/level-row-xp0-preview.png) | ![](art/level-row-xp0-grey-preview.png) |
+| Row, mid (58 XP) | ![](art/level-row-xp58-preview.png) | ![](art/level-row-xp58-grey-preview.png) |
+| Row, top (1250 XP) | ![](art/level-row-xp1250-preview.png) | ![](art/level-row-xp1250-grey-preview.png) |
+| Toast, Level 4 | ![](art/level-toast-4-preview.png) | ![](art/level-toast-4-grey-preview.png) |
+| Toast, Level 10 | ![](art/level-toast-10-preview.png) | ![](art/level-toast-10-grey-preview.png) |
+
+Regenerate with `node preview-ui.mjs level xp=58 0.703 [grey]` and
+`node preview-ui.mjs level-toast n=10 0.703 [grey]`. What the committed
+renders show, beyond the findings below:
+
+- **Greyscale, full vs empty bar:** the mid state's fill edge is clear, but a
+  full bar and an empty one differ only by the fill's inner outline, which is
+  faint at 0.703. The caption ("Top level!" / "3 more to Level 2") is what
+  separates them, as the last finding already relies on; LGH-11 must not drop
+  the caption.
+- **The sprout** reaches the row's top outline at 0.703 (badge top at row y 6).
+  The 120 badge is centred in the 132 row with 6 either side, so this is the
+  spec as written, and it reads as the sprout growing past the edge rather
+  than a clip. No change recommended.
 
 - **At 84 px** the number is the dominant shape; "10" fits the cream centre with
   about 11 units either side. A first version with a smaller disc crowded "10"

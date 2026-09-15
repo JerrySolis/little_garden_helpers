@@ -26,6 +26,9 @@
  *   node preview-ui.mjs shop tab=buy the Market panel (tab=sell|buy,
  *                                    state=bonus|empty|poor|t2|owned,
  *                                    step=confirm|menu) - UI.md section 6.10
+ *   node preview-ui.mjs level xp=58  the Progress panel's level row (xp=0|58|1250)
+ *   node preview-ui.mjs level-toast n=4   the level-up toast (n=1..10)
+ *                                    - LEVELS.md section 6; grey adds -grey
  *
  * Arguments are order-free: a number is the scale, "grey" is greyscale, and
  * "menu", "credits", "loading", "beta", "beta-boy", "splash" or "quiz" picks a
@@ -1140,6 +1143,98 @@ function shopPanel() {
 }
 
 // ---------------------------------------------------------------------------
+// Gardener level - docs/LEVELS.md section 6 (LGH-4, LGH-11), art from LGH-12
+//
+//   node preview-ui.mjs level xp=0        the Progress panel's level row, fresh
+//   node preview-ui.mjs level xp=58       ...mid level (Level 3, 23/40)
+//   node preview-ui.mjs level xp=1250     ...past the top level
+//   node preview-ui.mjs level-toast n=4   the level-up toast over the garden
+//   node preview-ui.mjs level-toast n=10  ...the longest title
+//
+// The curve and titles are LevelCurve's (Scripts/Core/Levels.cs), copied so
+// the preview needs no build; LEVELS.md section 7.1 holds the same numbers.
+// ---------------------------------------------------------------------------
+
+const XP_TO_REACH = [0, 3, 35, 75, 130, 210, 340, 520, 800, 1200];
+const LEVEL_TITLES = ['New Gardener', 'Seed Planter', 'Water Helper', 'Weed Puller', 'Sprout Helper',
+  'Plant Keeper', 'Green Grower', 'Crop Farmer', 'Harvest Hero', 'Garden Master'];
+const levelFor = (xp) => XP_TO_REACH.filter((t) => Math.max(0, xp) >= t).length;
+
+const argValue = (k, dflt) => {
+  const a = process.argv.find((v) => v.startsWith(`${k}=`));
+  return a ? a.slice(k.length + 1) : dflt;
+};
+
+/** The level number TMP draws on level_badge: centre (0, -11) of a 120 icon. */
+function levelBadge(x, iconTop, n) {
+  return [
+    fit('level_badge', x, iconTop, 120, 120),
+    midText(String(n), x + 60, iconTop + 60 + 11, 48),
+  ].join('\n');
+}
+
+function levelRow() {
+  const xp = Number(argValue('xp', '0'));
+  const n = levelFor(xp);
+  const top = n === XP_TO_REACH.length;
+  const progress = top ? 1 : (xp - XP_TO_REACH[n - 1]) / (XP_TO_REACH[n] - XP_TO_REACH[n - 1]);
+
+  const parts = gardenScreen();
+  parts.push(`<rect width="${W}" height="${H}" fill="rgb(26,41,31)" fill-opacity="0.55"/>`);
+
+  // Card 960 x 1540, centred: left 60, top 190. Layout A, section 6.1.
+  const L = 60;
+  const T = 960 - 1540 / 2;
+  parts.push(slice('panel_cream', L, T, 960, 1540, SLICE.panel_cream));
+  parts.push(midText('My Work', 540, T + 74, 56));
+  // ProgressScreen's summary; the job counts are illustrative, not derived.
+  const jobs = xp === 0 ? 0 : xp < 1200 ? 34 : 612;
+  parts.push(midText(jobs === 0 ? 'Your garden is waiting for you!' : `You have done ${jobs} garden jobs`,
+    540, T + 156, 32, 'middle', MUTED));
+  parts.push(fit('btn_close', L + 828, T + 12, 120, 120));
+
+  // LevelRow: 860 x 132 at card-local 228; its vertical middle is row y 66.
+  const RX = L + 50;
+  const RY = T + 228;
+  parts.push(slice('button_cream', RX, RY, 860, 132, SLICE.button_cream, 2));
+  parts.push(levelBadge(RX + 16, RY + 6, n));
+  parts.push(midText(`Level ${n}: ${LEVEL_TITLES[n - 1]}`, RX + 152, RY + 34, 40, 'start'));
+
+  // LevelMeter 192 x 48 at (152, -30): meter_frame, then the Filled child.
+  const id = 'levelFill';
+  parts.push(stretch('meter_frame', RX + 152, RY + 72, 192, 48));
+  parts.push(`<clipPath id="${id}"><rect x="${RX + 152}" y="${RY + 72}" width="${192 * progress}" height="48"/></clipPath>`);
+  parts.push(`<g clip-path="url(#${id})">${stretch('meter_fill_level', RX + 152, RY + 72, 192, 48)}</g>`);
+  parts.push(midText(top ? 'Top level!' : `${XP_TO_REACH[n] - xp} more to Level ${n + 1}`,
+    RX + 360, RY + 96, 32, 'start'));
+
+  // Context only, so the row is judged against its neighbours: the stat grid's
+  // six empty cells, moved down to card-local 380 by this layout.
+  for (let i = 0; i < 6; i++) {
+    const cx = L + 40 + (i % 3) * 300;
+    const cy = T + 380 + Math.floor(i / 3) * 152;
+    parts.push(slice('button_cream', cx, cy, 280, 132, SLICE.button_cream, 2));
+  }
+  return parts;
+}
+
+function levelToast() {
+  const n = Math.min(10, Math.max(1, Number(argValue('n', '4'))));
+  const parts = gardenScreen();
+
+  // AchievementToast at its shown position: banner 880 x 200, top edge 170
+  // below the canvas top (shownY -170, pivot y 1), centred, so left 100.
+  const BX = 100;
+  const BY = 170;
+  parts.push(slice('panel_cream', BX, BY, 880, 200, SLICE.panel_cream));
+  parts.push(levelBadge(BX + 44, BY + 40, n));
+  // Title and description wells: 652 wide, left 196, centres at 70 and 128.
+  parts.push(midText(`Level ${n}!`, BX + 196, BY + 70, 48, 'start'));
+  parts.push(midText(`You are a ${LEVEL_TITLES[n - 1]} now.`, BX + 196, BY + 128, 32, 'start', MUTED));
+  return parts;
+}
+
+// ---------------------------------------------------------------------------
 
 const args = process.argv.slice(2);
 const grey = args.includes('grey');
@@ -1168,6 +1263,12 @@ const SCREENS = {
     const statePart = v('state', 'default') === 'default' ? '' : `-${v('state', 'default')}`;
     return `shop-${v('tab', 'sell')}${statePart}${stepPart}-preview.png`;
   })()],
+  // One file per state, and a -grey suffix, because LEVELS.md section 8.1's
+  // finding is a greyscale one: the colour and grey files are the comparison.
+  level: [levelRow,
+    `level-row-xp${(args.find((a) => a.startsWith('xp=')) ?? 'xp=0').slice(3)}${args.includes('grey') ? '-grey' : ''}-preview.png`],
+  'level-toast': [levelToast,
+    `level-toast-${(args.find((a) => a.startsWith('n=')) ?? 'n=4').slice(2)}${args.includes('grey') ? '-grey' : ''}-preview.png`],
   // Named after the mark, so `mark=app_mark` does not overwrite the publisher
   // logo's preview - the two files side by side are the sequence check.
   splash: [splashScreen,
