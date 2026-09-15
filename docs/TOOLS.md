@@ -70,7 +70,9 @@ public static class ToolTable
 }
 ```
 
-Tier storage is `ToolTiers` in `SaveData` v4 (LGH-8, per profile). `Clamp`
+Tier storage is `OwnedTools` (the shop ids bought) in `SaveData` v4 (LGH-8,
+per profile); the tier is derived from it, per [LEVELS.md](LEVELS.md) §10 and
+LGH-5's `Scripts/Core/OwnedTools.cs`. (An earlier draft stored `ToolTiers`.) `Clamp`
 makes a hand-edited or corrupt save safe: tier 0 plays as T1, tier 9 as max. A
 save with can T3 and no record of T2 plays as T3 (T3 implies T2; `Buy` already
 refuses T3 without T2, `ECONOMY.md` S4).
@@ -178,7 +180,8 @@ public struct TapResult
     public int WeedsPulled;     // 0..2
 }
 
-// New: reads tiers from the profile (ToolTiers, LGH-8).
+// New: reads tiers from the owned shop ids (OwnedTools; persisted by LGH-8).
+// As built in LGH-6 the tap takes `OwnedTools owned` rather than a SaveData profile.
 public static TapResult TapWithTools(SaveData profile, int plotIndex,
     IPlantCatalogue catalogue, string seedId, long nowUnix);
 
@@ -302,7 +305,7 @@ growth at all. It speeds up the child's shopping, not the plant.
 | Test | Asserts |
 |---|---|
 | **`ToolLaw_EffectiveGrowthUnchanged_AllToolsMax`** (the named test) | for identical `PlantState` + `PlantDefinition` + `nowUnix`, `Advance` output with every tool at max tier equals the output with every tool at T1 |
-| `ToolLaw_GrowthSimulatorHasNoToolInput` | reflection: no `GrowthSimulator` method and no `PlantDefinition` field has a type or name from `ToolId` / `ToolTiers` |
+| `ToolLaw_GrowthSimulatorHasNoToolInput` | reflection: no `GrowthSimulator` method and no `PlantDefinition` field has a type or name from `ToolId` / `OwnedTools` |
 | `CropAssetTests` G > max(D, S) | passes **untouched** (no tool data in crop assets) |
 | `Can_Spill_NeverChangesStageWeedsOrPlanting` | after any can tap, every plot's `StageIndex`, `SecondsIntoStage`, `WeedCount`, `IsHarvestable` and plant presence equal the Advance-only control |
 | `Can_T3_FourThirsty_WatersFour_Pays8` | 4 plots < 0.9: `WateredCount 4`, points +8, `Stats.Watered +4` |
@@ -406,8 +409,9 @@ set the precedent at 1.4x.
 
 ### 6.1 Layout contract (the numbers LGH-2 places)
 
-Assumption, stated because LGH-2 has not fixed the shop row: **tool icon
-120 x 120 units.** If LGH-2 picks another size, scale the pip to icon / 3.
+**Superseded by LGH-2 (UI.md §6.10): the shop row icon is 160 x 160 units and
+the pip 52 x 52.** The values below were written against an assumed 120 icon /
+40 pip; apply icon / 3 and UI.md §6.10 wins on any number that differs.
 
 | Element | Value |
 |---|---|
@@ -573,7 +577,7 @@ four thirsty plots with a harvest in the same second.
    small size separate them, and "stars as a rating" is familiar to children;
    the pip-reading measure in §9 checks it. Fallback: a filled gold dot pip,
    same layout, one sprite body change.
-3. **LGH-2's icon size.** §6.1 assumes 120 units. The pip is icon / 3 at any size.
+3. **LGH-2's icon size.** Settled: UI.md §6.10 uses a 160 icon with 52 pips (§6.1).
 4. **`ECONOMY.md` §1.2's "effect owned by LGH-3" column** can link here once
    PR #13 is merged; not edited in this branch to avoid merge noise.
 
