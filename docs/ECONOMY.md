@@ -255,9 +255,8 @@ section is the first thing to redo.
 
 ## 7. Rules that are not numbers
 
-1. **Prices are visible before any tap**: on the shop row, on the market row,
-   and for a tool locked behind a level (LGH-4), the price and the level both
-   show.
+1. **Prices are visible before any tap**: on the shop row and on the market
+   row. (No tool is locked behind a level: LEVELS.md §4, decision O1.)
 2. **Buying: one plain confirmation** ("Buy the glove for 10?" / Yes / No). No
    countdown, no "are you sure you want to miss out". The reconciliation with
    UI.md §6.9's "one confirmation" stance is LGH-2's job.
@@ -274,9 +273,9 @@ section is the first thing to redo.
 7. **Everything per profile** (D9): balance, lifetime coins, basket and tool
    tiers live in `profiles/<id>.json`. Deleting a profile deletes its wallet;
    nothing transfers between profiles.
-8. **Levels (LGH-4) may gate a tool tier, never a crop or plot.** If LGH-4
-   gates a tier later than §9's purchase session for it, pacing moves and §9 is
-   re-run; the coins simply wait.
+8. **Levels (LGH-4) gate nothing: no tool tier, crop or plot.** LEVELS.md §4
+   (decision O1) unlocks every tier at Level 1, so §9's purchase pacing is
+   governed by coins alone.
 9. **No tool may change growth** (the tool law). This is also what keeps §4.2's
    ceiling a ceiling.
 
@@ -293,7 +292,6 @@ section is the first thing to redo.
 | **Can afford one** | ≥ 10 | any | — | buy it, one confirmation | row enabled, same shape language as any button |
 | **Just spent to 0** | 0 | any | +1 tier | everything in §6 | the new tool in use on the next tap |
 | **Unsold items across days** | — | kept | — | sell any time | same count as when they left |
-| **Tool locked by level** (LGH-4) | any | — | — | earn and wait | price and level both shown |
 | **All tools owned** | grows | any | T2, T2, T2, T3 | sell, earn, see the number grow | every shop row "owned" |
 | **Migrated v3 profile** | kept as is | empty | T1 x 3 | buy with coins earned under the old rules | nothing special |
 | **Wallet at cap** | 99,999 | — | — | everything; sales still go through | — |
@@ -401,7 +399,7 @@ before the points."* Challenge points (15 / 25) are unchanged.
 | `Sell`, `Buy` return a result, never throw | new | refuse over balance; balance never negative |
 | All coin grants through one choke-point that also adds to `Stats.CoinsEarned` | `GardenService.Award`, `:113-117` | earned counter equals the sum of grants |
 | `CoinsReached` reads `Stats.CoinsEarned`, not `profile.Coins` | `Achievements.cs:122` | buying the glove never re-locks or delays "Rich Gardener" (50, `AchievementContent.cs:64-65`), which today would reward hoarding |
-| v4: `Inventory`, `ToolTiers`, `Stats.CoinsEarned` (= `Coins` on migration) | `SaveData.cs`, LGH-8 | v3 fixture loads with coins kept |
+| v4: `Inventory`, `OwnedTools`, `Stats.CoinsEarned` (= `Coins` on migration) | `SaveData.cs`, LGH-8 | v3 fixture loads with coins kept |
 | If §7 is built: `CoinsPerChallenge = 1`, `AllChallengesBonusCoins = 2` | GROWTH.md §7.4 constants | — |
 
 **`EconomyTableTests` invariants**, so a future price edit that breaks the
