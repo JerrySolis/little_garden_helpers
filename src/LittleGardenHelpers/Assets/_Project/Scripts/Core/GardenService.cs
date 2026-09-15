@@ -14,6 +14,26 @@ namespace LGH.Core
     }
 
     /// <summary>
+    /// A tap's full result once tools can reach more than the tapped plot.
+    /// PlotAction keeps its members because hint sprites are indexed by it;
+    /// the extra reach is carried here instead, allocation-free. TOOLS.md §2.6.
+    /// </summary>
+    public struct TapResult
+    {
+        /// <summary>What happened to the tapped plot. Still drives the hint and the sound.</summary>
+        public PlotAction Action;
+
+        /// <summary>Bit i set = plot i was watered by this tap, the tapped plot included.</summary>
+        public int WateredMask;
+
+        /// <summary>Plots this tap watered, 0 to 4.</summary>
+        public int WateredCount;
+
+        /// <summary>Weeds this tap pulled from the tapped plot, 0 to 2.</summary>
+        public int WeedsPulled;
+    }
+
+    /// <summary>
     /// One tap, one sensible action. Children should not have to select a tool
     /// first: an empty plot gets planted, a ripe one gets harvested, a weedy one
     /// gets weeded, a thirsty one gets watered. The plot's hint icon tells them
@@ -47,8 +67,25 @@ namespace LGH.Core
         /// only together with selling (docs/ECONOMY.md §2, D22).
         /// </summary>
         public static PlotAction Tap(SaveData profile, int plotIndex, IPlantCatalogue catalogue,
-            string seedId, long nowUnix, Inventory basket = null)
+            string seedId, long nowUnix, Inventory basket = null) =>
+            TapWithTools(profile, plotIndex, catalogue, seedId, nowUnix, basket).Action;
+
+        /// <summary>
+        /// <see cref="Tap"/>, with the tools the child has bought. The priority
+        /// is the same; a tool only changes how far the chosen action reaches.
+        /// The can acts only when the tapped plot itself wants water, the glove
+        /// only on the tapped plot, and the basket not at all - it pays at the
+        /// sale (Shop.Sell). Tools reach GardenActions and never GrowthSimulator,
+        /// so no tool changes how a plant grows. docs/TOOLS.md §2.
+        ///
+        /// Tiers come from <paramref name="owned"/> because tool tiers are not
+        /// on SaveData until the v4 schema (LGH-8). Null means every tool at
+        /// tier 1, which is exactly <see cref="Tap"/>.
+        /// </summary>
+        public static TapResult TapWithTools(SaveData profile, int plotIndex, IPlantCatalogue catalogue,
+            string seedId, long nowUnix, Inventory basket = null, OwnedTools owned = null)
         {
+            var result = new TapResult { Action = PlotAction.StillGrowing };
             PlantState plant = PlantAt(profile, plotIndex);
 
             if (plant == null)
@@ -58,17 +95,18 @@ namespace LGH.Core
                 // An unknown seed plants nothing rather than throwing. The
                 // picker should never offer one, but a save naming a crop that
                 // has since been removed must not break the garden.
-                if (seed == null) return PlotAction.StillGrowing;
+                if (seed == null) return result;
 
                 profile.Plants.Add(GardenActions.Plant(plotIndex, seed, nowUnix));
                 profile.Stats.Planted++;
-                return PlotAction.Planted;
+                result.Action = PlotAction.Planted;
+                return result;
             }
 
             // Always the plant's own rules, never the selected seed's - an
             // eggplant must not grow on a tomato's timings.
             PlantDefinition definition = catalogue.Get(plant.DefinitionId);
-            if (definition == null) return PlotAction.StillGrowing;
+            if (definition == null) return result;
 
             GrowthSimulator.Advance(plant, definition, nowUnix);
 
@@ -85,24 +123,87 @@ namespace LGH.Core
                     basket.Add(plant.DefinitionId, 1);
                     Award(profile, RewardCalculator.ForHarvestIntoBasket());
                 }
-                return PlotAction.Harvested;
+                result.Action = PlotAction.Harvested;
+                return result;
             }
 
-            if (GardenActions.RemoveWeed(plant, definition, nowUnix))
+            // Points and stats are per weed and per plant, not per tap, so a
+            // bought tool never slows a child's badges down. TOOLS.md §2.5.
+            int pullsAllowed = ToolTable.GloveWeedsPerPull(ToolTable.TierOf(owned, ToolId.Glove));
+            while (result.WeedsPulled < pullsAllowed && GardenActions.RemoveWeed(plant, definition, nowUnix))
             {
+                result.WeedsPulled++;
                 profile.Stats.Weeded++;
                 Award(profile, RewardCalculator.ForWeedRemoved());
-                return PlotAction.Weeded;
+            }
+            if (result.WeedsPulled > 0)
+            {
+                result.Action = PlotAction.Weeded;
+                return result;
             }
 
             if (GardenActions.Water(plant, definition, nowUnix))
             {
-                profile.Stats.Watered++;
-                Award(profile, RewardCalculator.ForWatering());
-                return PlotAction.Watered;
+                RecordWatering(profile, plant.PlotIndex, ref result);
+                int extraPlots = ToolTable.CanPlotsPerWaterTap(ToolTable.TierOf(owned, ToolId.Can)) - 1;
+                if (extraPlots > 0) SpillWater(profile, plant, catalogue, nowUnix, extraPlots, ref result);
+                result.Action = PlotAction.Watered;
             }
 
-            return PlotAction.StillGrowing;
+            return result;
+        }
+
+        /// <summary>
+        /// Waters up to <paramref name="extraPlots"/> other thirsty plants,
+        /// driest first, lower plot number on a tie. Ripe plants are skipped;
+        /// weedy ones are watered and keep their weeds. Nothing is planted or
+        /// harvested. A selection pass per plot rather than a sort, so a tap
+        /// allocates nothing. TOOLS.md §2.2.
+        /// </summary>
+        private static void SpillWater(SaveData profile, PlantState tapped, IPlantCatalogue catalogue,
+            long nowUnix, int extraPlots, ref TapResult result)
+        {
+            List<PlantState> plants = profile.Plants;
+
+            foreach (PlantState other in plants)
+            {
+                if (other == tapped) continue;
+                PlantDefinition definition = catalogue.Get(other.DefinitionId);
+                if (definition != null) GrowthSimulator.Advance(other, definition, nowUnix);
+            }
+
+            for (int reached = 0; reached < extraPlots; reached++)
+            {
+                PlantState driest = null;
+                foreach (PlantState other in plants)
+                {
+                    if (other == tapped || other.IsHarvestable) continue;
+                    if (other.WaterLevel01 >= GardenActions.WaterTopUpThreshold) continue;
+                    if (catalogue.Get(other.DefinitionId) == null) continue;
+
+                    if (driest == null
+                        || other.WaterLevel01 < driest.WaterLevel01
+                        || (other.WaterLevel01 == driest.WaterLevel01 && other.PlotIndex < driest.PlotIndex))
+                    {
+                        driest = other;
+                    }
+                }
+
+                // A watered plant is back at 1.0, above the threshold, so the
+                // next pass cannot pick it again.
+                if (driest == null || !GardenActions.Water(driest, catalogue.Get(driest.DefinitionId), nowUnix)) return;
+                RecordWatering(profile, driest.PlotIndex, ref result);
+            }
+        }
+
+        private static void RecordWatering(SaveData profile, int plotIndex, ref TapResult result)
+        {
+            // The garden has four plots; a save naming a plot outside 0-30 gets
+            // no mask bit rather than a shift that wraps onto a real plot.
+            if (plotIndex >= 0 && plotIndex < 31) result.WateredMask |= 1 << plotIndex;
+            result.WateredCount++;
+            profile.Stats.Watered++;
+            Award(profile, RewardCalculator.ForWatering());
         }
 
         /// <summary>
