@@ -7,8 +7,8 @@ namespace LGH.Core
     /// The shop items a child has bought, one per profile. Buying is permanent
     /// (ECONOMY.md §7.4), so there is no way to remove one.
     ///
-    /// Same shape rule as Inventory: public List, JsonUtility-ready, and
-    /// deliberately NOT on SaveData yet - that is the v4 schema bump in LGH-8.
+    /// Same shape rule as Inventory: public List, JsonUtility-ready, stored on
+    /// the profile as SaveData.OwnedTools since schema v3.
     /// </summary>
     [Serializable]
     public class OwnedTools

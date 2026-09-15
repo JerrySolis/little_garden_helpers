@@ -226,7 +226,8 @@ namespace LGH.Runtime
         private void OnPlotTapped(int plotIndex)
         {
             string seedId = seedPicker != null ? seedPicker.SelectedId : _game.Catalogue[0].id;
-            PlotAction action = GardenService.Tap(_game.Profile, plotIndex, _game, seedId, UtcNow());
+            PlotAction action = GardenService.Tap(_game.Profile, plotIndex, _game, seedId, UtcNow(),
+                EconomySettings.EconomyEnabled);
 
             ShowMessage(action);
             AudioManager.Play(SoundForAction(action));

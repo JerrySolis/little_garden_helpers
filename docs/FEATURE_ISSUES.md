@@ -84,7 +84,7 @@ level all live in the child's own `SaveData` under `profiles/<id>.json`.
 | **Upgrades (tool tiers)** | tool-effect rules + tool-law test | v4: tier per tool | tiers in catalogue | none beyond shop | tier variant marks `[S]` | reuse | tier milestones | — | — | per-profile |
 | **Levels** | XP rule, level curve | v4: XP + level | LevelTable asset | Progress panel row + toast | none (reward sprites exist) | reuse existing toast sound | trophy tie-in (D4) | XP from quizzes uses existing events | — | per-profile |
 
-Shared spine: **LGH-1 (economy table) → Core rules (LGH-5/6/7) → v4 schema
+Shared spine: **LGH-1 (economy table) → Core rules (LGH-5/6/7) → v3 schema (was v4; D23)
 (LGH-8) → UI (LGH-9/10/11)**. One schema change carries all four features.
 
 ## 4. Labels and milestone (proposed — created with the issues, not before)
@@ -240,7 +240,7 @@ never consulted — **no-crop-gating asserted as a test**.
 **Evidence:** dotnet + EditMode counts; the no-gating test by name.
 **Out of scope:** rendering (LGH-11), persistence (LGH-8), badge art.
 
-### LGH-8 — SaveData v4: wallet-adjacent fields, one migration
+### LGH-8 — SaveData v3: basket, owned tools, XP, one migration *(was v4; reordered by D23)*
 **Owner:** Kai · **Labels:** build, schema, manuscript, size:M ·
 **Gate:** Post-Defence · **Blocked by:** LGH-5, LGH-6, LGH-7 shapes; **v3 shipped first**
 **Outcome:** Inventory, owned tool tiers, XP and level persist per profile,
@@ -329,7 +329,7 @@ LGH-1 (economy table, Nico)
   └─→ LGH-5 (Core wallet/inventory, Kai)
          ├─→ LGH-6 (Core tools, Kai; also needs LGH-3)
          └─→ LGH-7 (Core XP, Kai; also needs LGH-4)
-                └─→ LGH-8 (v4 schema, Kai; needs v3 SHIPPED)
+                └─→ LGH-8 (v3 schema since D23, Kai)
                        ├─→ LGH-9 (shop UI; needs LGH-2)
                        ├─→ LGH-10 (tool feedback; needs LGH-6)
                        └─→ LGH-11 (level UI; needs LGH-7)
@@ -426,6 +426,33 @@ behaviour-preserving, so the evaluated build matches the manuscript's
 described game and R15-R17 stay Recommendations-sized. If Jerry wants the
 economy in the beta instead, R15-R17 become pre-beta manuscript edits and
 LGH-2/8/9 join the beta-critical path.
+
+**D23 — Build the Market now; reorder the save bumps (ANSWERED, Jerry,
+2026-09-16).** Jerry chose to build the Market panel (LGH-9) before the
+tablet verification run, so three things changed:
+
+1. **Save order is reversed.** Schema **v3 carries the economy**: the basket
+   (`Inventory`), `OwnedTools`, `Xp`, `LevelAnnounced` and
+   `Stats.CoinsEarned`, with LEVELS.md §7.3's back-fill and
+   `LevelAnnounced = 1` rules applied at this step. Per-child profiles, daily
+   challenges and the `CropDefaults` move become the **next** bump (v4).
+   `CropDefaults` stays out of v3 because D1 is still not confirmed. Issue #8
+   is amended to match.
+2. **Fixture provenance.** v3's migration test loads a real v2 `profile.json`
+   written by the shipped v2 code in **editor Play mode** on the owner's
+   machine (2026-09-15 23:57 +0800), not one taken from a tablet. It meets
+   ARCHITECTURE.md's "captured, real, not hand-written" rule. The v4
+   (profiles) migration test will still need a captured v3 save.
+3. **D22 becomes one switch.** `EconomyEnabled` in `LGH.Core` gates every
+   economy behaviour change: harvest into the basket for 0 coins, taps using
+   owned tools, and XP accrual. It is **on** while the Market is built and
+   tested. **Turning it off is a required step before the evaluated beta
+   build** if D22's recommendation still stands; off must equal today's
+   behaviour, and a test asserts that. With it on in a beta, R15-R17 become
+   pre-beta manuscript edits.
+
+The Market is one panel with Sell and Buy tabs, exactly UI.md §6.10 (Jerry
+confirmed; two separate screens were declined).
 
 ## 8. Register and risk
 

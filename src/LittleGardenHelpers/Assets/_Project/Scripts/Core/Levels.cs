@@ -7,9 +7,9 @@ namespace LGH.Core
     /// GardenService, on the same call that bumps the PlayerStats counter it
     /// is aligned with (docs/LEVELS.md §1.4).
     ///
-    /// Same shape rule as OwnedTools: public field, JsonUtility-ready, and
-    /// deliberately NOT on SaveData yet - SaveData.Xp and LevelAnnounced are
-    /// the v4 schema bump in LGH-8 (LEVELS.md §7.3).
+    /// Stored on the profile as SaveData.Xp since schema v3 (LEVELS.md §7.3);
+    /// a class rather than a bare int so GardenService can take it as a ledger
+    /// that may be null (economy off, no XP).
     /// </summary>
     [Serializable]
     public class PlayerXp

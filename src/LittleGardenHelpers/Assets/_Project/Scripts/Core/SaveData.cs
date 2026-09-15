@@ -14,7 +14,7 @@ namespace LGH.Core
     public class SaveData
     {
         /// <summary>Bump when the shape changes, then migrate in SaveMigrator.</summary>
-        public const int CurrentSchemaVersion = 2;
+        public const int CurrentSchemaVersion = 3;
 
         // Defaults to 0, not CurrentSchemaVersion, so a save file written before
         // this field existed deserializes as v0 and hits the migration path.
@@ -43,12 +43,28 @@ namespace LGH.Core
         public List<string> CompletedLessonIds = new List<string>();
         public List<QuizRecord> QuizHistory = new List<QuizRecord>();
 
+        /// <summary>Harvested crops waiting to be sold (v3). Kept by "Start a new garden".</summary>
+        public Inventory Basket = new Inventory();
+
+        /// <summary>Shop item ids bought (v3). Tiers are derived by ToolTable.TierOf, never stored.</summary>
+        public OwnedTools OwnedTools = new OwnedTools();
+
+        /// <summary>Lifetime XP (v3). Level is derived from it by LevelCurve, never stored.</summary>
+        public PlayerXp Xp = new PlayerXp();
+
+        /// <summary>
+        /// The highest level already toasted (v3). Must start at 1: a missing
+        /// int reads as 0, and at 0 a fresh profile would toast "Level 1!".
+        /// </summary>
+        public int LevelAnnounced;
+
         public static SaveData NewProfile(string playerName, long nowUnix) => new SaveData
         {
             SchemaVersion = CurrentSchemaVersion,
             PlayerName = playerName ?? "",
             CreatedAtUnix = nowUnix,
-            LastSavedAtUnix = nowUnix
+            LastSavedAtUnix = nowUnix,
+            LevelAnnounced = 1
         };
     }
 
@@ -67,6 +83,12 @@ namespace LGH.Core
         public int Harvested;
         public int QuizzesCompleted;
         public int PerfectQuizzes;
+
+        /// <summary>
+        /// Every coin ever added, before any spending (v3). Added to only by
+        /// Wallet.Earn, so buying a tool never lowers it.
+        /// </summary>
+        public int CoinsEarned;
 
         /// <summary>
         /// Every crop id harvested at least once. A list rather than a set
@@ -102,6 +124,21 @@ namespace LGH.Core
         {
             if (data == null) return null;
 
+            // Before the version steps, because the v3 back-fill reads Stats and
+            // QuizHistory. JsonUtility leaves an object field null when it was
+            // not in the file, which is what these restore.
+            if (data.Stats == null) data.Stats = new PlayerStats();
+            if (data.Stats.HarvestedCropIds == null) data.Stats.HarvestedCropIds = new List<string>();
+            if (data.Plants == null) data.Plants = new List<PlantState>();
+            if (data.UnlockedAchievementIds == null) data.UnlockedAchievementIds = new List<string>();
+            if (data.CompletedLessonIds == null) data.CompletedLessonIds = new List<string>();
+            if (data.QuizHistory == null) data.QuizHistory = new List<QuizRecord>();
+            if (data.Basket == null) data.Basket = new Inventory();
+            if (data.Basket.Stacks == null) data.Basket.Stacks = new List<InventoryStack>();
+            if (data.OwnedTools == null) data.OwnedTools = new OwnedTools();
+            if (data.OwnedTools.ItemIds == null) data.OwnedTools.ItemIds = new List<string>();
+            if (data.Xp == null) data.Xp = new PlayerXp();
+
             // v0 -> v1: saves written before SchemaVersion existed.
             if (data.SchemaVersion < 1)
             {
@@ -109,24 +146,79 @@ namespace LGH.Core
             }
 
             // v1 -> v2: activity counters added for achievements. Purely
-            // additive, so an older save simply starts counting from zero -
-            // JsonUtility leaves the whole Stats object null when the field was
-            // not in the file, which is what this restores.
+            // additive, so an older save simply starts counting from zero.
             if (data.SchemaVersion < 2)
             {
                 data.SchemaVersion = 2;
             }
 
+            // v2 -> v3: the economy. The basket and tools start empty and the
+            // coins are kept (docs/ECONOMY.md §8). Nothing could be spent
+            // before v3, so every coin held was earned. XP is back-filled from
+            // the counters a v2 save already has (docs/LEVELS.md §7.3), and
+            // LevelAnnounced starts at 1 so a back-filled level of 2 or more is
+            // announced once.
+            if (data.SchemaVersion < 3)
+            {
+                data.Stats.CoinsEarned = data.Coins > 0 ? data.Coins : 0;
+                data.Xp.Xp = BackfillXp(data);
+                data.LevelAnnounced = 1;
+                data.SchemaVersion = 3;
+            }
+
             // Future steps go here, one `if` per version, never renumbered.
 
-            if (data.Stats == null) data.Stats = new PlayerStats();
-            if (data.Stats.HarvestedCropIds == null) data.Stats.HarvestedCropIds = new List<string>();
-            if (data.Plants == null) data.Plants = new List<PlantState>();
-            if (data.UnlockedAchievementIds == null) data.UnlockedAchievementIds = new List<string>();
-            if (data.CompletedLessonIds == null) data.CompletedLessonIds = new List<string>();
-            if (data.QuizHistory == null) data.QuizHistory = new List<QuizRecord>();
+            if (data.Xp.Xp < 0) data.Xp.Xp = 0;
+            if (data.Xp.Xp > XpTable.XpCap) data.Xp.Xp = XpTable.XpCap;
+            if (data.LevelAnnounced < 1) data.LevelAnnounced = 1;
+            if (data.LevelAnnounced > LevelCurve.MaxLevel) data.LevelAnnounced = LevelCurve.MaxLevel;
 
             return data;
+        }
+
+        /// <summary>
+        /// docs/LEVELS.md §7.3: XP for work done before XP existed, from the
+        /// counters a v2 save holds. Stats.Harvested does not say which crop,
+        /// so every harvest counts as pechay except one of each long crop ever
+        /// picked, and care is not counted at all. It never over-credits.
+        /// </summary>
+        public static int BackfillXp(SaveData data)
+        {
+            if (data == null) return 0;
+
+            long xp = 0;
+
+            if (data.QuizHistory != null)
+            {
+                var seenQuizIds = new List<string>();
+                foreach (QuizRecord record in data.QuizHistory)
+                {
+                    if (record == null || record.QuestionCount <= 0) continue;
+                    string id = record.QuizId ?? "";
+                    if (seenQuizIds.Contains(id)) continue;
+                    seenQuizIds.Add(id);
+                    xp += XpTable.QuizFirstCompletionXp;
+                }
+            }
+
+            if (data.Stats != null)
+            {
+                if (data.Stats.Harvested > 0) xp += data.Stats.Harvested * (long)XpTable.PechayHarvestXp;
+
+                if (data.Stats.HarvestedCropIds != null)
+                {
+                    var seenCropIds = new List<string>();
+                    foreach (string cropId in data.Stats.HarvestedCropIds)
+                    {
+                        int extra = XpTable.HarvestXp(cropId) - XpTable.PechayHarvestXp;
+                        if (extra <= 0 || seenCropIds.Contains(cropId)) continue;
+                        seenCropIds.Add(cropId);
+                        xp += extra;
+                    }
+                }
+            }
+
+            return xp > XpTable.XpCap ? XpTable.XpCap : (int)xp;
         }
     }
 }

@@ -73,7 +73,20 @@ namespace LGH.Core
             TapWithTools(profile, plotIndex, catalogue, seedId, nowUnix, basket).Action;
 
         /// <summary>
-        /// <see cref="Tap"/>, with the tools the child has bought. The priority
+        /// The tap the garden screen makes. With the economy on, the profile's
+        /// own basket, tools and XP are used; with it off, this is exactly
+        /// <see cref="Tap(SaveData, int, IPlantCatalogue, string, long, Inventory)"/>
+        /// with no basket. The screen passes <see cref="EconomySettings.EconomyEnabled"/>.
+        /// </summary>
+        public static PlotAction Tap(SaveData profile, int plotIndex, IPlantCatalogue catalogue,
+            string seedId, long nowUnix, bool economyEnabled) =>
+            economyEnabled
+                ? TapWithTools(profile, plotIndex, catalogue, seedId, nowUnix,
+                    profile?.Basket, profile?.OwnedTools, profile?.Xp).Action
+                : TapWithTools(profile, plotIndex, catalogue, seedId, nowUnix).Action;
+
+        /// <summary>
+        /// <see cref="Tap(SaveData, int, IPlantCatalogue, string, long, Inventory)"/>, with the tools the child has bought. The priority
         /// is the same; a tool only changes how far the chosen action reaches.
         /// The can acts only when the tapped plot itself wants water, the glove
         /// only on the tapped plot, and the basket not at all - it pays at the
@@ -81,9 +94,9 @@ namespace LGH.Core
         /// so no tool changes how a plant grows. docs/TOOLS.md §2.
         ///
         /// Tiers come from <paramref name="owned"/> and XP goes to
-        /// <paramref name="xp"/> because neither is on SaveData until the v4
-        /// schema (LGH-8). Null owned means every tool at tier 1; null xp records
-        /// no XP. Both null is exactly <see cref="Tap"/>.
+        /// <paramref name="xp"/> - normally the profile's own OwnedTools and Xp.
+        /// Null owned means every tool at tier 1; null xp records no XP. Both
+        /// null is exactly <see cref="Tap(SaveData, int, IPlantCatalogue, string, long, Inventory)"/>.
         ///
         /// XP is written here and never read: no level changes what a tap does
         /// (LEVELS.md §0).
@@ -259,8 +272,8 @@ namespace LGH.Core
 
         /// <summary>
         /// The only place XP is added. Never subtracts, and stops at the cap.
-        /// A null ledger records nothing, so callers that do not track XP yet
-        /// (the shipped screens, until LGH-8 and LGH-11) behave as before.
+        /// A null ledger records nothing, which is how the economy-off build
+        /// behaves exactly as before.
         /// </summary>
         private static void AddXp(PlayerXp xp, int amount)
         {
@@ -319,6 +332,14 @@ namespace LGH.Core
             if (!isRepeat && questionCount > 0) AddXp(xp, XpTable.QuizFirstCompletionXp);
             return reward;
         }
+
+        /// <summary>
+        /// The quiz screen's call. Coins and points are the same either way
+        /// (D19); only XP depends on <paramref name="economyEnabled"/>.
+        /// </summary>
+        public static Reward CompleteQuiz(SaveData profile, string quizId, int correctCount, int questionCount,
+            long nowUnix, bool economyEnabled) =>
+            CompleteQuiz(profile, quizId, correctCount, questionCount, nowUnix, economyEnabled ? profile?.Xp : null);
 
         /// <summary>Marks a lesson as read. Returns false if it already was.</summary>
         public static bool CompleteLesson(SaveData profile, string lessonId)

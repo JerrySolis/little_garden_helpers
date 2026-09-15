@@ -17,8 +17,8 @@ wins on XP.
 (`fd65587`) and LGH-6 (since committed as `eb6946f` on
 `feature-lgh-6-tool-effects`), and D18-D22 as recorded in `FEATURE_ISSUES.md`
 §7 on `feature-lesson-picker` @ `0911753` (this branch's base predates
-them). Shipped `SaveData` is **v2** (`Scripts/Core/SaveData.cs:17`); v3
-(profiles, `PROFILES.md` §8) is not built yet. Audience ages 6-12, Grade 3
+them). Shipped `SaveData` was **v2** when this was written; *D23 (2026-09-16) made
+v3 the economy bump (these XP fields) and moved profiles to v4.* Audience ages 6-12, Grade 3
 reading level (D0, fixed). None of these files is edited by this spec.
 
 **Acceptance criteria of issue #4, and where each is answered**
@@ -62,9 +62,9 @@ reading; each row says what moves here if the answer differs)
    so this is one constant (§2).
 3. **Challenges (GROWTH.md §7) and the streak stay unbuilt** for this spec. They
    are given an explicit XP value of 0 (§1.2) so LGH-7 is not reopened later.
-4. **Save order: v3 (profiles) lands before LGH-8's v4.** If the two are
-   folded into one bump, §7.3's back-fill runs in that step instead; every field
-   it reads already exists in v2.
+4. **Save order (amended by D23, 2026-09-16): LGH-8 is the v3 bump** and runs
+   §7.3's back-fill on v2 saves; profiles follow in v4. Every field it reads
+   already exists in v2.
 
 ---
 
@@ -640,9 +640,11 @@ struct alone keeps every existing `RewardCalculator` test untouched. Nothing in
 `Shop`, `Wallet`, `Inventory`, `GrowthSimulator`, `GardenActions`,
 `PlantDefinition` or the seed picker reads `Xp`.
 
-### 7.3 Save v4 (LGH-8)
+### 7.3 Save v3 (LGH-8; was v4 before D23)
 
-**Sequence.** Shipped code is v2 (`SaveData.CurrentSchemaVersion = 2`,
+**Sequence (superseded by D23: LGH-8 is now v2 → v3 and profiles are v4;
+read "v3 → v4" below as "v2 → v3". `SaveData.Xp` is stored as the
+`PlayerXp` object, `{"Xp": n}`).** Shipped code is v2 (`SaveData.CurrentSchemaVersion = 2`,
 `Scripts/Core/SaveData.cs:17`). v3 is the profiles bump (D9, `PROFILES.md` §8),
 not built yet. LGH-8's v4 assumes v3 is in; if the two ship as one bump, the
 two fields and the back-fill below go in that single migration step. Every
@@ -709,7 +711,7 @@ work that had no XP at the time is not a loss.
 | `Xp_BoundedByCounters` | after a scripted mixed session (all four crops, can T3 and glove T2 owned, two quizzes, one repeat), the §1.4 inequality holds, and `Xp` equals the §1.1 sum exactly |
 | `Xp_ToolTiersDoNotChangeXpPerPlant` | the same three thirsty long crops watered by three T1 taps and by one T3 tap give equal `Xp` |
 | `Xp_ClockAdvanceAloneGrantsNothing` | `GrowthSimulator` advance of 200 h with no tap leaves `Xp` unchanged |
-| `Migration_V3ToV4_BackfillsXp` (LGH-8) | the two §7.3 examples exactly; `LevelAnnounced == 1`; a v3 with no stats → 0 |
+| `Migration_V2ToV3_CapturedFixture_EngineFree`, `BackfillXp_LevelsSpecWorkedExamples` (LGH-8, D23) | the two §7.3 examples exactly; `LevelAnnounced == 1`; a v3 with no stats → 0 |
 | `LevelAnnounce_OneToastForHighestLevel` (Runtime-free helper) | `LevelToast.ShouldAnnounce(xp 82, announced 2)` → 4 once, then nothing |
 | `LevelShop_UnlockLevelIsOneForEveryTier` | for each of the four shop ids, `Shop.Buy` with exactly the price in coins returns `Bought` on a profile with `Xp = 0` (can T3 with can T2 already owned; the §4.3 v1 column) |
 | `LevelAnnounce_FreshProfileNeverToasts` | `SaveData.NewProfile` and a migrated v3 with 0 harvests both have `LevelAnnounced == 1` and `ShouldAnnounce` returns nothing |
