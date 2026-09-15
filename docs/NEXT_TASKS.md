@@ -648,9 +648,11 @@ These are the gaps where **building is cheaper than revising the manuscript**.
   no schema collision with v3. The three-lesson ceiling is enforced with a
   loud `LogError` (~`:152`); its fourth-asset branch has **no test**,
   deliberately - no fourth asset exists and none was manufactured; the
-  content side is guarded by `QuizAssetTests`. One assumption to ratify -
-  **owner: Nico, in her next report**: §6.8 names no picker-row tap sound, so
-  rows play `SoundId.UiConfirm`.
+  content side is guarded by `QuizAssetTests`. ~~One assumption to ratify -
+  owner: Nico, in her next report: §6.8 names no picker-row tap sound, so
+  rows play `SoundId.UiConfirm`.~~ **Ratified (Nico, 2026-09-13):**
+  `UiConfirm` is correct and is now written into `docs/UI.md` §6.8 - it is the
+  "yes, this one" sound Play and Next already use; no new clip, no code change.
   **Scene rebuild declared:** `Garden.unity` and `Loading.unity` both
   regenerated (fresh fileIDs make the diffs near-total); Kai audited rather
   than eyeballed - three `Tick` objects, three non-zero reference arrays,

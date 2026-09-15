@@ -358,13 +358,13 @@ export function uiSprites() {
     { name: 'btn_home', group: 'UI', note: 'Home', w: S, h: S, out: 256,
       body: discButton(C.action, C.actionDark, homeGlyph()) },
     { name: 'btn_settings', group: 'UI', note: 'Settings', w: S, h: S, out: 256,
-      body: discButton(C.metalDark, '#6E7B84', gearGlyph()) },
+      body: discButton(C.metalDark, C.metalDeep, gearGlyph()) },
     { name: 'btn_sound_on', group: 'UI', note: 'Sound on', w: S, h: S, out: 256,
       body: discButton(C.water, C.waterDark, soundOn()) },
     { name: 'btn_sound_off', group: 'UI', note: 'Sound off', w: S, h: S, out: 256,
-      body: discButton(C.metalDark, '#6E7B84', soundOff()) },
+      body: discButton(C.metalDark, C.metalDeep, soundOff()) },
     { name: 'btn_locked', group: 'UI', note: 'Locked level or crop', w: S, h: S, out: 256,
-      body: discButton(C.metalDark, '#6E7B84', lockGlyph()) },
+      body: discButton(C.metalDark, C.metalDeep, lockGlyph()) },
 
     // --- button glyphs ---------------------------------------------------
     // No disc: this one is stamped inside a wide coloured button, which is

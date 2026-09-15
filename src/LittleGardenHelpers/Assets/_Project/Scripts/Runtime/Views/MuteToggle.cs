@@ -35,12 +35,25 @@ namespace LGH.Runtime
 
         // Awake order between this and AudioManager is not fixed, so the first
         // draw waits for Start, by which time the manager exists.
-        private void Start() => Redraw();
+        //
+        // The subscription is what keeps the disc honest when mute is changed
+        // somewhere else - the Settings row - while the garden is not on screen.
+        private void Start()
+        {
+            Redraw();
+            if (AudioManager.Instance != null) AudioManager.Instance.MuteChanged += OnMuteChanged;
+        }
+
+        private void OnDestroy()
+        {
+            if (AudioManager.Instance != null) AudioManager.Instance.MuteChanged -= OnMuteChanged;
+        }
+
+        private void OnMuteChanged(bool muted) => Redraw();
 
         private void Toggle()
         {
             AudioManager.ToggleMute();
-            Redraw();
 
             // Played after the state change, so unmuting is confirmed by a
             // sound and muting is confirmed by silence.

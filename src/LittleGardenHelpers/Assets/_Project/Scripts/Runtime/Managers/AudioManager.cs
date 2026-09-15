@@ -327,11 +327,19 @@ namespace LGH.Runtime
         /// </summary>
         public static bool IsMuted => Instance != null && Instance._muted;
 
+        /// <summary>
+        /// Raised with the new state whenever mute changes, so every control
+        /// that draws it - the HUD disc and the Settings row - stays in step
+        /// with whichever one was tapped.
+        /// </summary>
+        public event System.Action<bool> MuteChanged;
+
         public static void SetMuted(bool muted)
         {
             if (Instance == null) return;
             Instance._muted = muted;
             AudioListener.volume = muted ? 0f : 1f;
+            Instance.MuteChanged?.Invoke(muted);
         }
 
         /// <summary>Flips mute and returns the new state, for a toggle button.</summary>

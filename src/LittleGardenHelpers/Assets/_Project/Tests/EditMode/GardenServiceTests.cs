@@ -373,5 +373,61 @@ namespace LGH.Tests
             Assert.IsFalse(GardenService.UnlockAchievement(profile, "first-harvest"));
             Assert.AreEqual(1, profile.UnlockedAchievementIds.Count);
         }
+
+        [Test]
+        public void ResetGarden_EmptiesEveryPlot()
+        {
+            SaveData profile = NewProfile();
+            PlantDefinition def = SlowCrop();
+            for (int plot = 0; plot < 4; plot++) GardenService.Tap(profile, plot, Cat(def), def.Id, T0);
+
+            bool cleared = GardenService.ResetGarden(profile);
+
+            Assert.IsTrue(cleared);
+            Assert.AreEqual(0, profile.Plants.Count);
+            Assert.AreEqual(PlotAction.Planted, GardenService.NextAction(profile, 0, Cat(def)));
+        }
+
+        [Test]
+        public void ResetGarden_KeepsPointsCoinsBadgesStatsAndHistory()
+        {
+            SaveData profile = NewProfile();
+            PlantDefinition def = FastCrop();
+            GardenService.Tap(profile, 0, Cat(def), def.Id, T0);
+            GardenService.Tap(profile, 0, Cat(def), def.Id, T0 + 250);
+            GardenService.Tap(profile, 1, Cat(def), def.Id, T0 + 250);
+            GardenService.CompleteQuiz(profile, "plants-101", 3, 3, T0 + 250);
+            GardenService.CompleteLesson(profile, "lesson-1");
+            GardenService.UnlockAchievement(profile, "first-harvest");
+            profile.SelectedSeedId = def.Id;
+
+            int points = profile.Points;
+            int coins = profile.Coins;
+            int planted = profile.Stats.Planted;
+            int harvested = profile.Stats.Harvested;
+            Assert.Greater(points, 0);
+            Assert.Greater(harvested, 0);
+
+            GardenService.ResetGarden(profile);
+
+            Assert.AreEqual(0, profile.Plants.Count);
+            Assert.AreEqual(points, profile.Points);
+            Assert.AreEqual(coins, profile.Coins);
+            Assert.AreEqual(planted, profile.Stats.Planted);
+            Assert.AreEqual(harvested, profile.Stats.Harvested);
+            CollectionAssert.AreEqual(new[] { def.Id }, profile.Stats.HarvestedCropIds);
+            CollectionAssert.AreEqual(new[] { "first-harvest" }, profile.UnlockedAchievementIds);
+            CollectionAssert.AreEqual(new[] { "lesson-1" }, profile.CompletedLessonIds);
+            Assert.AreEqual(1, profile.QuizHistory.Count);
+            Assert.AreEqual("Tester", profile.PlayerName);
+            Assert.AreEqual(def.Id, profile.SelectedSeedId);
+        }
+
+        [Test]
+        public void ResetGarden_OnAnEmptyGarden_ReportsNothingCleared()
+        {
+            Assert.IsFalse(GardenService.ResetGarden(NewProfile()));
+            Assert.IsFalse(GardenService.ResetGarden(null));
+        }
     }
 }

@@ -236,6 +236,21 @@ namespace LGH.Core
             return PlotAction.StillGrowing;
         }
 
+        /// <summary>
+        /// "Start a new garden": empties every plot and touches nothing else.
+        /// Points, coins, badges, lessons, quiz history, lifetime stats, the
+        /// name and the chosen seed all stay - the Settings row and its
+        /// confirmation both promise that, so a test holds it. docs/UI.md §6.9.
+        /// Returns false if the garden was already empty.
+        /// </summary>
+        public static bool ResetGarden(SaveData profile)
+        {
+            if (profile?.Plants == null || profile.Plants.Count == 0) return false;
+
+            profile.Plants.Clear();
+            return true;
+        }
+
         private static void Award(SaveData profile, Reward reward)
         {
             profile.Points += reward.Points;
