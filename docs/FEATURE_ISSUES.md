@@ -31,7 +31,7 @@ cost). The art pack already holds five tool sprites
 | Shopping system (seeds, tools) | **Economy** — the shop's *buy* tab |
 | Garden Market Place (buy and sell) | **Economy** — the shop's *sell* tab: an **NPC market** that buys the child's harvest. *Not* player-to-player — see DECISION D15 |
 | In-game upgrades | **Economy** — tool *tiers* bought in the same shop. *Not* extra plots, *not* faster growth — see DECISION D17 |
-| Garden Level-up system | **Progression** — XP from garden work, levels as recognition and tool-tier unlocks |
+| Garden Level-up system | **Progression** — XP from garden work, levels as recognition (no unlocks; O1, 2026-09-15) |
 
 Collapsing four labels into two systems is what makes this buildable by three
 students: one shop screen with two tabs, one tool system with tiers, one
@@ -64,7 +64,8 @@ not needed because nothing is consumable except seeds if D16 ever changes.
 four plots stay available at level 0 forever — otherwise a beta child who
 never levels never tests tomato, and the four-crops claim is hollow for that
 child. Levels v1 are recognition (a title on the Progress panel, a top-tier
-badge that also serves DECISION D4's "trophy") plus tool-tier unlock gating.
+badge that also serves DECISION D4's "trophy"). *Amended 2026-09-15 (O1,
+LEVELS.md §4): levels gate no tool tier either; every tier unlocks at Level 1.*
 
 **Seeds stay free** for all four crops (recommendation — DECISION D16).
 Charging for seeds gives a fresh profile 0 coins and no way to plant: a
@@ -182,7 +183,7 @@ already exist: Planted / Watered / Weeded / Harvested / Quizzes); a curve
 with the first level-up inside session one and no level gating any crop or
 plot (the ground rule, restated as an AC); level rewards = title strings
 (Grade 3 budget), a trophy-tier badge (ties into DECISION D4), and tool-tier
-unlock levels; where it renders — the existing Progress panel plus the
+unlock levels (*amended 2026-09-15, O1: all Level 1, no gating*); where it renders — the existing Progress panel plus the
 existing toast, no new screen.
 **Out of scope:** prestige/reset systems, leaderboards (multi-child
 comparison surfaces need a D9-aware design pass of their own).
