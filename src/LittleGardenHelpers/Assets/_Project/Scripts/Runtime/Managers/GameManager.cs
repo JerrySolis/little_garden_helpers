@@ -12,9 +12,10 @@ namespace LGH.Runtime
     /// Garden for almost all of its life after that, with Quiz, Badges,
     /// Progress and the menu as panels laid over it.
     ///
-    /// Developers is the one panel opened from the menu rather than from the
-    /// garden, and therefore the one whose exits go back to MainMenu. See
-    /// docs/UI.md §6.1 and docs/ARCHITECTURE.md §2.2.
+    /// Developers and Settings are the panels opened from the menu rather than
+    /// from the garden, and therefore the ones whose exits go back to MainMenu.
+    /// Settings has one further edge: starting a new garden lands in Garden.
+    /// See docs/UI.md §6.1, §6.9 and docs/ARCHITECTURE.md §2.2.
     ///
     /// Append new states; never reorder. Nothing serializes a GameState today,
     /// but the values show up in logs and in anything that reads them by
@@ -28,7 +29,8 @@ namespace LGH.Runtime
         Badges,
         Progress,
         MainMenu,
-        Developers
+        Developers,
+        Settings
     }
 
     /// <summary>
@@ -271,6 +273,22 @@ namespace LGH.Runtime
 
             _timeSinceAutosave = 0f;
             SaveNow();
+        }
+
+        /// <summary>Raised after "Start a new garden" has emptied the plots and saved.</summary>
+        public event System.Action GardenReset;
+
+        /// <summary>
+        /// Empties every plot and saves at once. Points, badges and everything
+        /// else the child has earned stay - GardenService.ResetGarden holds
+        /// that rule and its test proves it. Device-wide until profiles exist.
+        /// </summary>
+        public void ResetGarden()
+        {
+            if (!GardenService.ResetGarden(Profile)) return;
+
+            SaveNow();
+            GardenReset?.Invoke();
         }
 
         public void SaveNow()

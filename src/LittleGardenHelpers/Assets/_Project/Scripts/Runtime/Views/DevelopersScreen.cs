@@ -30,8 +30,10 @@ namespace LGH.Runtime
     /// Badges has already learned this card, so a novel per-screen layout
     /// would be a bug rather than a flourish.
     ///
-    /// **Both exits go to MainMenu, not Garden.** Every other panel's close
-    /// goes to the garden, so pattern-matching gets this wrong, and the
+    /// **Both exits go to MainMenu, not Garden** - as on
+    /// <see cref="SettingsScreen"/>, the other panel opened from the menu.
+    /// Every other panel's close goes to the garden, so pattern-matching
+    /// gets this wrong, and the
     /// failure is invisible in code review and obvious to a child: they tap
     /// the credits from the menu and land in the garden having never pressed
     /// Play. See docs/UI.md §6.1 and docs/ARCHITECTURE.md §2.2.

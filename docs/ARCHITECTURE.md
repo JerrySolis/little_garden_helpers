@@ -86,14 +86,16 @@ the child looking at?".
 Boot ──► MainMenu ──► Garden ◄──► Quiz
             ▲            ▲
             │            ├──────► Badges
-            │            └──────► Progress
-            └──────► Developers
+            │            ├──────► Progress
+            │            │
+            ├──────► Developers
+            └──────► Settings ──(Start again)──► Garden
 ```
 
 - **Boot** — from `Awake` until the garden has finished wiring itself up.
 - **MainMenu** — the first thing the app shows. A panel over the already-built
   garden, not a scene: see [UI.md](UI.md) §6. It is entered from Boot, and
-  **the only thing that leads back to it is the Developers panel it opened** —
+  **the only things that lead back to it are the Developers and Settings panels it opened** —
   Play is the only edge out to the garden, and there is **no route in from
   Garden**. That limit is deliberate and its cost is written down in UI.md; if
   the team ever wants it re-enterable from the garden, the two options are the
@@ -112,6 +114,14 @@ Boot ──► MainMenu ──► Garden ◄──► Quiz
   the failure is invisible in code review and obvious to a child: they tap the
   credits from the menu and land in the garden having never pressed Play. See
   [UI.md](UI.md) §6.1.
+- **Settings** — mute and "Start a new garden", opened from the menu. Its close
+  disc and Back go to `MainMenu`, like Developers. It has the one extra edge in
+  the diagram: confirming a new garden calls `GameManager.ResetGarden()` (which
+  asks `GardenService.ResetGarden` and saves), then `GoTo(GameState.Garden)`,
+  so the child lands on the empty plots. `GardenScreen` hears
+  `GameManager.GardenReset` and redraws. The card is built from a list of rows
+  and sizes itself from the count — two rows before profiles, four after. See
+  [UI.md](UI.md) §6.9.
 
 `GardenScreen.Start` ends in `GoTo(GameState.MainMenu)` — or
 `GoTo(GameState.Garden)` if no `MainMenuScreen` is wired, the same null-check
@@ -241,6 +251,7 @@ Garden.unity
         ├── ProgressPanel
         ├── MainMenuPanel      the launch screen (UI.md §6)
         ├── DevelopersPanel    the credits card (UI.md §6.1)
+        ├── SettingsPanel      mute and a new garden, with ConfirmPanel inside (UI.md §6.9)
         └── AchievementToast
 ```
 
@@ -279,11 +290,12 @@ Two notes that are easy to trip over:
 - **Panels are built last** so they are the final siblings and therefore draw
   over the garden. Their backdrops also absorb taps, or a child could hit a plot
   through an open panel. If you reorder them, that is what you are changing.
-  **`MainMenuPanel` goes after the other three, `DevelopersPanel` after the
-  menu, and the toast after all five:** `GardenScreen.Start` calls
-  `CheckAchievements()` before it leaves Boot, so a badge can be announced
-  while the menu is on screen, and the toast has to outrank it. The credits
-  panel is opened from the menu, so it has to outrank the menu.
+  **`MainMenuPanel` goes after the other three, `DevelopersPanel` and
+  `SettingsPanel` after the menu, and the toast after all six:**
+  `GardenScreen.Start` calls `CheckAchievements()` before it leaves Boot, so a
+  badge can be announced while the menu is on screen, and the toast has to
+  outrank it. The credits and settings panels are opened from the menu, so
+  they have to outrank the menu.
 
 ---
 

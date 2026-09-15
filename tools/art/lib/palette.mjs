@@ -147,4 +147,6 @@ export const C = {
   slate:      '#A3B0BA',
   metal:      '#B9C4CC',
   metalDark:  '#8D9BA6',
+  // The shadow under a grey disc button (settings, sound off, locked).
+  metalDeep:  '#6E7B84',
 };
