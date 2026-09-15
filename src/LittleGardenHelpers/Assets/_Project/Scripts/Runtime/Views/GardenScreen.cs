@@ -240,12 +240,16 @@ namespace LGH.Runtime
         private void OnPlotTapped(int plotIndex)
         {
             string seedId = seedPicker != null ? seedPicker.SelectedId : _game.Catalogue[0].id;
-            PlotAction action = GardenService.Tap(_game.Profile, plotIndex, _game, seedId, UtcNow(),
-                EconomySettings.EconomyEnabled);
+            bool economyEnabled = EconomySettings.EconomyEnabled;
+            TapResult result = GardenService.TapDetailed(_game.Profile, plotIndex, _game, seedId, UtcNow(),
+                economyEnabled);
+            PlotAction action = result.Action;
 
-            ShowMessage(action);
+            ShowMessage(TapFeedback.Message(result));
+            // Once per tap, not per plot: four overlapping splashes on a tablet
+            // speaker is noise. docs/TOOLS.md §5.
             AudioManager.Play(SoundForAction(action));
-            PlayFeedback(action, plotIndex);
+            PlayFeedback(result, plotIndex, economyEnabled);
 
             if (action != PlotAction.StillGrowing)
             {
@@ -407,26 +411,45 @@ namespace LGH.Runtime
         /// drops, and a harvest sends a coin and a star to the counters they
         /// add to. "Still growing" gets nothing, on purpose - the child should
         /// be able to tell the difference without reading.
+        ///
+        /// A can that reached several plots splashes every one of them in this
+        /// frame, and a glove that pulled two weeds sends two weeds up: the
+        /// count is the channel (docs/TOOLS.md §5). Which plots, and how many
+        /// weeds, is TapFeedback's decision; this only plays it.
         /// </summary>
-        private void PlayFeedback(PlotAction action, int plotIndex)
+        private void PlayFeedback(in TapResult result, int plotIndex, bool economyEnabled)
         {
-            if (action == PlotAction.StillGrowing) return;
+            if (result.Action == PlotAction.StillGrowing) return;
 
             GardenPlotView plot = plotManager.PlotAt(plotIndex);
             if (plot == null) return;
 
-            if (action != PlotAction.Weeded) plot.PlayPop();
+            for (int i = 0; i < plotManager.PlotCount; i++)
+            {
+                if (!TapFeedback.Pops(result, plotIndex, i)) continue;
+
+                GardenPlotView reached = plotManager.PlotAt(i);
+                if (reached == null) continue;
+
+                reached.PlayPop();
+                if (feedbackLayer != null && TapFeedback.Splashes(result, i))
+                {
+                    feedbackLayer.PlayDrops(feedbackLayer.ToLocal(reached.transform));
+                }
+            }
 
             if (feedbackLayer == null) return;
-            Vector2 from = feedbackLayer.ToLocal(plot.transform);
 
-            switch (action)
+            switch (result.Action)
             {
-                case PlotAction.Watered:
-                    feedbackLayer.PlayDrops(from);
-                    break;
                 case PlotAction.Harvested:
-                    feedbackLayer.PlayHarvest(from);
+                    feedbackLayer.PlayHarvest(feedbackLayer.ToLocal(plot.transform));
+                    break;
+                case PlotAction.Weeded:
+                    int weeds = TapFeedback.WeedsToShow(result, economyEnabled);
+                    if (weeds == 0) break;
+                    feedbackLayer.UseWeedSpriteIfMissing(plot.WeedSprite);
+                    feedbackLayer.PlayWeedPull(feedbackLayer.ToLocal(plot.transform), weeds);
                     break;
             }
         }
@@ -480,8 +503,6 @@ namespace LGH.Runtime
             RefreshHud();
         }
 
-        private void ShowMessage(PlotAction action) => ShowMessage(MessageFor(action));
-
         private void ShowMessage(string text)
         {
             if (messageLabel == null) return;
@@ -491,22 +512,6 @@ namespace LGH.Runtime
             // sitting under the garden permanently would just be clutter.
             if (messagePanel != null) messagePanel.SetActive(true);
             _messageTimer = messageSeconds;
-        }
-
-        /// <summary>
-        /// Short, warm, and past tense so the child reads what just happened.
-        /// "Still growing" is encouragement, not an error.
-        /// </summary>
-        private string MessageFor(PlotAction action)
-        {
-            switch (action)
-            {
-                case PlotAction.Planted: return "You planted a seed!";
-                case PlotAction.Watered: return "Nice watering!";
-                case PlotAction.Weeded: return "Weed pulled!";
-                case PlotAction.Harvested: return "Harvested! Well done!";
-                default: return "It is still growing. Come back soon!";
-            }
         }
 
         /// <summary>

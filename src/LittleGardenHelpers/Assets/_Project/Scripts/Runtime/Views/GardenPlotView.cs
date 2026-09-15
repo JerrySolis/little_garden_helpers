@@ -130,6 +130,9 @@ namespace LGH.Runtime
         /// </summary>
         public void PlayPop() => _popTimer = popSeconds;
 
+        /// <summary>The single-weed sprite, lent to FeedbackLayer for the pulled-weed particle.</summary>
+        public Sprite WeedSprite => weedSprite;
+
         /// <summary>
         /// Redraws the plot. <paramref name="plant"/> is null for an empty plot.
         /// </summary>
