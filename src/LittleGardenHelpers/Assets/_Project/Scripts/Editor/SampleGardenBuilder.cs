@@ -1303,6 +1303,8 @@ namespace LGH.EditorTools
             so.FindProperty("dropSprite").objectReferenceValue = ArtPack.Load("icon_water_drop");
             so.FindProperty("coinSprite").objectReferenceValue = ArtPack.Load("reward_coin");
             so.FindProperty("starSprite").objectReferenceValue = ArtPack.Load("reward_star");
+            so.FindProperty("weedSprite").objectReferenceValue = ArtPack.Load("weed");
+            so.FindProperty("poolSize").intValue = 16;
             so.FindProperty("coinTarget").objectReferenceValue = coins.rectTransform;
             so.FindProperty("pointsTarget").objectReferenceValue = points.rectTransform;
             so.ApplyModifiedPropertiesWithoutUndo();

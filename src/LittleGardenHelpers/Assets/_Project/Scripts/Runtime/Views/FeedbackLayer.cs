@@ -27,6 +27,9 @@ namespace LGH.Runtime
         [SerializeField] private Sprite coinSprite;
         [SerializeField] private Sprite starSprite;
 
+        [Tooltip("The weed that rises off a plot when the glove pulls it.")]
+        [SerializeField] private Sprite weedSprite;
+
         [Header("Targets")]
         [Tooltip("The coin counter in the HUD. Harvested coins fly to it.")]
         [SerializeField] private RectTransform coinTarget;
@@ -35,10 +38,10 @@ namespace LGH.Runtime
         [SerializeField] private RectTransform pointsTarget;
 
         [Header("Pool")]
-        [Tooltip("How many particles can be in the air at once. Three drops per " +
-                 "watering and two rewards per harvest, with room for a child " +
-                 "tapping faster than the animations finish.")]
-        [SerializeField] private int poolSize = 12;
+        [Tooltip("How many particles can be in the air at once. A can T3 tap is " +
+                 "twelve drops (three per plot, four plots) and a harvest in the " +
+                 "same second adds two; past that the oldest particle is reused.")]
+        [SerializeField] private int poolSize = 16;
         [SerializeField] private Vector2 particleSize = new Vector2(96, 96);
 
         [Header("Timing")]
@@ -46,6 +49,10 @@ namespace LGH.Runtime
         [SerializeField] private float dropRise = 190f;
         [SerializeField] private float dropSpread = 70f;
         [SerializeField] private float rewardSeconds = 0.75f;
+        [SerializeField] private float weedSeconds = 0.45f;
+        [SerializeField] private float weedRise = 150f;
+        [SerializeField] private float weedStartHeight = 40f;
+        [SerializeField] private float weedSpread = 48f;
 
         /// <summary>
         /// One flying thing. A struct in a preallocated array: no object is
@@ -121,6 +128,36 @@ namespace LGH.Runtime
                 Spawn(dropSprite, from + new Vector2(offset, 0f), to, dropSeconds, 0.6f, arcs: false);
             }
         }
+
+        /// <summary>
+        /// The pulled weeds leaving the plot: one straight up from above its
+        /// centre, or two side by side. docs/TOOLS.md §5.1.
+        /// </summary>
+        public void PlayWeedPull(Vector2 from, int count)
+        {
+            if (weedSprite == null || _particles == null || count <= 0) return;
+
+            if (count == 1)
+            {
+                SpawnWeed(from + new Vector2(0f, weedStartHeight));
+                return;
+            }
+
+            SpawnWeed(from + new Vector2(-weedSpread, weedStartHeight));
+            SpawnWeed(from + new Vector2(weedSpread, weedStartHeight));
+        }
+
+        /// <summary>
+        /// A scene built before the layer had a weed sprite gets the plot's own
+        /// until the next rebuild wires one in.
+        /// </summary>
+        public void UseWeedSpriteIfMissing(Sprite fallback)
+        {
+            if (weedSprite == null) weedSprite = fallback;
+        }
+
+        private void SpawnWeed(Vector2 start) =>
+            Spawn(weedSprite, start, start + new Vector2(0f, weedRise), weedSeconds, 0.6f, arcs: false);
 
         /// <summary>
         /// A coin to the coin counter and a star to the points counter, so the

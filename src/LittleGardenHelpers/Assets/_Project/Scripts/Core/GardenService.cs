@@ -80,10 +80,21 @@ namespace LGH.Core
         /// </summary>
         public static PlotAction Tap(SaveData profile, int plotIndex, IPlantCatalogue catalogue,
             string seedId, long nowUnix, bool economyEnabled) =>
+            TapDetailed(profile, plotIndex, catalogue, seedId, nowUnix, economyEnabled).Action;
+
+        /// <summary>
+        /// <see cref="Tap(SaveData, int, IPlantCatalogue, string, long, bool)"/>
+        /// with the whole result, so the screen can splash every plot the can
+        /// reached and raise every weed the glove pulled (docs/TOOLS.md §5).
+        /// With the economy off the tools are tier 1: one plot in the mask and
+        /// at most one weed.
+        /// </summary>
+        public static TapResult TapDetailed(SaveData profile, int plotIndex, IPlantCatalogue catalogue,
+            string seedId, long nowUnix, bool economyEnabled) =>
             economyEnabled
                 ? TapWithTools(profile, plotIndex, catalogue, seedId, nowUnix,
-                    profile?.Basket, profile?.OwnedTools, profile?.Xp).Action
-                : TapWithTools(profile, plotIndex, catalogue, seedId, nowUnix).Action;
+                    profile?.Basket, profile?.OwnedTools, profile?.Xp)
+                : TapWithTools(profile, plotIndex, catalogue, seedId, nowUnix);
 
         /// <summary>
         /// <see cref="Tap(SaveData, int, IPlantCatalogue, string, long, Inventory)"/>, with the tools the child has bought. The priority
