@@ -102,13 +102,31 @@ namespace LGH.Tests
         }
 
         [Test]
-        public void PointsAndCoins_ReadFromTheProfileNotTheStats()
+        public void Points_ReadFromTheProfile()
         {
             SaveData profile = NewProfile();
-            profile.Coins = 50;
+            profile.Points = 50;
 
-            CollectionAssert.AreEqual(new[] { "rich" },
-                Evaluate(profile, Def("rich", AchievementCondition.CoinsReached, threshold: 50)));
+            CollectionAssert.AreEqual(new[] { "points" },
+                Evaluate(profile, Def("points", AchievementCondition.PointsReached, threshold: 50)));
+        }
+
+        // ECONOMY.md §11: lifetime coins, not the balance, so buying a tool
+        // never re-locks or delays "Rich Gardener" and hoarding is not rewarded.
+        [Test]
+        public void CoinsReached_ReadsLifetimeCoinsEarned_NotTheBalance()
+        {
+            AchievementDefinition rich = Def("rich", AchievementCondition.CoinsReached, threshold: 50);
+
+            SaveData spent = NewProfile();
+            spent.Stats.CoinsEarned = 50;
+            spent.Coins = 0;
+            CollectionAssert.AreEqual(new[] { "rich" }, Evaluate(spent, rich));
+
+            SaveData balanceOnly = NewProfile();
+            balanceOnly.Coins = 50;
+            balanceOnly.Stats.CoinsEarned = 0;
+            Assert.IsEmpty(Evaluate(balanceOnly, rich));
         }
 
         [Test]

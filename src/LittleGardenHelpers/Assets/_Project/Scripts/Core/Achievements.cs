@@ -119,7 +119,8 @@ namespace LGH.Core
                 case AchievementCondition.Weeded: return stats.Weeded;
                 case AchievementCondition.Harvested: return stats.Harvested;
                 case AchievementCondition.PointsReached: return profile.Points;
-                case AchievementCondition.CoinsReached: return profile.Coins;
+                // Lifetime coins (ECONOMY.md §11): spending must never re-lock it.
+                case AchievementCondition.CoinsReached: return stats.CoinsEarned;
                 case AchievementCondition.QuizCompleted: return stats.QuizzesCompleted;
                 case AchievementCondition.PerfectQuiz: return stats.PerfectQuizzes;
                 case AchievementCondition.LessonRead: return profile.CompletedLessonIds.Count;

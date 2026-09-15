@@ -217,7 +217,7 @@ should match the code. This is already a backlog item (NEXT_TASKS §6).
 | What | Where | State on 2026-09-15 |
 |---|---|---|
 | Beta / defence backlog | [NEXT_TASKS.md](NEXT_TASKS.md) | Sections 2–7 have open items; see "Suggested order of attack". |
-| Economy & progression | **GitHub issues** (`gh issue list`) — the system of record | **#1–#7 closed** (specs LGH-1…4, Core rules LGH-5…7 merged). **#8–#12 open**: SaveData v4, Shop UI, tool feedback, level display, art/audio pass. |
+| Economy & progression | **GitHub issues** (`gh issue list`) — the system of record | **#1–#7 closed** (specs LGH-1…4, Core rules LGH-5…7 merged). **#8–#12 open**: SaveData v3 (reordered by D23), Shop UI, tool feedback, level display, art/audio pass. |
 | Decisions | NEXT_TASKS §4–5 (D0–D13), FEATURE_ISSUES §7 (D14–D22) | **Answered:** D0 (ages 6–12, Grade 3), D9 (per-child profiles), the Mono-now / IL2CPP-for-beta split, debug signing, O1 (levels gate no tool tier). **Open:** D1, D2, D5, D8, D10, D11, D13, D14–D22, plus the storytelling / mini-games / trophies / characters / "computers" decisions. All are the owner's to answer — the options and a recommendation are already written beside each. |
 | Manuscript mismatches | [MANUSCRIPT_REVISIONS.md](MANUSCRIPT_REVISIONS.md) | R1 (pre-filled Alpha/Beta tables marked "Passed") is the highest risk. |
 
@@ -256,7 +256,7 @@ nobody does for you — otherwise the work is "merged" but not in the game.
    the Inspector. Starter quizzes, badges, tips and sounds are likewise
    generated from `QuizContent.cs`, `AchievementContent.cs`, `TipContent.cs`,
    `SoundContent.cs`.
-4. A save-shape change bumps `SaveData.CurrentSchemaVersion` (**2** today) and
+4. A save-shape change bumps `SaveData.CurrentSchemaVersion` (**3** since D23; v4 is profiles) and
    ships a migration with a test that loads the **old** shape. Never change
    `productName` — it decides where saves live (`profile.json` under
    `Application.persistentDataPath`).

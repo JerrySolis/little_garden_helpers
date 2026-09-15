@@ -159,6 +159,23 @@ namespace LGH.Tests
             Assert.AreEqual(0, Wallet.Earn(null, FixtureCost));
         }
 
+        /// <summary>ECONOMY.md §11: the lifetime counter is what reached the wallet, and spending never lowers it.</summary>
+        [Test]
+        public void Earn_AddsToCoinsEarned_OnlyWhatFit_AndSpendingNeverLowersIt()
+        {
+            SaveData profile = ProfileWith(EconomyTable.WalletCap - 3);
+
+            Wallet.Earn(profile, FixtureCost);
+            Assert.AreEqual(3, profile.Stats.CoinsEarned);
+
+            Assert.IsTrue(Wallet.TrySpend(profile, FixtureCost));
+            Assert.AreEqual(3, profile.Stats.CoinsEarned);
+
+            Wallet.Earn(profile, FixtureCost);
+            Wallet.Earn(profile, -5);
+            Assert.AreEqual(3 + FixtureCost, profile.Stats.CoinsEarned);
+        }
+
         [Test]
         public void TrySpend_RepeatedUntilBroke_StopsAtTheLastAffordablePurchase()
         {

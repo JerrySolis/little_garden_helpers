@@ -35,7 +35,8 @@ namespace LGH.Core
         /// A harvest that goes into the basket to be sold. It pays no coins,
         /// because the market pays for the crop (docs/ECONOMY.md §2) and paying
         /// at both ends would pay twice. Used only when a basket is passed to
-        /// GardenService.Tap, which no shipped screen does yet (D22).
+        /// GardenService.Tap, which the garden screen does only while
+        /// EconomySettings.EconomyEnabled is on (D22).
         /// </summary>
         public static Reward ForHarvestIntoBasket() => new Reward { Points = PointsPerHarvest, Coins = 0 };
 

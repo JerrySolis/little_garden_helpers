@@ -759,7 +759,7 @@ on a 5-day one; `plant_2` is not picked when the garden is full;
 garden and simply starts counting.
 
 ```csharp
-public const int CurrentSchemaVersion = 3;
+public const int CurrentSchemaVersion = 4; // D23: v3 became the economy bump
 
 public ChallengeDay Challenges = new ChallengeDay();
 

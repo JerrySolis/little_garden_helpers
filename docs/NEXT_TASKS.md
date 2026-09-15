@@ -560,7 +560,10 @@ These are the gaps where **building is cheaper than revising the manuscript**.
   Bundle the schema bump with the §5 profiles decision.*
   *Unblocked 2026-09-12 late: both prerequisites are in the tree (`63c263a`)
   and D9 is answered (b). Rides **The v3 bump** below.*
-- [ ] **The v3 `SaveData` bump - one migration, three passengers.** `[M-L]` `[BETA]`
+- [ ] **The v4 `SaveData` bump - one migration, three passengers.** `[M-L]` `[BETA]`
+  *Renumbered by D23 (2026-09-16): v3 became the economy bump (LGH-8, #8), so
+  this item is now v4 and its migration test needs a captured v3 save. Read
+  "v3" below as "v4" and "v2 fixture" as "v3 fixture".*
   Now that D9 is (b), three deferred pieces ride one schema change, so
   children's saves migrate **once**: (1) daily challenges - `ChallengeDay`
   fields + two `PlayerStats` counters (GROWTH.md §7.6-§8); (2) per-child
@@ -1110,6 +1113,6 @@ disagree, the code is right and this document is a bug". Several are bugs now.
     `Editor/DebugTimeSkip.cs`; harvest coins at `GardenService.cs:116`.
     **Next in this queue: LGH-5 (#5, Kai - Core buy/sell/inventory per
     ECONOMY.md, behaviour-preserving until D22) and, later, LGH-8 (#8, Kai -
-    SaveData v4), which stays blocked until v3 has shipped.** New decisions
+    SaveData v3 since D23), no longer blocked on profiles.** New decisions
     D18-D22 in `docs/FEATURE_ISSUES.md` §7; new register row R17. Quiz
     reprice (flat 8) is frozen until D19.*

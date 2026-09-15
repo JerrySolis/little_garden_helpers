@@ -40,8 +40,9 @@ namespace LGH.Core
     /// Neither throws and every refusal changes nothing: a child who cannot
     /// buy something yet has done nothing wrong.
     ///
-    /// Inventory and OwnedTools are passed in rather than read off SaveData
-    /// because they are not on it until the v4 schema (LGH-8).
+    /// Inventory and OwnedTools are passed in rather than read off SaveData so
+    /// the rules can be tested without a whole profile; callers pass
+    /// profile.Basket and profile.OwnedTools.
     /// </summary>
     public static class Shop
     {

@@ -400,6 +400,10 @@ namespace LGH.Tests
             GardenService.CompleteLesson(profile, "lesson-1");
             GardenService.UnlockAchievement(profile, "first-harvest");
             profile.SelectedSeedId = def.Id;
+            profile.Basket.Add(EconomyTable.Tomato, 3);
+            profile.OwnedTools.ItemIds.Add(EconomyTable.GloveT2);
+            profile.Xp.Xp = 212;
+            profile.LevelAnnounced = 6;
 
             int points = profile.Points;
             int coins = profile.Coins;
@@ -421,6 +425,131 @@ namespace LGH.Tests
             Assert.AreEqual(1, profile.QuizHistory.Count);
             Assert.AreEqual("Tester", profile.PlayerName);
             Assert.AreEqual(def.Id, profile.SelectedSeedId);
+            Assert.AreEqual(3, profile.Basket.CountOf(EconomyTable.Tomato), "the basket is kept");
+            CollectionAssert.AreEqual(new[] { EconomyTable.GloveT2 }, profile.OwnedTools.ItemIds, "bought tools are kept");
+            Assert.AreEqual(212, profile.Xp.Xp, "XP is kept");
+            Assert.AreEqual(6, profile.LevelAnnounced, "a level already toasted is not toasted again");
+        }
+
+        // ---- EconomySettings.EconomyEnabled, both ways (D22) -----------
+
+        /// <summary>Ripe after 200 s, dries in 1000 s; a real crop id so XP is paid.</summary>
+        private static PlantDefinition FastTomato() => new PlantDefinition
+        {
+            Id = EconomyTable.Tomato,
+            StageDurationsSeconds = new[] { 100, 100 },
+            WaterDecayPerSecond = 1f / 1000f,
+            WeedSpawnIntervalSeconds = 100,
+            MaxWeedsBeforeStall = 3
+        };
+
+        private static readonly long[] SwitchTapTimes = { T0, T0 + 150, T0 + 160, T0 + 400, T0 + 410, T0 + 900, T0 + 2000, T0 + 2010 };
+
+        /// <summary>
+        /// The beta build: with the switch off a tap is the pre-economy tap,
+        /// even on a profile that owns tools - no basket, 5 coins a harvest,
+        /// tier 1, no XP.
+        /// </summary>
+        [Test]
+        public void EconomyDisabled_TapMatchesLegacy()
+        {
+            PlantDefinition def = FastTomato();
+            IPlantCatalogue catalogue = Cat(def);
+            SaveData legacy = NewProfile();
+            SaveData switchedOff = NewProfile();
+            switchedOff.OwnedTools.ItemIds.AddRange(new[] { EconomyTable.WateringCanT2, EconomyTable.GloveT2 });
+
+            foreach (long t in SwitchTapTimes)
+            {
+                for (int plot = 0; plot < 2; plot++)
+                {
+                    Assert.AreEqual(GardenService.Tap(legacy, plot, catalogue, def.Id, t),
+                                    GardenService.Tap(switchedOff, plot, catalogue, def.Id, t, economyEnabled: false),
+                                    $"plot {plot} at {t}");
+                }
+            }
+
+            Assert.Greater(legacy.Stats.Harvested, 0, "precondition: the sequence harvests");
+            Assert.Greater(legacy.Stats.Watered, 0, "precondition: the sequence waters");
+            Assert.AreEqual(legacy.Points, switchedOff.Points);
+            Assert.AreEqual(legacy.Coins, switchedOff.Coins);
+            Assert.AreEqual(legacy.Stats.Harvested * RewardCalculator.CoinsPerHarvest, switchedOff.Coins);
+            Assert.AreEqual(legacy.Stats.Watered, switchedOff.Stats.Watered);
+            Assert.AreEqual(legacy.Stats.Weeded, switchedOff.Stats.Weeded);
+            Assert.AreEqual(legacy.Plants.Count, switchedOff.Plants.Count);
+            Assert.AreEqual(0, switchedOff.Basket.Stacks.Count);
+            Assert.AreEqual(0, switchedOff.Xp.Xp);
+
+            GardenService.CompleteQuiz(switchedOff, "plants-101", 3, 3, T0, economyEnabled: false);
+            Assert.AreEqual(0, switchedOff.Xp.Xp, "no quiz XP with the switch off");
+        }
+
+        [Test]
+        public void EconomyEnabled_HarvestGoesToBasketAndPaysNoCoins()
+        {
+            PlantDefinition def = FastTomato();
+            SaveData profile = NewProfile();
+            GardenService.Tap(profile, 0, Cat(def), def.Id, T0, economyEnabled: true);
+
+            PlotAction action = GardenService.Tap(profile, 0, Cat(def), def.Id, T0 + 250, economyEnabled: true);
+
+            Assert.AreEqual(PlotAction.Harvested, action);
+            Assert.AreEqual(1, profile.Basket.CountOf(EconomyTable.Tomato));
+            Assert.AreEqual(0, profile.Coins);
+            Assert.AreEqual(0, profile.Stats.CoinsEarned);
+            Assert.AreEqual(RewardCalculator.PointsPerHarvest, profile.Points);
+            Assert.AreEqual(1, profile.Stats.Harvested);
+        }
+
+        [Test]
+        public void EconomyEnabled_TapUsesOwnedTools()
+        {
+            PlantDefinition def = SlowCrop();
+            foreach (bool enabled in new[] { false, true })
+            {
+                SaveData profile = NewProfile();
+                profile.OwnedTools.ItemIds.Add(EconomyTable.WateringCanT2);
+                GardenService.Tap(profile, 0, Cat(def), def.Id, T0);
+                GardenService.Tap(profile, 1, Cat(def), def.Id, T0);
+
+                Assert.AreEqual(PlotAction.Watered,
+                    GardenService.Tap(profile, 0, Cat(def), def.Id, T0 + 500, enabled));
+
+                Assert.AreEqual(enabled ? 2 : 1, profile.Stats.Watered, $"economy {(enabled ? "on" : "off")}");
+                Assert.AreEqual(1f, GardenService.PlantAt(profile, 0).WaterLevel01, 0.0001f);
+            }
+        }
+
+        [Test]
+        public void EconomyEnabled_XpAccruesToProfile()
+        {
+            PlantDefinition def = FastTomato();
+            SaveData profile = NewProfile();
+            GardenService.Tap(profile, 0, Cat(def), def.Id, T0, economyEnabled: true);
+            GardenService.Tap(profile, 0, Cat(def), def.Id, T0 + 250, economyEnabled: true);
+
+            Assert.AreEqual(XpTable.TomatoHarvestXp, profile.Xp.Xp);
+
+            GardenService.CompleteQuiz(profile, "plants-101", 1, 3, T0 + 300, economyEnabled: true);
+            Assert.AreEqual(XpTable.TomatoHarvestXp + XpTable.QuizFirstCompletionXp, profile.Xp.Xp);
+
+            GardenService.CompleteQuiz(profile, "plants-101", 3, 3, T0 + 400, economyEnabled: true);
+            Assert.AreEqual(XpTable.TomatoHarvestXp + XpTable.QuizFirstCompletionXp, profile.Xp.Xp, "a retake pays no XP");
+        }
+
+        /// <summary>D19: the quiz's coins and points do not depend on the switch.</summary>
+        [Test]
+        public void CompleteQuiz_PaysTheSameCoinsAndPointsEitherWay()
+        {
+            SaveData off = NewProfile();
+            SaveData on = NewProfile();
+
+            Reward paidOff = GardenService.CompleteQuiz(off, "plants-101", 2, 3, T0, economyEnabled: false);
+            Reward paidOn = GardenService.CompleteQuiz(on, "plants-101", 2, 3, T0, economyEnabled: true);
+
+            Assert.AreEqual(paidOff.Points, paidOn.Points);
+            Assert.AreEqual(paidOff.Coins, paidOn.Coins);
+            Assert.AreEqual(off.Coins, on.Coins);
         }
 
         [Test]

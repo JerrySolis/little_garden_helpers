@@ -70,7 +70,7 @@ public static class ToolTable
 }
 ```
 
-Tier storage is `OwnedTools` (the shop ids bought) in `SaveData` v4 (LGH-8,
+Tier storage is `OwnedTools` (the shop ids bought) in `SaveData` v3 (LGH-8, reordered by D23;
 per profile); the tier is derived from it, per [LEVELS.md](LEVELS.md) §10 and
 LGH-5's `Scripts/Core/OwnedTools.cs`. (An earlier draft stored `ToolTiers`.) `Clamp`
 makes a hand-edited or corrupt save safe: tier 0 plays as T1, tier 9 as max. A

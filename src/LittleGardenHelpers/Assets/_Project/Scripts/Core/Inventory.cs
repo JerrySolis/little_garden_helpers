@@ -15,9 +15,7 @@ namespace LGH.Core
     /// Items held between harvest and sale, one per profile.
     ///
     /// Shaped for JsonUtility - public fields and a List, no Dictionary, no
-    /// properties - so it can be added to SaveData as it is. It is deliberately
-    /// NOT on SaveData yet: that is a schema bump with a migration, and it
-    /// belongs to its own change (LGH-8), not to this one.
+    /// properties - and stored on the profile as SaveData.Basket since schema v3.
     ///
     /// Same refusal rule as Wallet: a request that cannot be met returns false
     /// and leaves every count untouched.

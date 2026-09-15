@@ -302,7 +302,7 @@ harvest and may hold anything from tens of coins to over a thousand on update
 once. **Keep them.** Taking back coins a child earned is the one thing this
 economy must never do; the windfall is one-time, and D14 puts the build after
 the defence, so it touches no evaluated data. `Stats.CoinsEarned` migrates as
-`= Coins`, which is exact because nothing could be spent before v4.
+`= Coins`, which is exact because nothing could be spent before v3 (the economy bump, reordered by D23).
 
 ---
 
@@ -399,7 +399,7 @@ before the points."* Challenge points (15 / 25) are unchanged.
 | `Sell`, `Buy` return a result, never throw | new | refuse over balance; balance never negative |
 | All coin grants through one choke-point that also adds to `Stats.CoinsEarned` | `GardenService.Award`, `:113-117` | earned counter equals the sum of grants |
 | `CoinsReached` reads `Stats.CoinsEarned`, not `profile.Coins` | `Achievements.cs:122` | buying the glove never re-locks or delays "Rich Gardener" (50, `AchievementContent.cs:64-65`), which today would reward hoarding |
-| v4: `Inventory`, `OwnedTools`, `Stats.CoinsEarned` (= `Coins` on migration) | `SaveData.cs`, LGH-8 | v3 fixture loads with coins kept |
+| v3 (D23): `Basket` (`Inventory`), `OwnedTools`, `Stats.CoinsEarned` (= `Coins` on migration) | `SaveData.cs`, LGH-8 | captured v2 fixture loads with coins kept |
 | If §7 is built: `CoinsPerChallenge = 1`, `AllChallengesBonusCoins = 2` | GROWTH.md §7.4 constants | — |
 
 **`EconomyTableTests` invariants**, so a future price edit that breaks the

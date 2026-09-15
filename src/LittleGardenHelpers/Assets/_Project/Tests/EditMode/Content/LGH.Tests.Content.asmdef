@@ -4,6 +4,7 @@
     "references": [
         "LGH.Core",
         "LGH.Runtime",
+        "LGH.Tests.EditMode",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

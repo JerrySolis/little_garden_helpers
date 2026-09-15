@@ -274,7 +274,7 @@ namespace LGH.Runtime
 
             GardenService.CompleteQuiz(
                 _game.Profile, _asset.id, _session.CorrectCount, _session.QuestionCount,
-                System.DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+                System.DateTimeOffset.UtcNow.ToUnixTimeSeconds(), EconomySettings.EconomyEnabled);
 
             // Announced here, on the "see score" tap, rather than on close - a
             // badge earned by the quiz should be seen while the child is still

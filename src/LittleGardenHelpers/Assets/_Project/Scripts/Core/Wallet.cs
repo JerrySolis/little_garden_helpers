@@ -3,8 +3,8 @@ namespace LGH.Core
     /// <summary>
     /// Every coin in or out of a profile goes through here: Earn is the only
     /// place coins are added (GardenService.Award and Shop.Sell both call it),
-    /// TrySpend the only place they are taken. LGH-8's lifetime
-    /// Stats.CoinsEarned counter belongs in Earn, and nowhere else.
+    /// TrySpend the only place they are taken. The lifetime
+    /// Stats.CoinsEarned counter is added to in Earn, and nowhere else.
     ///
     /// A child who cannot afford something has done nothing wrong, so refusal
     /// is a false return, never an exception, and a refused spend changes
@@ -31,6 +31,7 @@ namespace LGH.Core
         /// the coins actually added, which is less than asked only at the cap.
         /// A negative amount adds nothing: earning never takes coins away, and
         /// neither does the cap - a balance already above it is left alone.
+        /// Stats.CoinsEarned counts only what was actually added.
         /// </summary>
         public static int Earn(SaveData profile, int amount)
         {
@@ -41,6 +42,7 @@ namespace LGH.Core
 
             int added = amount < room ? amount : room;
             profile.Coins += added;
+            profile.Stats.CoinsEarned += added;
             return added;
         }
     }
