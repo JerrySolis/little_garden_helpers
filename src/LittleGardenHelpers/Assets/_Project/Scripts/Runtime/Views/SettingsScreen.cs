@@ -19,8 +19,8 @@ namespace LGH.Runtime
     }
 
     /// <summary>
-    /// The Settings card: mute, and "Start a new garden" behind the game's one
-    /// child-facing confirmation. Opened from the menu, so both exits go back
+    /// The Settings card: mute, and "Start a new garden" behind the shared
+    /// <see cref="ConfirmDialog"/>. Opened from the menu, so both exits go back
     /// to MainMenu - the same edge as <see cref="DevelopersScreen"/>, and the
     /// same way to get it wrong.
     ///
@@ -55,10 +55,8 @@ namespace LGH.Runtime
         [SerializeField] private Sprite newGardenSprite;
 
         [Header("Confirmation")]
-        [SerializeField] private GameObject confirmPanel;
-        [SerializeField] private TMP_Text confirmBody;
-        [SerializeField] private Button keepButton;
-        [SerializeField] private Button startButton;
+        [Tooltip("The canvas-level dialog shared with the Market. docs/UI.md §6.10.")]
+        [SerializeField] private ConfirmDialog confirmDialog;
 
         public const float RowHeight = 120f;
         public const float RowGap = 10f;
@@ -74,6 +72,10 @@ namespace LGH.Runtime
         private const float BouncePeak = 1.06f;
 
         private const string ResetPromise = "Your points and badges stay.";
+        private const string ConfirmTitle = "Start a new garden?";
+        private const string ConfirmLine = "This empties your garden.";
+        private const string KeepLabel = "Keep my garden";
+        private const string StartLabel = "Start again";
         private const string NothingToClear = "Nothing to clear yet.";
 
         // The art pack's ink, #3A3226. Kept in step with SampleGardenBuilder,
@@ -106,22 +108,6 @@ namespace LGH.Runtime
             // would switch off the SetActive(true) that ran it.
             WireExit(closeButton);
             WireExit(backButton);
-
-            if (keepButton != null)
-            {
-                keepButton.onClick.RemoveAllListeners();
-                keepButton.onClick.AddListener(() =>
-                {
-                    AudioManager.Play(SoundId.UiBack);
-                    SetConfirmOpen(false);
-                });
-            }
-
-            if (startButton != null)
-            {
-                startButton.onClick.RemoveAllListeners();
-                startButton.onClick.AddListener(StartNewGarden);
-            }
         }
 
         private static void WireExit(Button button)
@@ -223,28 +209,30 @@ namespace LGH.Runtime
 
         private void SetConfirmOpen(bool open)
         {
-            if (confirmPanel == null) return;
+            if (confirmDialog == null) return;
 
-            if (open && confirmBody != null)
+            if (!open)
             {
-                string name = GameManager.Instance != null ? GameManager.Instance.Profile.PlayerName : "";
-                confirmBody.text = string.IsNullOrEmpty(name)
-                    ? $"This empties your garden.\n{ResetPromise}"
-                    : $"{name}\nThis empties your garden.\n{ResetPromise}";
+                confirmDialog.Hide();
+                return;
             }
 
-            confirmPanel.SetActive(open);
+            // The name gets its own line; with no name the dialog leaves the
+            // empty line out, so the body reads exactly as it always has.
+            string name = GameManager.Instance != null ? GameManager.Instance.Profile.PlayerName : "";
+            confirmDialog.Show(ConfirmTitle, name, ConfirmLine, ResetPromise,
+                KeepLabel, StartLabel, newGardenSprite, StartNewGarden);
         }
 
         /// <summary>
         /// Empty the plots, then land in the garden so the child sees four
         /// empty plots and the seed picker - what happened, and that it was
-        /// their doing. GardenScreen hears GardenReset and says so.
+        /// their doing. GardenScreen hears GardenReset and says so. The dialog
+        /// has already closed itself before this runs.
         /// </summary>
         private void StartNewGarden()
         {
             AudioManager.Play(SoundId.UiConfirm);
-            SetConfirmOpen(false);
 
             GameManager game = GameManager.Instance;
             if (game == null) return;

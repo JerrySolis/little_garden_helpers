@@ -139,6 +139,18 @@ namespace LGH.Runtime
             }
         }
 
+        /// <summary>
+        /// One coin between two points in this layer's coordinates - the
+        /// harvest's coin with both ends given. The Market uses it for a sale
+        /// (pill to wallet) and a purchase (wallet to pill). docs/UI.md §6.10.
+        /// </summary>
+        public void PlayCoin(Vector2 from, Vector2 to)
+        {
+            if (coinSprite == null || _particles == null) return;
+
+            Spawn(coinSprite, from, to, rewardSeconds, 0.45f, arcs: true);
+        }
+
         private void Spawn(Sprite sprite, Vector2 from, Vector2 to, float life, float endScale, bool arcs)
         {
             int index = ClaimSlot();
@@ -187,6 +199,10 @@ namespace LGH.Runtime
 
         public void Tick(float deltaTime)
         {
+            // A layer inside a panel that has never been opened has not run
+            // Awake yet, and GardenScreen ticks every layer from the first frame.
+            if (_particles == null) return;
+
             for (int i = 0; i < _particles.Length; i++)
             {
                 if (!_particles[i].Active) continue;

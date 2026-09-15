@@ -151,16 +151,21 @@ namespace LGH.EditorTools
         // under WCAG AA. This value lifts every text pair by about 1.3x:
         // 5.09:1 on green, 4.87:1 on blue, 11.72:1 on panel_cream.
         //
-        // Six runtime views hold the same colour for labels they build
+        // Seven runtime views hold the same colour for labels they build
         // themselves - SeedPicker, AchievementsScreen, ProgressScreen,
-        // MainMenuScreen, DevelopersScreen and SettingsScreen. Change all seven
-        // together or the scene grows a second ink again. See docs/UI.md §1.
+        // MainMenuScreen, DevelopersScreen, SettingsScreen and MarketScreen.
+        // Change all eight together or the scene grows a second ink again.
+        // See docs/UI.md §1.
         private static readonly Color Ink = new Color(0.227f, 0.196f, 0.149f);
 
         // Text that is present but secondary: a progress line, a badge summary.
         // 0.80 measures 6.40:1 on cream and passes AA; the 0.45-0.65 alphas
         // this replaced measured 2.27:1 and 3.58:1 and did not.
         private static readonly Color MutedInk = new Color(0.227f, 0.196f, 0.149f, 0.80f);
+
+        // A property rather than the const itself, so branching on it does not
+        // make the other branch unreachable code as far as the compiler knows.
+        private static bool EconomyOn => LGH.Core.EconomySettings.EconomyEnabled;
 
         [MenuItem("Little Garden Helpers/Build Sample Garden Scene", priority = 0)]
         public static void Build()
@@ -613,26 +618,29 @@ namespace LGH.EditorTools
             // that edge:
             //
             //     margin        24
-            //     coins number  24..116   (92 wide)   anchoredPosition.x = -70
+            //     coins number  24..140   (116 wide)  anchoredPosition.x = -82
             //                    8
-            //     coin icon    124..188   (64)                            -156
-            //     chip gap      16
-            //     points number 204..320  (116)                           -262
+            //     coin icon    148..212   (64)                            -180
+            //     chip gap       8
+            //     points number 220..336  (116)                           -278
             //                    8
-            //     star icon    328..392   (64)                            -360
+            //     star icon    344..408   (64)                            -376
             //
-            // The leftmost pixel of the group is therefore always 392 from the
+            // The leftmost pixel of the group is therefore always 408 from the
             // HUD's right edge, and that single number is what has to clear the
-            // mute disc. The scaler blends width and height
+            // mute disc. The coins number is 116, four digits, because selling
+            // at the Market makes 999 coins reachable (docs/UI.md §6.10, the
+            // amendment to §3). The scaler blends width and height
             // (matchWidthOrHeight 0.5), so a tall phone narrows the HUD and
             // slides the group left:
             //
-            //     reference   1080x1920   HUD 1040     clearance 160
-            //     tall phone  1080x2400   HUD  926     clearance  46
-            //     tablet       800x1280   HUD 1098.4   clearance 218
+            //     reference   1080x1920   HUD 1040     clearance 144
+            //     tall phone  1080x2400   HUD  926     clearance  30
+            //     tablet       800x1280   HUD 1098.4   clearance 202
             //
-            // The tall phone is the binding case. Move any of these and redo
-            // the arithmetic rather than eyeballing it.
+            // The tall phone is the binding case, and 30 is the tightest
+            // horizontal gap in the build. Move any of these and redo the
+            // arithmetic rather than eyeballing it.
             BuildMuteButton(hud.rectTransform);
 
             // The two 24 px caption words are gone. A six-year-old reads the
@@ -640,7 +648,7 @@ namespace LGH.EditorTools
             // the same two sprites FeedbackLayer flies into these counters - so
             // a coin from a harvested plot lands beside a coin.
             Image pointsIcon = MakeImage("PointsIcon", hud.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-360, 0), new Vector2(64, 64));
+                new Vector2(-376, 0), new Vector2(64, 64));
             pointsIcon.sprite = ArtPack.Load("reward_star");
             pointsIcon.preserveAspect = true;
             pointsIcon.raycastTarget = false;
@@ -648,12 +656,12 @@ namespace LGH.EditorTools
             // 116 wide holds four digits at TMP 48; a number that outgrows it
             // grows leftward into its own icon rather than off the panel.
             TMP_Text points = MakeLabel("Points", hud.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-262, 0), new Vector2(116, 110), 48, TextAlignmentOptions.Right);
+                new Vector2(-278, 0), new Vector2(116, 110), 48, TextAlignmentOptions.Right);
             points.text = "0";
             points.color = Ink;
 
             Image coinsIcon = MakeImage("CoinsIcon", hud.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-156, 0), new Vector2(64, 64));
+                new Vector2(-180, 0), new Vector2(64, 64));
             coinsIcon.sprite = ArtPack.Load("reward_coin");
             coinsIcon.preserveAspect = true;
             coinsIcon.raycastTarget = false;
@@ -662,7 +670,7 @@ namespace LGH.EditorTools
             // even for large text; the coin identity belongs to the icon, which
             // is where colour can carry meaning without carrying the reading.
             TMP_Text coins = MakeLabel("Coins", hud.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-70, 0), new Vector2(92, 110), 48, TextAlignmentOptions.Right);
+                new Vector2(-82, 0), new Vector2(116, 110), 48, TextAlignmentOptions.Right);
             coins.text = "0";
             coins.color = Ink;
 
@@ -844,6 +852,21 @@ namespace LGH.EditorTools
             // sibling. docs/ARCHITECTURE.md §3.
             DevelopersScreen developersScreen = BuildDevelopersPanel(canvasRect);
             SettingsScreen settingsScreen = BuildSettingsPanel(canvasRect);
+
+            // The Market only exists while the economy is on: with it off the
+            // menu keeps §6.3's Makers | Settings row and nothing can reach a
+            // panel whose rules are switched off. docs/UI.md §6.10 States, "No
+            // MarketScreen wired". Flipping the switch means rebuilding this scene.
+            MarketScreen marketScreen = null;
+            FeedbackLayer marketFx = null;
+            if (EconomyOn) marketScreen = BuildMarketPanel(canvasRect, out marketFx);
+
+            // One confirmation for both callers, so it is a canvas child after
+            // both panels - a GameObject has one parent. The toast stays last.
+            ConfirmDialog confirmDialog = BuildConfirmDialog(canvasRect);
+            WireConfirmDialog(settingsScreen, confirmDialog);
+            if (marketScreen != null) WireConfirmDialog(marketScreen, confirmDialog);
+
             AchievementToast achievementToast = BuildToast(canvasRect);
 
             var screen = canvasGo.AddComponent<GardenScreen>();
@@ -865,6 +888,8 @@ namespace LGH.EditorTools
             screenSo.FindProperty("mainMenuScreen").objectReferenceValue = mainMenuScreen;
             screenSo.FindProperty("developersScreen").objectReferenceValue = developersScreen;
             screenSo.FindProperty("settingsScreen").objectReferenceValue = settingsScreen;
+            screenSo.FindProperty("marketScreen").objectReferenceValue = marketScreen;
+            screenSo.FindProperty("marketFx").objectReferenceValue = marketFx;
             screenSo.FindProperty("feedbackLayer").objectReferenceValue = feedbackLayer;
             screenSo.FindProperty("butterfly").objectReferenceValue = butterfly;
 
@@ -1683,8 +1708,8 @@ namespace LGH.EditorTools
         ///
         /// The card is sized from its content rather than matched to the other
         /// three cabinets, which are 1540 tall because they hold 1540 units of
-        /// content. Card-local vertical budget, card 960 x 1244, measured down
-        /// from the card's top edge:
+        /// content. Card-local vertical budget, card 960 x 1408 with the
+        /// economy on, measured down from the card's top edge:
         ///
         ///     0 ..   40   card margin       40
         ///    40 ..  300   TitlePlate       260
@@ -1697,14 +1722,20 @@ namespace LGH.EditorTools
         ///   792 ..  832   gap               40
         ///   832 .. 1032   PlayButton       200
         ///  1032 .. 1072   gap               40
-        ///  1072 .. 1204   Makers | Settings  132   (two 272 halves)
-        ///  1204 .. 1244   card margin       40
+        ///  1072 .. 1204   Market | Settings  132   (two 272 halves)
+        ///  1204 .. 1236   gap               32
+        ///  1236 .. 1368   MakersButton     132   ("Who made this?", 560 wide)
+        ///  1368 .. 1408   card margin       40
+        ///
+        /// With the economy off there is no Market: the row under Play is
+        /// Makers | Settings and the card ends at 1244 (§6.3).
         ///
         /// Everything is top-anchored, so nothing above the tip board moved
         /// when it arrived: TitlePlate, Caption and StatusRow keep the exact
-        /// positions they have always had. Card half-height is 622 against the
-        /// floor device's 910.8, so the card clears the screen by 289 units on
-        /// every aspect in the supported envelope.
+        /// positions they have always had. Card half-height is 704 against the
+        /// floor device's 910.8, so the card clears the screen by 206 units on
+        /// every aspect in the supported envelope. With no tips asset it is
+        /// 1168.
         ///
         /// The tip board sits ABOVE Play. The card then reads top to bottom as
         /// "this is the game, this is what your garden needs, here is
@@ -1715,9 +1746,9 @@ namespace LGH.EditorTools
         /// over something a child asked for; this was not, and a close disc
         /// here could only do what Play already does.
         ///
-        /// docs/UI.md §6 and §6.3 have the whole spec. Settings takes the right
-        /// half of the makers row, exactly as Progress took the right half of
-        /// the badges row, and the card does not grow for it.
+        /// docs/UI.md §6, §6.3 and §6.10 have the whole spec. Settings takes the
+        /// right half of the row under Play, exactly as Progress took the right
+        /// half of the badges row.
         /// </summary>
         private static MainMenuScreen BuildMainMenuPanel(RectTransform canvasRect)
         {
@@ -1727,8 +1758,11 @@ namespace LGH.EditorTools
             backdrop.color = new Color(0.10f, 0.16f, 0.12f, 0.55f);
             backdrop.raycastTarget = true;
 
+            // 1408 with the Market row, which pushes "Who made this?" to a row
+            // of its own; 1244 without it. docs/UI.md §6.10 "The entry point".
+            bool market = EconomyOn;
             Image card = MakeImage("Card", backdrop.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(960, 1244));
+                Vector2.zero, new Vector2(960, market ? 1408 : 1244));
             card.sprite = ArtPack.Load("panel_cream");
             card.type = Image.Type.Sliced;
 
@@ -1827,14 +1861,38 @@ namespace LGH.EditorTools
             AddButtonGlyph(play, "btn_play", new Vector2(192, 24), new Vector2(-32, -24),
                 glyphSize: 120, glyphX: 100);
 
-            // The makers row, split in two exactly as the badges row is: the
-            // credits on the left in cream, so it does not compete with the
-            // green hero above it, and Settings on the right. docs/UI.md §6.3.
-            // "Makers" at TMP 40 is about 134 units of the 168-unit well.
-            Button makers = MakeButton("MakersButton", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(-144, -1138), new Vector2(272, 132), "button_cream", "Makers", 40);
-            AddButtonGlyph(makers, "reward_heart", new Vector2(88, 14), new Vector2(-16, -14),
-                glyphSize: 64, glyphX: 44);
+            // The row under Play, split in two exactly as the badges row is.
+            // With the economy on, Market takes the left half beside Settings
+            // and the credits drop to a full-width row of their own below;
+            // Settings does not move by one unit. docs/UI.md §6.10.
+            //
+            // button_orange because the card already has green, blue and cream;
+            // tool_basket, never reward_coin, because a coin on a menu button is
+            // the idiom for "buy coins". No badge, dot or count on it, ever.
+            Button marketButton = null;
+            Button makers;
+            if (market)
+            {
+                marketButton = MakeButton("MarketButton", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                    new Vector2(-144, -1138), new Vector2(272, 132), "button_orange", "Market", 40);
+                AddButtonGlyph(marketButton, "tool_basket", new Vector2(88, 14), new Vector2(-16, -14),
+                    glyphSize: 64, glyphX: 44);
+
+                makers = MakeButton("MakersButton", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                    new Vector2(0, -1302), new Vector2(560, 132), "button_cream", "Who made this?", 40);
+                AddButtonGlyph(makers, "reward_heart", new Vector2(108, 14), new Vector2(-32, -14),
+                    glyphSize: 64, glyphX: 66);
+            }
+            else
+            {
+                // docs/UI.md §6.3: the credits on the left in cream, so it does
+                // not compete with the green hero above it. "Makers" at TMP 40
+                // is about 134 units of the 168-unit well.
+                makers = MakeButton("MakersButton", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                    new Vector2(-144, -1138), new Vector2(272, 132), "button_cream", "Makers", 40);
+                AddButtonGlyph(makers, "reward_heart", new Vector2(88, 14), new Vector2(-16, -14),
+                    glyphSize: 64, glyphX: 44);
+            }
 
             Button settings = MakeButton("SettingsButton", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(144, -1138), new Vector2(272, 132), "button_blue", "Settings", 40);
@@ -1853,6 +1911,7 @@ namespace LGH.EditorTools
             so.FindProperty("card").objectReferenceValue = cardRect;
             so.FindProperty("makersButton").objectReferenceValue = makers;
             so.FindProperty("settingsButton").objectReferenceValue = settings;
+            so.FindProperty("marketButton").objectReferenceValue = marketButton;
             FillNeedGlyphs(so.FindProperty("needGlyphs"));
 
             // Passed in rather than left at its default so the menu's count of
@@ -2035,9 +2094,9 @@ namespace LGH.EditorTools
         /// it for any row count and SettingsScreen only has to resize the card
         /// and the grid.
         ///
-        /// The confirmation is the panel's last child, over the card, with its
-        /// own inert backdrop: tapping outside does nothing, so the close disc
-        /// and Back behind it cannot be reached while it asks.
+        /// The confirmation is not built here. It is the canvas-level
+        /// <see cref="BuildConfirmDialog"/>, shared with the Market, with its
+        /// own inert backdrop over whichever card asked.
         /// </summary>
         private static SettingsScreen BuildSettingsPanel(RectTransform canvasRect)
         {
@@ -2078,43 +2137,6 @@ namespace LGH.EditorTools
             AddButtonGlyph(back, "btn_back", new Vector2(148, 16), new Vector2(-32, -16),
                 glyphSize: 84, glyphX: 86);
 
-            // --- the confirmation --------------------------------------------
-            Image confirm = MakeImage("ConfirmPanel", backdrop.rectTransform, Vector2.zero, Vector2.one,
-                Vector2.zero, Vector2.zero, stretch: true);
-            confirm.sprite = ArtPack.Load("white");
-            confirm.color = new Color(0.10f, 0.16f, 0.12f, 0.55f);
-            confirm.raycastTarget = true;
-
-            Image confirmCard = MakeImage("Card", confirm.rectTransform, new Vector2(0.5f, 0.5f),
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(860, 680));
-            confirmCard.sprite = ArtPack.Load("panel_cream");
-            confirmCard.type = Image.Type.Sliced;
-
-            RectTransform confirmRect = confirmCard.rectTransform;
-
-            TMP_Text confirmTitle = MakeLabel("Title", confirmRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0, -80), new Vector2(780, 80), 56, TextAlignmentOptions.Center);
-            confirmTitle.text = "Start a new garden?";
-            confirmTitle.color = Ink;
-
-            // Filled on open: the child's name on its own line, then the two
-            // sentences. SettingsScreen.SetConfirmOpen.
-            TMP_Text body = MakeLabel("Body", confirmRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0, -224), new Vector2(780, 144), 40, TextAlignmentOptions.Center, wrap: true);
-            body.color = Ink;
-
-            // Safe first, larger, and a type step bigger - the channel that
-            // survives greyscale. Orange, not red: Ink on red is 3.15:1.
-            Button keep = MakeButton("KeepButton", confirmRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0, -406), new Vector2(560, 140), "button_green", "Keep my garden", 48);
-            AddButtonGlyph(keep, "btn_back", new Vector2(148, 16), new Vector2(-32, -16),
-                glyphSize: 84, glyphX: 86);
-
-            Button start = MakeButton("StartButton", confirmRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0, -574), new Vector2(560, 132), "button_orange", "Start again", 40);
-            AddButtonGlyph(start, "hint_plant", new Vector2(148, 14), new Vector2(-32, -14),
-                glyphSize: 84, glyphX: 86);
-
             var screen = backdrop.gameObject.AddComponent<SettingsScreen>();
             var so = new SerializedObject(screen);
             so.FindProperty("panel").objectReferenceValue = backdrop.gameObject;
@@ -2126,10 +2148,6 @@ namespace LGH.EditorTools
             so.FindProperty("soundOnSprite").objectReferenceValue = ArtPack.Load("btn_sound_on");
             so.FindProperty("soundOffSprite").objectReferenceValue = ArtPack.Load("btn_sound_off");
             so.FindProperty("newGardenSprite").objectReferenceValue = ArtPack.Load("hint_plant");
-            so.FindProperty("confirmPanel").objectReferenceValue = confirm.gameObject;
-            so.FindProperty("confirmBody").objectReferenceValue = body;
-            so.FindProperty("keepButton").objectReferenceValue = keep;
-            so.FindProperty("startButton").objectReferenceValue = start;
 
             SerializedProperty rows = so.FindProperty("rows");
             rows.arraySize = SettingsRows.Length;
@@ -2140,9 +2158,290 @@ namespace LGH.EditorTools
 
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            confirm.gameObject.SetActive(false);
             backdrop.gameObject.SetActive(false);
             return screen;
+        }
+
+        // ---------------------------------------------------------------------
+        // Market
+        // ---------------------------------------------------------------------
+
+        /// <summary>
+        /// One panel, two tabs: sell the harvest, buy tool tiers. docs/UI.md §6.10.
+        ///
+        /// Only the frame is built here. MarketScreen builds the rows at runtime
+        /// from LGH.Core's Market.BuyOrder and Market.SellOrder, so a price or a
+        /// tier is never a scene edit.
+        ///
+        /// Card 960 x 1480, the same on both tabs so switching never moves the
+        /// title, the tabs or the disc. Card-local budget, measured down from
+        /// the top edge:
+        ///
+        ///     0 ..   34   card margin
+        ///    34 ..  114   Title             80
+        ///   136 ..  200   WalletChip        64
+        ///   200 ..  224   gap               24
+        ///   224 ..  356   Tabs             132
+        ///   356 ..  380   gap               24
+        ///   380 .. 1276   List             896   4 x 212 + 3 x 16
+        ///  1276 .. 1308   gap               32
+        ///  1308 .. 1440   Footer           132   Sell all / empty note
+        ///  1440 .. 1480   card margin       40
+        ///
+        /// On Buy the list is three rows and BuyNote is centred at 1256 in the
+        /// band the fourth row and the footer use on Sell.
+        ///
+        /// One exit, the close disc: this is child content, like Badges.
+        /// </summary>
+        private static MarketScreen BuildMarketPanel(RectTransform canvasRect, out FeedbackLayer marketFx)
+        {
+            Image backdrop = MakeImage("MarketPanel", canvasRect, Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero, stretch: true);
+            backdrop.sprite = ArtPack.Load("white");
+            backdrop.color = new Color(0.10f, 0.16f, 0.12f, 0.55f);
+            backdrop.raycastTarget = true;
+
+            Image card = MakeImage("Card", backdrop.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(960, 1480));
+            card.sprite = ArtPack.Load("panel_cream");
+            card.type = Image.Type.Sliced;
+
+            RectTransform cardRect = card.rectTransform;
+            Vector2 top = new Vector2(0.5f, 1f);
+
+            TMP_Text title = MakeLabel("Title", cardRect, top, top,
+                new Vector2(0, -74), new Vector2(620, 80), 56, TextAlignmentOptions.Center);
+            title.text = LGH.Core.MarketCopy.Title;
+            title.color = Ink;
+
+            Button close = MakeButton("CloseButton", cardRect, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-72, -72), new Vector2(120, 120), "btn_close", null, 0);
+            close.image.type = Image.Type.Simple;
+            close.image.preserveAspect = true;
+
+            // --- wallet chip: the HUD's counter is behind the backdrop -------
+            // No image of its own. MarketScreen lays the coin and the number
+            // out as a centred pair every time the number changes.
+            var chipGo = new GameObject("WalletChip", typeof(RectTransform));
+            var chipRect = (RectTransform)chipGo.transform;
+            chipRect.SetParent(cardRect, false);
+            chipRect.anchorMin = top;
+            chipRect.anchorMax = top;
+            chipRect.pivot = new Vector2(0.5f, 0.5f);
+            chipRect.anchoredPosition = new Vector2(0, -168);
+            chipRect.sizeDelta = new Vector2(400, 64);
+
+            Vector2 centre = new Vector2(0.5f, 0.5f);
+            Image walletCoin = MakeImage("Coin", chipRect, centre, centre, new Vector2(-18, 0), new Vector2(64, 64));
+            walletCoin.sprite = ArtPack.Load("reward_coin");
+            walletCoin.preserveAspect = true;
+            walletCoin.raycastTarget = false;
+
+            TMP_Text amount = MakeLabel("Amount", chipRect, centre, centre,
+                new Vector2(22, 0), new Vector2(320, 64), 48, TextAlignmentOptions.Left);
+            amount.rectTransform.pivot = new Vector2(0f, 0.5f);
+            amount.text = "0";
+            amount.color = Ink;
+
+            TMP_Text gain = MakeLabel("Gain", chipRect, centre, centre,
+                new Vector2(66, 0), new Vector2(240, 64), 48, TextAlignmentOptions.Left);
+            gain.rectTransform.pivot = new Vector2(0f, 0.5f);
+            gain.color = Ink;
+            gain.gameObject.SetActive(false);
+
+            // --- tabs: Sell left, Buy right, because selling pays for buying --
+            GameObject sellTick;
+            Button sellTab = BuildMarketTab(cardRect, "SellTab", new Vector2(-224, -290), "button_green",
+                LGH.Core.MarketCopy.SellTab, "reward_coin", out sellTick);
+            GameObject buyTick;
+            Button buyTab = BuildMarketTab(cardRect, "BuyTab", new Vector2(224, -290), "button_cream",
+                LGH.Core.MarketCopy.BuyTab, "tool_watering_can", out buyTick);
+            buyTick.SetActive(false);
+
+            RectTransform sellList = MakeGrid("SellList", cardRect, new Vector2(0, -380),
+                new Vector2(860, 896), new Vector2(860, 212), new Vector2(0, 16), 1);
+            RectTransform buyList = MakeGrid("BuyList", cardRect, new Vector2(0, -380),
+                new Vector2(860, 896), new Vector2(860, 212), new Vector2(0, 16), 1);
+            buyList.gameObject.SetActive(false);
+
+            // --- footers ------------------------------------------------------
+            Button sellAll = MakeButton("SellAllButton", cardRect, top, top,
+                new Vector2(0, -1374), new Vector2(560, 132), "button_orange", "", 40);
+            AddButtonGlyph(sellAll, "reward_coin", new Vector2(108, 14), new Vector2(-32, -14),
+                glyphSize: 64, glyphX: 66);
+            TMP_Text sellAllLabel = sellAll.transform.Find("Label").GetComponent<TMP_Text>();
+
+            TMP_Text emptyNote = MakeLabel("EmptyNote", cardRect, top, top,
+                new Vector2(0, -1374), new Vector2(880, 112), 40, TextAlignmentOptions.Center, wrap: true);
+            emptyNote.text = LGH.Core.MarketCopy.EmptyBasket;
+            emptyNote.color = Ink;
+            emptyNote.gameObject.SetActive(false);
+
+            TMP_Text buyNote = MakeLabel("BuyNote", cardRect, top, top,
+                new Vector2(0, -1256), new Vector2(880, 112), 40, TextAlignmentOptions.Center, wrap: true);
+            buyNote.text = LGH.Core.MarketCopy.BuyNote;
+            buyNote.color = MutedInk;
+            buyNote.gameObject.SetActive(false);
+
+            // --- MarketFx: the last child of the card ------------------------
+            // PlotFx is built before every panel, so its coins would fly under
+            // this card. Same pooled class, its own nested Canvas so moving
+            // coins never re-batch the card; 8 = the sell-all ceiling of 7 + 1.
+            var fxGo = new GameObject("MarketFx", typeof(RectTransform), typeof(Canvas), typeof(FeedbackLayer));
+            var fxRect = (RectTransform)fxGo.transform;
+            fxRect.SetParent(cardRect, false);
+            fxRect.anchorMin = Vector2.zero;
+            fxRect.anchorMax = Vector2.one;
+            fxRect.offsetMin = Vector2.zero;
+            fxRect.offsetMax = Vector2.zero;
+
+            marketFx = fxGo.GetComponent<FeedbackLayer>();
+            var fxSo = new SerializedObject(marketFx);
+            fxSo.FindProperty("coinSprite").objectReferenceValue = ArtPack.Load("reward_coin");
+            fxSo.FindProperty("coinTarget").objectReferenceValue = walletCoin.rectTransform;
+            fxSo.FindProperty("poolSize").intValue = 8;
+            fxSo.ApplyModifiedPropertiesWithoutUndo();
+
+            var screen = backdrop.gameObject.AddComponent<MarketScreen>();
+            var so = new SerializedObject(screen);
+            so.FindProperty("panel").objectReferenceValue = backdrop.gameObject;
+            so.FindProperty("closeButton").objectReferenceValue = close;
+            so.FindProperty("walletCoin").objectReferenceValue = walletCoin.rectTransform;
+            so.FindProperty("walletAmount").objectReferenceValue = amount;
+            so.FindProperty("walletGain").objectReferenceValue = gain;
+            so.FindProperty("sellTab").objectReferenceValue = sellTab;
+            so.FindProperty("sellTick").objectReferenceValue = sellTick;
+            so.FindProperty("buyTab").objectReferenceValue = buyTab;
+            so.FindProperty("buyTick").objectReferenceValue = buyTick;
+            so.FindProperty("sellList").objectReferenceValue = sellList;
+            so.FindProperty("buyList").objectReferenceValue = buyList;
+            so.FindProperty("sellAllButton").objectReferenceValue = sellAll;
+            so.FindProperty("sellAllLabel").objectReferenceValue = sellAllLabel;
+            so.FindProperty("emptyNote").objectReferenceValue = emptyNote.gameObject;
+            so.FindProperty("buyNote").objectReferenceValue = buyNote.gameObject;
+            so.FindProperty("fx").objectReferenceValue = marketFx;
+            so.FindProperty("rowSprite").objectReferenceValue = ArtPack.Load("button_cream");
+            so.FindProperty("pillActSprite").objectReferenceValue = ArtPack.Load("button_orange");
+            so.FindProperty("pillIdleSprite").objectReferenceValue = ArtPack.Load("button_cream");
+            so.FindProperty("tabOnSprite").objectReferenceValue = ArtPack.Load("button_green");
+            so.FindProperty("tabOffSprite").objectReferenceValue = ArtPack.Load("button_cream");
+            so.FindProperty("coinSprite").objectReferenceValue = ArtPack.Load("reward_coin");
+            so.FindProperty("tickSprite").objectReferenceValue = ArtPack.Load("mark_correct");
+            so.FindProperty("pipOnSprite").objectReferenceValue = ArtPack.Load("tier_pip_on");
+            so.FindProperty("pipOffSprite").objectReferenceValue = ArtPack.Load("tier_pip_off");
+            so.FindProperty("gloveSprite").objectReferenceValue = ArtPack.Load("tool_glove");
+            so.FindProperty("canSprite").objectReferenceValue = ArtPack.Load("tool_watering_can");
+            so.FindProperty("basketSprite").objectReferenceValue = ArtPack.Load("tool_basket");
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            backdrop.gameObject.SetActive(false);
+            return screen;
+        }
+
+        /// <summary>
+        /// A 432 x 132 tab: an 84 glyph that is the thing you get, the word, and
+        /// a tick on the selected one. Selected is fill + tick + the list below.
+        /// </summary>
+        private static Button BuildMarketTab(RectTransform cardRect, string name, Vector2 position,
+            string spriteName, string label, string glyphName, out GameObject tick)
+        {
+            Button tab = MakeButton(name, cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                position, new Vector2(432, 132), spriteName, label, 48);
+            AddButtonGlyph(tab, glyphName, new Vector2(132, 14), new Vector2(-72, -14),
+                glyphSize: 84, glyphX: 72);
+
+            Image tickImage = MakeImage("Tick", tab.image.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
+                new Vector2(-44, 0), new Vector2(64, 64));
+            tickImage.sprite = ArtPack.Load("mark_correct");
+            tickImage.preserveAspect = true;
+            tickImage.raycastTarget = false;
+
+            tick = tickImage.gameObject;
+            return tab;
+        }
+
+        // ---------------------------------------------------------------------
+        // The confirmation, shared by Settings and Market
+        // ---------------------------------------------------------------------
+
+        /// <summary>
+        /// The game's one confirmation card, with two callers. docs/UI.md §6.9
+        /// and §6.10 "The second confirmation".
+        ///
+        /// A full-screen canvas child with its own inert backdrop, built after
+        /// SettingsPanel and MarketPanel so it draws over both, and before the
+        /// toast. The strings and the act glyph are filled by whichever screen
+        /// calls ConfirmDialog.Show.
+        ///
+        ///     0 ..  40   card margin
+        ///    40 .. 120   Title             80
+        ///   152 .. 296   Body             144   three lines at 40
+        ///   336 .. 476   SafeButton       140   first, largest, Heading 48
+        ///   508 .. 640   ActButton        132   second, smaller, Reading 40
+        ///   640 .. 680   card margin
+        ///
+        /// Body sits at -224, the centre of its 152..296 band. §6.10's table
+        /// still prints §6.9's old -248, which §6.9 corrected as a typo.
+        /// </summary>
+        private static ConfirmDialog BuildConfirmDialog(RectTransform canvasRect)
+        {
+            Image backdrop = MakeImage("ConfirmDialog", canvasRect, Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero, stretch: true);
+            backdrop.sprite = ArtPack.Load("white");
+            backdrop.color = new Color(0.10f, 0.16f, 0.12f, 0.55f);
+            // Inert, not dismissable: the child answers the question rather
+            // than escaping it, and both buttons exit.
+            backdrop.raycastTarget = true;
+
+            Image card = MakeImage("Card", backdrop.rectTransform, new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(860, 680));
+            card.sprite = ArtPack.Load("panel_cream");
+            card.type = Image.Type.Sliced;
+
+            RectTransform cardRect = card.rectTransform;
+            Vector2 top = new Vector2(0.5f, 1f);
+
+            TMP_Text title = MakeLabel("Title", cardRect, top, top,
+                new Vector2(0, -80), new Vector2(780, 80), 56, TextAlignmentOptions.Center);
+            title.color = Ink;
+
+            TMP_Text body = MakeLabel("Body", cardRect, top, top,
+                new Vector2(0, -224), new Vector2(780, 144), 40, TextAlignmentOptions.Center, wrap: true);
+            body.color = Ink;
+
+            // Safe first, larger, and a type step bigger - the channel that
+            // survives greyscale. Orange, not red: Ink on red is 3.15:1.
+            Button safe = MakeButton("SafeButton", cardRect, top, top,
+                new Vector2(0, -406), new Vector2(560, 140), "button_green", "", 48);
+            AddButtonGlyph(safe, "btn_back", new Vector2(148, 16), new Vector2(-32, -16),
+                glyphSize: 84, glyphX: 86);
+
+            Button act = MakeButton("ActButton", cardRect, top, top,
+                new Vector2(0, -574), new Vector2(560, 132), "button_orange", "", 40);
+            AddButtonGlyph(act, "hint_plant", new Vector2(148, 14), new Vector2(-32, -14),
+                glyphSize: 84, glyphX: 86);
+
+            var dialog = backdrop.gameObject.AddComponent<ConfirmDialog>();
+            var so = new SerializedObject(dialog);
+            so.FindProperty("panel").objectReferenceValue = backdrop.gameObject;
+            so.FindProperty("titleLabel").objectReferenceValue = title;
+            so.FindProperty("bodyLabel").objectReferenceValue = body;
+            so.FindProperty("safeButton").objectReferenceValue = safe;
+            so.FindProperty("safeLabel").objectReferenceValue = safe.transform.Find("Label").GetComponent<TMP_Text>();
+            so.FindProperty("actButton").objectReferenceValue = act;
+            so.FindProperty("actLabel").objectReferenceValue = act.transform.Find("Label").GetComponent<TMP_Text>();
+            so.FindProperty("actGlyph").objectReferenceValue = act.transform.Find("Glyph").GetComponent<Image>();
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            backdrop.gameObject.SetActive(false);
+            return dialog;
+        }
+
+        private static void WireConfirmDialog(Object screen, ConfirmDialog dialog)
+        {
+            var so = new SerializedObject(screen);
+            so.FindProperty("confirmDialog").objectReferenceValue = dialog;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // ---------------------------------------------------------------------

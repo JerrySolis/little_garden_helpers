@@ -22,11 +22,11 @@ namespace LGH.Runtime
     /// Play already does. It also does not duplicate the garden's buttons -
     /// one route to each thing.
     ///
-    /// Three things lead off it. Play goes to the garden and never comes back.
-    /// Makers opens the credits card and Settings opens the settings card, the
-    /// two panels in the game that return *here* rather than to the garden -
-    /// see <see cref="DevelopersScreen"/>, <see cref="SettingsScreen"/> and
-    /// docs/ARCHITECTURE.md §2.2.
+    /// Four things lead off it. Play goes to the garden. Market, Settings and
+    /// "Who made this?" open the three panels in the game that return *here*
+    /// rather than to the garden - see <see cref="MarketScreen"/>,
+    /// <see cref="SettingsScreen"/>, <see cref="DevelopersScreen"/> and
+    /// docs/ARCHITECTURE.md §2.2. Android Back on the garden also comes here.
     ///
     /// The chips are what the menu pays for its tap with. GameManager.Awake
     /// has already run CatchUpAllPlants by the time this opens, so the row is
@@ -71,8 +71,12 @@ namespace LGH.Runtime
 
         [SerializeField] private Button makersButton;
 
-        [Tooltip("The right half of the makers row. Opens the Settings card.")]
+        [Tooltip("The right half of the Market row. Opens the Settings card.")]
         [SerializeField] private Button settingsButton;
+
+        [Tooltip("The left half of the row beside Settings. Opens the Market. " +
+                 "Never carries a badge, dot or count - docs/UI.md §6.10.")]
+        [SerializeField] private Button marketButton;
 
         /// <summary>
         /// Where the caption sits when there are chips under it, and where it
@@ -109,9 +113,11 @@ namespace LGH.Runtime
         private RectTransform _playRect;
         private RectTransform _makersRect;
         private RectTransform _settingsRect;
+        private RectTransform _marketRect;
         private float _playY;
         private float _makersY;
         private float _settingsY;
+        private float _marketY;
         private float _cardHeight;
         private bool _measured;
 
@@ -152,6 +158,12 @@ namespace LGH.Runtime
             {
                 _settingsRect = (RectTransform)settingsButton.transform;
                 _settingsY = _settingsRect.anchoredPosition.y;
+            }
+
+            if (marketButton != null)
+            {
+                _marketRect = (RectTransform)marketButton.transform;
+                _marketY = _marketRect.anchoredPosition.y;
             }
 
             if (card != null) _cardHeight = card.sizeDelta.y;
@@ -196,6 +208,20 @@ namespace LGH.Runtime
                 {
                     AudioManager.Play(SoundId.UiPanel);
                     if (GameManager.Instance != null) GameManager.Instance.GoTo(GameState.Settings);
+                });
+            }
+
+            if (marketButton != null)
+            {
+                // The builder only adds this button when the economy is on;
+                // this keeps a scene built before the switch was flipped from
+                // offering a Market that GardenScreen would refuse to open.
+                marketButton.gameObject.SetActive(EconomySettings.EconomyEnabled);
+                marketButton.onClick.RemoveAllListeners();
+                marketButton.onClick.AddListener(() =>
+                {
+                    AudioManager.Play(SoundId.UiPanel);
+                    if (GameManager.Instance != null) GameManager.Instance.GoTo(GameState.Market);
                 });
             }
 
@@ -297,6 +323,7 @@ namespace LGH.Runtime
             MoveUp(_playRect, _playY, rise);
             MoveUp(_makersRect, _makersY, rise);
             MoveUp(_settingsRect, _settingsY, rise);
+            MoveUp(_marketRect, _marketY, rise);
 
             if (card != null)
             {
