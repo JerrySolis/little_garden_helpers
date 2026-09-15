@@ -454,6 +454,26 @@ tablet verification run, so three things changed:
 The Market is one panel with Sell and Buy tabs, exactly UI.md §6.10 (Jerry
 confirmed; two separate screens were declined).
 
+**D24 — v4 profiles and daily jobs: three rulings (ANSWERED, Jerry accepted
+the recommendations, 2026-09-16).**
+
+1. **Daily-job rewards are not gated by `EconomyEnabled`.** A job pays 15
+   points + 1 coin and all three pay 25 points + 2 coins (GROWTH.md §7.4
+   points, ECONOMY.md E15-E16 coins), with the economy on or off. Daily
+   challenges are a manuscript feature (FR #9, objective 1(d)), and coins
+   were earned before the economy existed, so this is the game D22 protects,
+   not an economy behaviour change. D19 reads quiz coins the same way.
+2. **Removing a gardener moves the file; it never deletes it.** Teacher mode's
+   remove moves `profiles/<id>.json` (and its `.bak`) to `profiles/removed/`,
+   answering UI.md §6.11 open question 1. A teacher can recover a mis-tap,
+   and nothing a child earned is destroyed. Removed files are not scanned and
+   do not count toward the eight.
+3. **Startup order and the legacy file name stand as built in v4-A.** With no
+   picker, the game opens the first profile in PROFILES.md §4 order, not the
+   most recently played one, which §4 calls the shared-tablet bug. The
+   imported pre-v4 save is kept as `profile.legacy.json` rather than
+   `profile.v2.json`, because it may be any version from v0 to v3.
+
 ## 8. Register and risk
 
 - **R15 (new):** shop / market / upgrades are not claimed by the manuscript.
