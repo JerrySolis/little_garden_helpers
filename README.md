@@ -28,6 +28,10 @@ src/LittleGardenHelpers/    The Unity project
 
 ## Getting started
 
+**New to the project? Read [docs/HANDOFF.md](docs/HANDOFF.md) first.** It says
+which branch holds the current game (not `main`), who decides what, and what
+work is half-finished.
+
 Double-click **`Open Little Garden Helpers.bat`** to open the project in Unity.
 Never double-click `Garden.unity` in Explorer and never point Unity Hub at a
 subfolder — Unity turns whatever you hand it into a new, empty project, which
