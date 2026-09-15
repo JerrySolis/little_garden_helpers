@@ -14,8 +14,9 @@ wins on XP.
 `feature-lgh-1-economy-design` @ `2f53037`. Paths are relative to
 `src/LittleGardenHelpers/Assets/_Project/`. Also read: `TOOLS.md` @ `0ee3850`
 (LGH-3), `UI.md` §6.10 @ `46a22d4` (LGH-2, the Market panel), Kai's LGH-5
-(`fd65587`) and LGH-6 (uncommitted in `lgh-6-kai`), and D18-D22 as recorded
-in `FEATURE_ISSUES.md` §7 on `main` @ `0911753` (this branch's base predates
+(`fd65587`) and LGH-6 (since committed as `eb6946f` on
+`feature-lgh-6-tool-effects`), and D18-D22 as recorded in `FEATURE_ISSUES.md`
+§7 on `feature-lesson-picker` @ `0911753` (this branch's base predates
 them). Shipped `SaveData` is **v2** (`Scripts/Core/SaveData.cs:17`); v3
 (profiles, `PROFILES.md` §8) is not built yet. Audience ages 6-12, Grade 3
 reading level (D0, fixed). None of these files is edited by this spec.
