@@ -31,8 +31,8 @@
  *                                    - LEVELS.md section 6; grey adds -grey
  *
  * Arguments are order-free: a number is the scale, "grey" is greyscale, and
- * "menu", "credits", "loading", "beta", "beta-boy", "splash" or "quiz" picks a
- * screen other than the garden.
+ * "menu", "credits", "loading", "beta", "beta-boy", "splash", "quiz", "settings"
+ * or "picker" picks a screen other than the garden.
  *
  * `tip=N` picks which starter tip the loading screen and the menu's tip board
  * show, 0-based; the default is 0. `progress=0.55` sets the loading meter's fill.
@@ -953,6 +953,189 @@ function settingsPanel() {
 }
 
 // ---------------------------------------------------------------------------
+// The profile picker - docs/UI.md section 6.11
+//
+//   node preview-ui.mjs picker 0.703                 child mode, eight gardeners
+//   node preview-ui.mjs picker count=2 0.703         ...two (1 and 0 never show it)
+//   node preview-ui.mjs picker picked=3 0.703        ...the 250 ms after a tap
+//   node preview-ui.mjs picker corrupt=5 0.703       ...a save that will not load
+//   node preview-ui.mjs picker step=teacher count=7  teacher mode, with the add tile
+//   node preview-ui.mjs picker step=edit             the gardener card, keyboard up
+//   node preview-ui.mjs picker step=remove           the remove confirmation
+//
+// Geometry is §6.11's. Tiles are 432 x 296 in two columns, 16 apart, because a
+// 14-character name at Reading 40 needs ~269 units and a three-column tile's
+// well is 240 - see "Why two columns" there.
+// ---------------------------------------------------------------------------
+
+// PROFILES.md §6's avatar list, in the order profiles are given them.
+const AVATARS = ['reward_star', 'reward_heart', 'butterfly', 'icon_water_drop',
+  'tool_watering_can', 'tool_basket', 'tool_seed_packet', 'tool_glove'];
+
+// A roster with the two things a real class has: two Marias, and an ñ.
+// "Maria Angelica" is the 14-character budget exactly.
+const GARDENERS = ['Maria Angelica', 'Jose Miguel', 'Kim Britney', 'Maria Luz',
+  'Christian A.', 'Jessica Mae', 'Paolo', 'Juan Niño'];
+
+const TILE_W = 432;
+const TILE_H = 296;
+const GAP = 16;
+const gridHeight = (slots) => {
+  const rows = Math.ceil(slots / 2);
+  return rows * TILE_H + (rows - 1) * GAP;
+};
+
+/**
+ * One tile: button_cream at ppuM 2 (its outline would otherwise sit 30 up from
+ * the bottom, through the name's descenders), a 192 avatar 24 from the top, and
+ * the name at Reading 40 in a 48 band 224..272.
+ */
+function pickerTile(x, y, { glyph, name, picked = false, corrupt = false, add = false }) {
+  const out = [];
+  const k = picked ? 1.06 : 1;
+  const cx = x + TILE_W / 2;
+  const cy = y + TILE_H / 2;
+  out.push(`<g transform="translate(${cx} ${cy}) scale(${k}) translate(${-cx} ${-cy})">`);
+  out.push(slice(picked ? 'button_green' : 'button_cream', x, y, TILE_W, TILE_H,
+    SLICE.button_cream, 2));
+  out.push(fit(corrupt ? 'btn_locked' : glyph, x + 120, y + 24, 192, 192));
+  out.push(midText(corrupt ? 'Ask your teacher' : name, cx, y + 248, 40, 'middle',
+    corrupt || add ? MUTED : INK));
+  if (picked) out.push(fit('mark_correct', x + TILE_W - 80, y + 16, 64, 64));
+  out.push('</g>');
+  return out.join('\n');
+}
+
+function pickerPanel() {
+  const arg = (k, dflt) => {
+    const a = process.argv.find((v) => v.startsWith(`${k}=`));
+    return a ? a.slice(k.length + 1) : dflt;
+  };
+  const step = arg('step', 'child');
+  const teacher = step !== 'child';
+  const count = Math.max(0, Math.min(8, Number(arg('count', teacher ? '7' : '8'))));
+  const picked = Number(arg('picked', '-1'));
+  const corrupt = Number(arg('corrupt', '-1'));
+
+  const parts = gardenScreen();
+  parts.push(`<rect width="${W}" height="${H}" fill="rgb(26,41,31)" fill-opacity="0.55"/>`);
+
+  // Child mode: 340 + grid.  Teacher mode: 504 + grid, and one more slot for the
+  // add tile whenever the tablet is not full.
+  const slots = teacher && count < 8 ? count + 1 : count;
+  const GRID = gridHeight(Math.max(slots, 1));
+  const HC = (teacher ? 504 : 340) + GRID;
+  const L = 60;
+  const T = 960 - HC / 2;
+
+  parts.push(slice('panel_cream', L, T, 960, HC, SLICE.panel_cream));
+  parts.push(midText(teacher ? 'Gardeners' : 'Who is playing?', 540, T + 74, 56));
+  parts.push(teacher
+    ? midText('Tap a gardener to change it.', 540, T + 156, 32, 'middle', MUTED)
+    : midText('Tap your picture.', 540, T + 160, 40));
+  // The close disc exists only when the picker was opened from Settings. The
+  // cold-start picker has none: there is nothing behind it to go back to.
+  if (teacher || arg('from', '') === 'settings') {
+    parts.push(fit('btn_close', L + 828, T + 12, 120, 120));
+  }
+
+  const GX = L + 40;
+  const GY = T + 212;
+  for (let i = 0; i < slots; i++) {
+    const x = GX + (i % 2) * (TILE_W + GAP);
+    const yy = GY + Math.floor(i / 2) * (TILE_H + GAP);
+    if (i === count) {
+      parts.push(pickerTile(x, yy, { glyph: 'hint_plant', name: 'New gardener', add: true }));
+    } else {
+      parts.push(pickerTile(x, yy, {
+        glyph: AVATARS[i], name: GARDENERS[i], picked: i === picked, corrupt: i === corrupt,
+      }));
+    }
+  }
+
+  const FOOT = GY + GRID + 32;
+  if (!teacher) {
+    parts.push(midText('Not here? Ask your teacher.', 540, FOOT + 28, 40, 'middle', MUTED));
+  } else {
+    parts.push(midText(count >= 8 ? '8 of 8. This tablet is full.' : `${count} of 8 gardeners`,
+      540, FOOT + 24, 32, 'middle', MUTED));
+    parts.push(`<g transform="translate(260 ${FOOT + 80})">`);
+    parts.push(stretch('button_green', 0, 0, 560, 140));
+    parts.push(fit('btn_confirm', 44, 28, 84, 84));
+    parts.push(text('Done', 354, 88, 48, 'middle'));
+    parts.push('</g>');
+  }
+
+  if (step !== 'edit' && step !== 'remove') return parts;
+
+  // --- The gardener card: top-anchored, so the name field stays above the
+  // Android keyboard, which takes roughly the bottom 45% of a portrait screen.
+  parts.push(`<rect width="${W}" height="${H}" fill="rgb(26,41,31)" fill-opacity="0.55"/>`);
+  const EH = 1128;
+  const ET = 80;
+  const EL = 110;
+  parts.push(slice('panel_cream', EL, ET, 860, EH, SLICE.panel_cream));
+  parts.push(midText('Change gardener', 540, ET + 80, 56));
+  parts.push(fit('btn_close', EL + 728, ET + 12, 120, 120));
+
+  // Name field, 780 x 120: button_cream at ppuM 2, typed text at Heading 48.
+  parts.push(slice('button_cream', EL + 40, ET + 144, 780, 120, SLICE.button_cream, 2));
+  parts.push(text('Maria Angelica', EL + 72, ET + 204 + 17, 48));
+  parts.push(`<rect x="${EL + 72 + 14 * 48 * 0.48 + 6}" y="${ET + 176}" width="4" height="56" fill="${INK}"/>`);
+  parts.push(text('1 to 14 letters. Two can share a name.', EL + 56, ET + 296 + 11, 32, 'start', MUTED));
+
+  // Avatar grid: 4 x 2 cells of 180, 16 apart, 768 x 376. The glyph is 144 -
+  // PROFILES.md §6's floor, and never smaller.
+  const current = 0;
+  AVATARS.forEach((a, i) => {
+    const x = EL + 46 + (i % 4) * 196;
+    const yy = ET + 344 + Math.floor(i / 4) * 196;
+    const taken = i !== current && i < 7;
+    parts.push(slice(i === current ? 'button_green' : 'button_cream', x, yy, 180, 180,
+      SLICE.button_cream, 2));
+    parts.push(`<g opacity="${taken ? 0.35 : 1}">${fit(a, x + 18, yy + 18, 144, 144)}</g>`);
+    if (i === current) parts.push(fit('mark_correct', x + 124, yy - 4, 60, 60));
+    if (taken) parts.push(fit('btn_locked', x + 124, yy - 4, 60, 60));
+  });
+
+  parts.push(`<g transform="translate(260 ${ET + 760})">`);
+  parts.push(stretch('button_green', 0, 0, 560, 140));
+  parts.push(fit('btn_confirm', 44, 28, 84, 84));
+  parts.push(text('Save', 354, 88, 48, 'middle'));
+  parts.push('</g>');
+
+  parts.push(`<g transform="translate(260 ${ET + 956})">`);
+  parts.push(stretch('button_orange', 0, 0, 560, 132));
+  parts.push(fit('mark_wrong', 44, 24, 84, 84));
+  parts.push(text('Remove', 354, 82, 40, 'middle'));
+  parts.push('</g>');
+
+  if (step !== 'remove') return parts;
+
+  // --- §6.9's confirmation card, byte-for-byte, with remove's words.
+  parts.push(`<rect width="${W}" height="${H}" fill="rgb(26,41,31)" fill-opacity="0.55"/>`);
+  const CH = 680;
+  const CT = 960 - CH / 2;
+  parts.push(slice('panel_cream', 110, CT, 860, CH, SLICE.panel_cream));
+  parts.push(midText('Remove this gardener?', 540, CT + 80, 56));
+  ['Maria Angelica', 'Their garden, points and badges', 'go away from this tablet.']
+    .forEach((line, i) => parts.push(midText(line, 540, CT + 176 + i * 48, 40)));
+  parts.push(`<g transform="translate(260 ${CT + 336})">`);
+  parts.push(stretch('button_green', 0, 0, 560, 140));
+  parts.push(fit('btn_back', 44, 28, 84, 84));
+  parts.push(text('Keep gardener', 354, 88, 48, 'middle'));
+  parts.push('</g>');
+  parts.push(`<g transform="translate(260 ${CT + 508})">`);
+  parts.push(stretch('button_orange', 0, 0, 560, 132));
+  parts.push(fit('mark_wrong', 44, 24, 84, 84));
+  parts.push(text('Remove', 354, 82, 40, 'middle'));
+  parts.push('</g>');
+
+  return parts;
+}
+
+
+// ---------------------------------------------------------------------------
 // The Market panel - docs/UI.md section 6.10 (LGH-2)
 //
 //   node preview-ui.mjs shop step=menu            the entry point on the menu
@@ -1252,6 +1435,11 @@ const SCREENS = {
   // can be flipped between rather than one that keeps being overwritten.
   quiz: [quizCard,
     `quiz-${(args.find((a) => a.startsWith('step=')) ?? 'step=lesson').slice(5)}-preview.png`],
+  // One file per state, named after the step and any state flag, so the child
+  // grid, a two-gardener tablet and the teacher's view sit side by side.
+  picker: [pickerPanel, `picker-${(args.find((a) => a.startsWith('step=')) ?? 'step=child').slice(5)}${
+    ['count', 'picked', 'corrupt', 'from'].map((k) => args.find((a) => a.startsWith(`${k}=`)))
+      .filter(Boolean).map((a) => `-${a.replace('=', '')}`).join('')}-preview.png`],
   settings: [settingsPanel,
     `settings-${(args.find((a) => a.startsWith('step=')) ?? 'step=default').slice(5)}-preview.png`],
   // Named after tab, state and step, so every state of the Market panel is its
