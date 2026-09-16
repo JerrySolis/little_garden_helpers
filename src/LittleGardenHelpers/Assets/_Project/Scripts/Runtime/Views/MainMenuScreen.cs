@@ -78,6 +78,45 @@ namespace LGH.Runtime
                  "Never carries a badge, dot or count - docs/UI.md §6.10.")]
         [SerializeField] private Button marketButton;
 
+        [Tooltip("The 560-wide row directly under Play. Opens Today's Jobs.")]
+        [SerializeField] private Button challengeButton;
+
+        [Tooltip("Today's Jobs' glyph, swapped when all three are done.")]
+        [SerializeField] private Image challengeGlyph;
+
+        [Tooltip("reward_badge. Shown while any of today's jobs is unfinished.")]
+        [SerializeField] private Sprite challengeTodoSprite;
+
+        [Tooltip("mark_correct. Shown once all three of today's jobs are done.")]
+        [SerializeField] private Sprite challengeDoneSprite;
+
+        /// <summary>
+        /// The menu card with the Market row, docs/UI.md §6.10, plus Today's
+        /// Jobs under Play (docs/GROWTH.md §8.2). Half-height 790 against the
+        /// 16:10 floor device's 910.8, so it clears by 120.8.
+        /// </summary>
+        public const float CardHeight = 1580f;
+
+        /// <summary>The same card with the economy off: no Market row.</summary>
+        public const float CardHeightNoMarket = 1416f;
+
+        /// <summary>
+        /// The y the builder gives each row below the tip board, so the number
+        /// lives in one place and MenuLayoutTests can hold it to the budget in
+        /// BuildMainMenuPanel's header. Top-anchored, pivot centred, so each is
+        /// -(top + height / 2).
+        /// </summary>
+        public const float PlayY = -932f;
+
+        /// <summary>Today's Jobs, 1072..1204. docs/GROWTH.md §8.2.</summary>
+        public const float ChallengeY = -1138f;
+
+        /// <summary>Market | Settings, or Makers | Settings with the economy off. 1244..1376.</summary>
+        public const float UtilityRowY = -1310f;
+
+        /// <summary>"Who made this?" on its own row, economy on only. 1408..1540.</summary>
+        public const float MakersWideY = -1474f;
+
         /// <summary>
         /// Where the caption sits when there are chips under it, and where it
         /// sits when there are none. Without chips it re-centres over the
@@ -90,7 +129,7 @@ namespace LGH.Runtime
         /// <summary>
         /// The tip board's band, 592..792 plus its 40 gap. With no tip set the
         /// board hides and everything below it rises by this much, so the card
-        /// is 1004 rather than 1244 and the layout still reads as designed
+        /// is 1340 rather than 1580 and the layout still reads as designed
         /// instead of as a bug. docs/UI.md §6.3.
         /// </summary>
         private const float TipBoardBand = 240f;
@@ -114,10 +153,12 @@ namespace LGH.Runtime
         private RectTransform _makersRect;
         private RectTransform _settingsRect;
         private RectTransform _marketRect;
+        private RectTransform _challengeRect;
         private float _playY;
         private float _makersY;
         private float _settingsY;
         private float _marketY;
+        private float _challengeY;
         private float _cardHeight;
         private bool _measured;
 
@@ -164,6 +205,12 @@ namespace LGH.Runtime
             {
                 _marketRect = (RectTransform)marketButton.transform;
                 _marketY = _marketRect.anchoredPosition.y;
+            }
+
+            if (challengeButton != null)
+            {
+                _challengeRect = (RectTransform)challengeButton.transform;
+                _challengeY = _challengeRect.anchoredPosition.y;
             }
 
             if (card != null) _cardHeight = card.sizeDelta.y;
@@ -222,6 +269,16 @@ namespace LGH.Runtime
                 {
                     AudioManager.Play(SoundId.UiPanel);
                     if (GameManager.Instance != null) GameManager.Instance.GoTo(GameState.Market);
+                });
+            }
+
+            if (challengeButton != null)
+            {
+                challengeButton.onClick.RemoveAllListeners();
+                challengeButton.onClick.AddListener(() =>
+                {
+                    AudioManager.Play(SoundId.UiPanel);
+                    if (GameManager.Instance != null) GameManager.Instance.GoTo(GameState.Challenge);
                 });
             }
 
@@ -321,6 +378,7 @@ namespace LGH.Runtime
             // twenty times cannot walk the buttons off the card.
             float rise = hasTip ? 0f : TipBoardBand;
             MoveUp(_playRect, _playY, rise);
+            MoveUp(_challengeRect, _challengeY, rise);
             MoveUp(_makersRect, _makersY, rise);
             MoveUp(_settingsRect, _settingsY, rise);
             MoveUp(_marketRect, _marketY, rise);
@@ -336,8 +394,8 @@ namespace LGH.Runtime
         /// whatever the missing tip board freed up.
         ///
         /// The designed y is read off the rect by Measure rather than written
-        /// here as a second copy of -932 and -1138: two places holding the
-        /// same layout number is how a card ends up with a gap nobody can
+        /// here as a second copy of -932, -1138 and -1310: two places holding
+        /// the same layout number is how a card ends up with a gap nobody can
         /// explain.
         /// </summary>
         private static void MoveUp(RectTransform rect, float designedY, float rise)
@@ -405,6 +463,14 @@ namespace LGH.Runtime
             }
 
             SetCaption(first, first >= 0 ? counts[first] : 0, profile.Stats.Planted == 0);
+
+            // A sprite swap, never a tint (docs/UI.md §1): a tick inside a disc
+            // against a badge outline is a different silhouette, so it survives
+            // greyscale and every form of colour blindness. docs/GROWTH.md §8.2.
+            if (challengeGlyph != null)
+            {
+                challengeGlyph.sprite = Challenges.AllDone(profile) ? challengeDoneSprite : challengeTodoSprite;
+            }
         }
 
         /// <summary>

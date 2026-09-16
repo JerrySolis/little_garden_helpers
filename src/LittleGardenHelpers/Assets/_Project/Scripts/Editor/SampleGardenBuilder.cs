@@ -555,7 +555,13 @@ namespace LGH.EditorTools
             // empty: GameManager reads them from the ResourceSystem, so a new
             // crop asset under Resources/ is picked up without anyone editing
             // the scene. The serialized fields remain as a testing override.
-            bootstrapGo.AddComponent<GameManager>();
+            GameManager gameManager = bootstrapGo.AddComponent<GameManager>();
+
+            // Passed in rather than left at its default so the daily jobs' count
+            // of plots and PlotManager's can never drift, exactly as the menu's is.
+            var gameManagerSo = new SerializedObject(gameManager);
+            gameManagerSo.FindProperty("plotCount").intValue = PlotCount;
+            gameManagerSo.ApplyModifiedPropertiesWithoutUndo();
 
             // The garden the plots stand in. Its own canvas, behind the UI, so
             // a plot redrawing twice a second cannot drag the scenery into the
@@ -867,6 +873,10 @@ namespace LGH.EditorTools
             ProfilePickerScreen profilePickerScreen = BuildProfilePickerPanel(canvasRect);
             WireSettingsToPicker(settingsScreen, profilePickerScreen);
 
+            // Today's jobs, opened from the menu's Today's Jobs row and closed
+            // back to it. After the menu so it draws over the card.
+            ChallengeScreen challengeScreen = BuildChallengePanel(canvasRect);
+
             // One confirmation for every caller, so it is a canvas child after
             // all of them - a GameObject has one parent. The toast stays last.
             ConfirmDialog confirmDialog = BuildConfirmDialog(canvasRect);
@@ -898,6 +908,7 @@ namespace LGH.EditorTools
             screenSo.FindProperty("marketScreen").objectReferenceValue = marketScreen;
             screenSo.FindProperty("marketFx").objectReferenceValue = marketFx;
             screenSo.FindProperty("profilePickerScreen").objectReferenceValue = profilePickerScreen;
+            screenSo.FindProperty("challengeScreen").objectReferenceValue = challengeScreen;
             screenSo.FindProperty("feedbackLayer").objectReferenceValue = feedbackLayer;
             screenSo.FindProperty("butterfly").objectReferenceValue = butterfly;
 
@@ -1758,6 +1769,124 @@ namespace LGH.EditorTools
         }
 
         /// <summary>
+        /// Today's three jobs. docs/GROWTH.md §8.1, card-local vertical budget,
+        /// card 960 x 908 - sized from its content the way the menu card is,
+        /// not matched to the 1540 cabinets, because 908 is what it holds:
+        ///
+        ///     0 ..  40   card margin       40
+        ///    40 .. 120   Title             80
+        ///   120 .. 136   gap               16
+        ///   136 .. 184   StreakLine        48
+        ///   184 .. 224   gap               40
+        ///   224 .. 356   Row 1            132   (built at runtime)
+        ///   356 .. 372   gap               16
+        ///   372 .. 504   Row 2            132
+        ///   504 .. 520   gap               16
+        ///   520 .. 652   Row 3            132
+        ///   652 .. 692   gap               40
+        ///   692 .. 852   BonusRow         160
+        ///   852 .. 908   card margin       56
+        ///
+        /// The list holds exactly three rows and always will - Challenges.SlotCount
+        /// is 3 - so, as on Badges and Progress, there is no ScrollRect and none
+        /// is needed. 3 x 132 + 2 x 16 = 428 exactly.
+        ///
+        /// Opened by ChallengeButton, the 560-wide row under Play, and closed
+        /// back to the menu. GROWTH §8.2 wrote that slot as (0, -902), which
+        /// UI.md §6.3 had already given to the tip board and §6.10 filled out
+        /// to a 1408 card; the button was re-sited to (0, -1138) and the card
+        /// grew to 1580. BuildMainMenuPanel's header has the budget.
+        /// </summary>
+        private static ChallengeScreen BuildChallengePanel(RectTransform canvasRect)
+        {
+            Image backdrop = MakeImage("ChallengePanel", canvasRect, Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero, stretch: true);
+            backdrop.sprite = ArtPack.Load("white");
+            backdrop.color = new Color(0.10f, 0.16f, 0.12f, 0.55f);
+            backdrop.raycastTarget = true;
+
+            Image card = MakeImage("Card", backdrop.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(960, ChallengeScreen.CardHeight));
+            card.sprite = ArtPack.Load("panel_cream");
+            card.type = Image.Type.Sliced;
+
+            RectTransform cardRect = card.rectTransform;
+
+            TMP_Text title = MakeLabel("Title", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, -80), new Vector2(620, 80), 56, TextAlignmentOptions.Center);
+            title.text = LGH.Core.ChallengeCopy.Title;
+            title.color = Ink;
+
+            TMP_Text streak = MakeLabel("StreakLine", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, -160), new Vector2(860, 48), 32, TextAlignmentOptions.Center);
+            streak.color = MutedInk;
+
+            Button close = MakeButton("CloseButton", cardRect, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-72, -72), new Vector2(120, 120), "btn_close", null, 0);
+            close.image.type = Image.Type.Simple;
+            close.image.preserveAspect = true;
+
+            RectTransform list = MakeGrid("ChallengeList", cardRect, new Vector2(0, -224),
+                new Vector2(860, ChallengeScreen.ListHeight), new Vector2(860, 132), new Vector2(0, 16), 1);
+
+            // The bonus is one authored row, not a cell in the list: it is a
+            // different thing - what the whole day pays on top - and there is
+            // never more or less than one, so the builder places it and the
+            // screen only fills it.
+            Image bonusRow = MakeImage("BonusRow", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, -772), new Vector2(860, 160));
+            bonusRow.sprite = ArtPack.Load("button_cream");
+            bonusRow.type = Image.Type.Sliced;
+            bonusRow.raycastTarget = false;
+
+            Image bonusGlyph = MakeImage("Glyph", bonusRow.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                new Vector2(76, 0), new Vector2(120, 120));
+            bonusGlyph.type = Image.Type.Simple;
+            bonusGlyph.preserveAspect = true;
+            bonusGlyph.raycastTarget = false;
+
+            TMP_Text bonusLabel = MakeLabel("Text", bonusRow.rectTransform, Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero, 40, TextAlignmentOptions.Left, wrap: true);
+            bonusLabel.rectTransform.offsetMin = new Vector2(168, 16);
+            bonusLabel.rectTransform.offsetMax = new Vector2(-32, -16);
+            bonusLabel.color = Ink;
+
+            var screen = backdrop.gameObject.AddComponent<ChallengeScreen>();
+            var so = new SerializedObject(screen);
+            so.FindProperty("panel").objectReferenceValue = backdrop.gameObject;
+            so.FindProperty("closeButton").objectReferenceValue = close;
+            so.FindProperty("streakLabel").objectReferenceValue = streak;
+            so.FindProperty("challengeList").objectReferenceValue = list;
+            so.FindProperty("rowSprite").objectReferenceValue = ArtPack.Load("button_cream");
+            FillVerbIcons(so.FindProperty("verbIcons"));
+            so.FindProperty("tickDoneSprite").objectReferenceValue = ArtPack.Load("mark_correct");
+            so.FindProperty("tickTodoSprite").objectReferenceValue = ArtPack.Load("star_empty");
+            so.FindProperty("bonusGlyph").objectReferenceValue = bonusGlyph;
+            so.FindProperty("bonusLabel").objectReferenceValue = bonusLabel;
+            so.FindProperty("bonusDoneSprite").objectReferenceValue = ArtPack.Load("reward_badge");
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            backdrop.gameObject.SetActive(false);
+            return screen;
+        }
+
+        /// <summary>
+        /// Indexed by LGH.Core.ChallengeVerb: water, weed, plant, harvest, quiz.
+        /// Every glyph is one the child already knows from a plot hint or the
+        /// Learn button, which is why §7.1's table needs no new art.
+        /// </summary>
+        private static void FillVerbIcons(SerializedProperty property)
+        {
+            string[] names = { "hint_water", "hint_weed", "hint_plant", "hint_harvest", "icon_book" };
+
+            property.arraySize = names.Length;
+            for (int i = 0; i < names.Length; i++)
+            {
+                property.GetArrayElementAtIndex(i).objectReferenceValue = ArtPack.Load(names[i]);
+            }
+        }
+
+        /// <summary>
         /// Indexed by ProgressScreen.StatCaptions: planted, watered, weeded,
         /// picked, quizzes, perfect. The first four are the same hint glyphs
         /// the plots use, so the picture a child learns on a plot is the
@@ -1821,7 +1950,7 @@ namespace LGH.EditorTools
         ///
         /// The card is sized from its content rather than matched to the other
         /// three cabinets, which are 1540 tall because they hold 1540 units of
-        /// content. Card-local vertical budget, card 960 x 1408 with the
+        /// content. Card-local vertical budget, card 960 x 1580 with the
         /// economy on, measured down from the card's top edge:
         ///
         ///     0 ..   40   card margin       40
@@ -1835,20 +1964,28 @@ namespace LGH.EditorTools
         ///   792 ..  832   gap               40
         ///   832 .. 1032   PlayButton       200
         ///  1032 .. 1072   gap               40
-        ///  1072 .. 1204   Market | Settings  132   (two 272 halves)
-        ///  1204 .. 1236   gap               32
-        ///  1236 .. 1368   MakersButton     132   ("Who made this?", 560 wide)
-        ///  1368 .. 1408   card margin       40
+        ///  1072 .. 1204   ChallengeButton  132   ("Today's Jobs", 560 wide)
+        ///  1204 .. 1244   gap               40
+        ///  1244 .. 1376   Market | Settings  132   (two 272 halves)
+        ///  1376 .. 1408   gap               32
+        ///  1408 .. 1540   MakersButton     132   ("Who made this?", 560 wide)
+        ///  1540 .. 1580   card margin       40
         ///
-        /// With the economy off there is no Market: the row under Play is
-        /// Makers | Settings and the card ends at 1244 (§6.3).
+        /// With the economy off there is no Market: the row under Today's Jobs
+        /// is Makers | Settings and the card ends at 1416.
+        ///
+        /// Today's Jobs sits one row below Play and above the Market row,
+        /// which is docs/GROWTH.md §8.2's ordering: the child's daily control
+        /// belongs nearer Play than the teacher's. §8.2 wrote the slot as
+        /// (0, -902), which UI.md §6.3 gave to the tip board and §6.10 filled
+        /// out to a 1408 card - so the button was re-sited here and the card
+        /// grew 1408 -> 1580. Half-height 790 against the floor device's 910.8
+        /// clears by 120.8, inside the 1736 the teacher picker already ships.
         ///
         /// Everything is top-anchored, so nothing above the tip board moved
         /// when it arrived: TitlePlate, Caption and StatusRow keep the exact
-        /// positions they have always had. Card half-height is 704 against the
-        /// floor device's 910.8, so the card clears the screen by 206 units on
-        /// every aspect in the supported envelope. With no tips asset it is
-        /// 1168.
+        /// positions they have always had. With no tips asset the card is
+        /// 1340, and every button below the board rises 240 with it.
         ///
         /// The tip board sits ABOVE Play. The card then reads top to bottom as
         /// "this is the game, this is what your garden needs, here is
@@ -1871,11 +2008,12 @@ namespace LGH.EditorTools
             backdrop.color = new Color(0.10f, 0.16f, 0.12f, 0.55f);
             backdrop.raycastTarget = true;
 
-            // 1408 with the Market row, which pushes "Who made this?" to a row
-            // of its own; 1244 without it. docs/UI.md §6.10 "The entry point".
+            // 1580 with the Market row, which pushes "Who made this?" to a row
+            // of its own; 1416 without it. docs/UI.md §6.10 "The entry point",
+            // plus Today's Jobs under Play (docs/GROWTH.md §8.2).
             bool market = EconomyOn;
             Image card = MakeImage("Card", backdrop.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(960, market ? 1408 : 1244));
+                Vector2.zero, new Vector2(960, market ? MainMenuScreen.CardHeight : MainMenuScreen.CardHeightNoMarket));
             card.sprite = ArtPack.Load("panel_cream");
             card.type = Image.Type.Sliced;
 
@@ -1970,16 +2108,30 @@ namespace LGH.EditorTools
             // the 120 disc rather than the 84 for the same reason: the glyph
             // is sized to the button.
             Button play = MakeButton("PlayButton", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0, -932), new Vector2(560, 200), "button_green", "Play", 48);
+                new Vector2(0, MainMenuScreen.PlayY), new Vector2(560, 200), "button_green", "Play", 48);
             AddButtonGlyph(play, "btn_play", new Vector2(192, 24), new Vector2(-32, -24),
                 glyphSize: 120, glyphX: 100);
 
-            // The row under Play, split in two exactly as the badges row is.
-            // With the economy on, Market takes the left half beside Settings
-            // and the credits drop to a full-width row of their own below;
-            // Settings does not move by one unit. docs/UI.md §6.10.
+            // Today's Jobs, one row under Play. 560 x 132 - the secondary wide
+            // button - at Heading 48 rather than the 40 the halves below use,
+            // because this is the one control on the card that belongs to the
+            // child's day and it should not read as a fourth utility button.
+            // "Today's Jobs" is about 288 units at 48 against a 380-unit well.
             //
-            // button_orange because the card already has green, blue and cream;
+            // The glyph is reward_badge normally and mark_correct once all
+            // three are done (MainMenuScreen.Rebuild), so a child can see from
+            // the menu whether there is anything left to do - a sprite swap,
+            // never a tint. docs/GROWTH.md §8.2.
+            Button challenge = MakeButton("ChallengeButton", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0, MainMenuScreen.ChallengeY), new Vector2(560, 132), "button_orange", LGH.Core.ChallengeCopy.Title, 48);
+            Image challengeGlyph = AddButtonGlyph(challenge, "reward_badge",
+                new Vector2(148, 16), new Vector2(-32, -16), glyphSize: 84, glyphX: 86);
+
+            // The row under Today's Jobs, split in two exactly as the badges
+            // row is. With the economy on, Market takes the left half beside
+            // Settings and the credits drop to a full-width row of their own
+            // below. docs/UI.md §6.10.
+            //
             // tool_basket, never reward_coin, because a coin on a menu button is
             // the idiom for "buy coins". No badge, dot or count on it, ever.
             Button marketButton = null;
@@ -1987,12 +2139,12 @@ namespace LGH.EditorTools
             if (market)
             {
                 marketButton = MakeButton("MarketButton", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                    new Vector2(-144, -1138), new Vector2(272, 132), "button_orange", "Market", 40);
+                    new Vector2(-144, MainMenuScreen.UtilityRowY), new Vector2(272, 132), "button_orange", "Market", 40);
                 AddButtonGlyph(marketButton, "tool_basket", new Vector2(88, 14), new Vector2(-16, -14),
                     glyphSize: 64, glyphX: 44);
 
                 makers = MakeButton("MakersButton", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                    new Vector2(0, -1302), new Vector2(560, 132), "button_cream", "Who made this?", 40);
+                    new Vector2(0, MainMenuScreen.MakersWideY), new Vector2(560, 132), "button_cream", "Who made this?", 40);
                 AddButtonGlyph(makers, "reward_heart", new Vector2(108, 14), new Vector2(-32, -14),
                     glyphSize: 64, glyphX: 66);
             }
@@ -2002,13 +2154,13 @@ namespace LGH.EditorTools
                 // not compete with the green hero above it. "Makers" at TMP 40
                 // is about 134 units of the 168-unit well.
                 makers = MakeButton("MakersButton", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                    new Vector2(-144, -1138), new Vector2(272, 132), "button_cream", "Makers", 40);
+                    new Vector2(-144, MainMenuScreen.UtilityRowY), new Vector2(272, 132), "button_cream", "Makers", 40);
                 AddButtonGlyph(makers, "reward_heart", new Vector2(88, 14), new Vector2(-16, -14),
                     glyphSize: 64, glyphX: 44);
             }
 
             Button settings = MakeButton("SettingsButton", cardRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(144, -1138), new Vector2(272, 132), "button_blue", "Settings", 40);
+                new Vector2(144, MainMenuScreen.UtilityRowY), new Vector2(272, 132), "button_blue", "Settings", 40);
             AddButtonGlyph(settings, "btn_settings", new Vector2(88, 14), new Vector2(-16, -14),
                 glyphSize: 64, glyphX: 44);
 
@@ -2025,6 +2177,10 @@ namespace LGH.EditorTools
             so.FindProperty("makersButton").objectReferenceValue = makers;
             so.FindProperty("settingsButton").objectReferenceValue = settings;
             so.FindProperty("marketButton").objectReferenceValue = marketButton;
+            so.FindProperty("challengeButton").objectReferenceValue = challenge;
+            so.FindProperty("challengeGlyph").objectReferenceValue = challengeGlyph;
+            so.FindProperty("challengeTodoSprite").objectReferenceValue = ArtPack.Load("reward_badge");
+            so.FindProperty("challengeDoneSprite").objectReferenceValue = ArtPack.Load("mark_correct");
             FillNeedGlyphs(so.FindProperty("needGlyphs"));
 
             // Passed in rather than left at its default so the menu's count of
@@ -3082,7 +3238,7 @@ namespace LGH.EditorTools
         /// there would leave 148 units of label well, and "My Work" at Reading
         /// 40 needs about 140 of it.
         /// </summary>
-        private static void AddButtonGlyph(Button button, string spriteName, Vector2 labelMin, Vector2 labelMax,
+        private static Image AddButtonGlyph(Button button, string spriteName, Vector2 labelMin, Vector2 labelMax,
             float glyphSize = 84f, float glyphX = 86f)
         {
             Image glyph = MakeImage("Glyph", button.image.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
@@ -3094,6 +3250,7 @@ namespace LGH.EditorTools
             var label = (RectTransform)button.transform.Find("Label");
             label.offsetMin = labelMin;
             label.offsetMax = labelMax;
+            return glyph;
         }
 
         /// <summary>

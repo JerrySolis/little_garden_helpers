@@ -702,6 +702,13 @@ in this section** — daily jobs repriced to **1 coin per job + 2 bonus**
 (D19 pending). Rebase the constants above on ECONOMY.md before building
 §7.5; the points values stand.
 
+**Shipped (2026-09-16), for anyone reading the block above as a spec.**
+`RewardCalculator.cs` holds `PointsPerChallenge = 15`, **`CoinsPerChallenge =
+1`**, `AllChallengesBonusPoints = 25`, **`AllChallengesBonusCoins = 2`** — a
+full day is **70 points and 5 coins**, not 10. `ChallengeCopy` reads these
+rather than repeating them, so no string in the game can disagree with them.
+§8.1's BonusRow line was corrected to match.
+
 ### 7.5 The `LGH.Core` rule
 
 `Scripts/Core/Challenges.cs` (new). Roughly 120 lines, no engine reference.
@@ -884,7 +891,16 @@ A row, built at runtime by `ChallengeScreen` (modelled on
 
 `BonusRow` children: `Glyph` at anchor (0,0.5), pos (76, 0), size (120, 120);
 `Text` stretch, offsetMin (168, 16) / offsetMax (-32, -16), TMP **40**, Left,
-Ink, wrapping, `"All three done:\n+25 points and 4 coins"`.
+Ink, wrapping, **`"All three done:\n+25 points and 2 coins"`**.
+
+> **Corrected 2026-09-16.** This line read *"4 coins"*, which was §7.4's
+> pre-ECONOMY number and was never what shipped: `AllChallengesBonusCoins` is
+> **2** ([ECONOMY.md](ECONOMY.md) E15-E16). **Do not type the number into the
+> string.** `ChallengeCopy.BonusRow()` builds it from
+> `RewardCalculator.ForAllChallenges()`, and
+> `ChallengeCopyTests.BonusRow_FollowsTheConstants_NotGrowth81sFourCoins` pins
+> it there, so the panel follows the code and this document cannot make it lie
+> again. A repricing in ECONOMY.md changes one constant and the panel follows.
 
 **Done is a sprite swap, never a tint** — rule 2 of [UI.md](UI.md) §1.
 `Tick` is `mark_correct` when the slot is claimed and `star_empty` when it is
@@ -901,16 +917,61 @@ for.
 
 | Child | anchor | anchoredPosition | sizeDelta | Spec |
 |---|---|---|---|---|
-| `ChallengeButton` | (0.5,1) | **(0, -902)** | (560, 140) | `button_orange`, Sliced; glyph 84 at x 86; label offsetMin (148,16) / offsetMax (-32,-16), TMP **48**, Center, Ink, **"Today's Jobs"** |
+| `ChallengeButton` | (0.5,1) | **(0, -1138)** | **(560, 132)** | `button_orange`, Sliced; glyph `reward_badge` **84 at x 86**; label offsetMin (148,16) / offsetMax (-32,-16), TMP **48**, Center, Ink, **"Today's Jobs"** (`ChallengeCopy.Title`) |
 
-`Card.sizeDelta` becomes **(960, 1012)** — 792 + 40 + 140 + 40, exactly the
-arithmetic [UI.md](UI.md) §6 already gives for the Settings row.
+`Card.sizeDelta` becomes **(960, 1580)** with the economy on and **(960, 1416)**
+with it off — one 132 row and its 40 gap added to [UI.md](UI.md) §6.10's card.
 
-> **Collision with the Settings button, resolved.** [UI.md](UI.md) §6 puts
-> `SettingsButton` at the same `(0, -902)`. **Whichever of the two ships second
-> takes `(0, -1082)`, and the card becomes (960, 1192).** The child's control
-> belongs nearer Play than the teacher's, so if both land at once, Challenge is
-> at -902 and Settings at -1082. Neither session should have to guess.
+#### Why -1138 and not -902, which this section first wrote
+
+`(0, -902)` no longer exists as a free slot and has not since §6.3. At 140 tall
+with a centred pivot it named card-local band **832..972** — which §6.3 handed
+to the tip board's gap and then to **`PlayButton` itself** (832..1032).
+[UI.md](UI.md) §6.10 then filled the card out to 1408 with **zero free units**:
+every band from the top margin to the bottom margin is spoken for. A row cannot
+be inserted there without moving something.
+
+Three placements were measured. The one built — **append below Play and grow the
+card** — was chosen because it is the only one that moves nothing else:
+
+```
+ 832 …1032   PlayButton              200   (unchanged)
+1032 …1072   gap                      40
+1072 …1204   ChallengeButton         132   ← "Today's Jobs", 560 wide, button_orange
+1204 …1244   gap                      40
+1244 …1376   Market | Settings       132     (Makers | Settings, economy off)
+           ┌──────────────────────────────────────────────────────────────┐
+           │ economy OFF ends here: 1376 + 40 card margin = card 1416      │
+           └──────────────────────────────────────────────────────────────┘
+1376 …1408   gap                      32   (a button row and the next, §1)
+1408 …1540   MakersButton            132   ("Who made this?", 560 wide)
+1540 …1580   card margin              40   ← economy ON: card 1580
+```
+
+**It sits under Play and above the Market row on purpose.** The child's daily
+control belongs nearer Play than the teacher's Settings does — that ordering is
+this section's, and it is the one thing from the original `(0, -902)` plan that
+survived. It is **560 wide at Heading 48**, not one of the 272 halves at Reading
+40, so it does not read as a fourth utility button.
+
+**The vertical budget it spends.** Half-heights **790** (economy on) and **708**
+(off) against §2's floor device budget of **910.8** — clearances of **120.8**
+and **202.8**. The teacher profile picker already ships a 1736 card, so this is
+not the tallest card in the game.
+
+**The numbers live once.** `MainMenuScreen.CardHeight`,
+`CardHeightNoMarket`, `PlayY`, `ChallengeY`, `UtilityRowY` and `MakersWideY` are
+the single copy; `SampleGardenBuilder` reads them and
+`MenuLayoutTests` asserts the budget above against them. **The constants are the
+source of truth** — if this table disagrees with them, this table is wrong.
+[UI.md](UI.md) §6.3 "The shipped card" carries the same table for the interface
+document.
+
+> **Collision with the Settings button — resolved, and then moot.** This section
+> and [UI.md](UI.md) §6 both claimed `(0, -902)`, with a rule that whichever
+> shipped second took `(0, -1082)`. Neither happened: §6.3 spent the slot on the
+> tip board before either was built, Settings went to the split row, and Today's
+> Jobs went below Play. **No button in the shipped build is at -902 or -1082.**
 
 The button's glyph is `reward_badge` normally and `mark_correct` once all three
 jobs are done — the same swap-not-tint rule, so a child can see from the menu
@@ -919,9 +980,77 @@ whether there is anything left to do.
 **Mid-session feedback, without a second route to the panel.** The panel is
 launch-only, like the menu it hangs off. That is acceptable only because the
 child does not have to open it to be told what happened: each completed job
-already writes to `MessagePanel` (*"Job done! +15 points"*), and the third one
-fires the existing `AchievementToast` (*"All three jobs done!"*). Both systems
-exist; neither costs new art or a new state.
+already writes to `MessagePanel` (*"Job done! +15 points and 1 coin"*), and the
+third one fires the existing `AchievementToast` (*"All three jobs done!"*). Both
+systems exist; neither costs new art or a new state.
+
+#### The gap that argument has, measured — and the fix
+
+**A job finished inside an open panel writes its message to a bar the child
+cannot attend to, and the bar times out before the panel closes.** `Finish a
+quiz` is a challenge slot (`quiz_1`), and `QuizScreen.AwardResults` calls
+`CheckAchievements` on the *see-your-score* tap, so `ChallengeCompleted` fires
+while the quiz card is open. `GardenScreen.OnChallengeCompleted` calls
+`ShowMessage` regardless of `CurrentState`, and `_messageTimer` (2 s) runs in
+`GardenScreen.Update`, which the open panel does not stop. `MarketScreen` calls
+`CheckAchievements` the same way.
+
+Looked at rather than assumed: `MessagePanel` is bottom-anchored, band
+**1740..1880** in canvas units, and the tall quiz card is **190..1730**, so the
+bar is **not** underneath the card. It is underneath the panel's own dimmer —
+`white` at (0.10, 0.16, 0.12, **0.55**). Composited, Ink on `panel_cream` falls
+from **11.7 : 1 to 3.73 : 1**. At TMP 40 (≈18.8 sp, bold) that still clears AA's
+3:1 for large text, so the honest complaint is not "unreadable". It is that
+**dimmed cream is the universal idiom for "not for you right now"**, the child's
+eye is on a score 900 units higher up, and the line is gone before they can look
+down.
+
+**The case that decides it is not the third job.** When the quiz is the third,
+the bonus toast fires *over* the panel and carries the bigger news, so only the
+smaller line is lost. When the quiz is the **first or second** job finished,
+`BonusClaimed` is false, **no toast fires at all**, and the child is paid 15
+points and a coin with no feedback they can see. That is a silent reward, and it
+breaks [UI.md](UI.md)'s rule that a child must always know *that it was their
+doing*.
+
+How often: `quiz_1` is in `GrowPool`, picked by `dayIndex % 3`, so the quiz is a
+job roughly **one school day in three**. On those days the order is the child's,
+and only one of the three orders puts the quiz last. The quiz is also the **only**
+job that can complete inside a panel — every other verb is a garden tap, and the
+garden is not tappable while a panel is open — so this is one bug in one place,
+not a class of them.
+
+**The fix: defer the line, do not re-route it.** Promoting job completion to a
+toast would make three toasts a day compete with badges and level-ups, and this
+section chose the message line over the toast deliberately. Deferring keeps that
+choice and costs one field.
+
+In `GardenScreen`:
+
+- `OnChallengeCompleted(outcome)` — if `_game.CurrentState != GameState.Garden`,
+  store `ChallengeCopy.JobDone(outcome)` in a `string _pendingJobMessage` and
+  return **without** calling `ShowMessage` or starting the timer. Latest wins:
+  `JobDone` already pluralises a multi-slot claim ("2 jobs done!"), so one
+  pending string is never lossy. `RefreshHud()` still runs, so the HUD counters
+  are correct the moment the panel closes.
+- In `OnStateChanged`'s existing `case GameState.Garden:` — the branch that
+  already calls `RefreshAll()` — after the refresh: if `_pendingJobMessage` is
+  not null, `ShowMessage(_pendingJobMessage)` and clear it. The 2 s starts when
+  the bar is shown, so the child gets the whole 2 s. No new branch is needed.
+- `OnGardenReset` and profile switching clear the pending string, for the same
+  reason they clear the bar.
+
+**Cost `[S]`.** One field, two branches, no `LGH.Core` change, no new rule, no
+new art, no schema bump. An EditMode test is not possible without a scene, so
+the check is a PlayMode or manual one: finish a quiz as job 1 of 3 and confirm
+the line appears once, on the garden, after the panel closes. The `MarketScreen`
+path gets the same guard for free.
+
+**ISO/IEC 25010.** *User-error protection* — a reward that is paid silently is
+indistinguishable from one that was not paid, and a child cannot report a bug
+they have no evidence of. *Learnability* — the message line is where this game
+has taught, from the first tap, that an action had a result; a job completed
+inside a panel should teach from the same place, not a different one.
 
 ### 8.3 States, not just the happy screen
 
@@ -933,6 +1062,7 @@ exist; neither costs new art or a new state.
 | All three done | three ticks, `BonusRow` glyph `reward_badge`, `StreakLine` reads the new streak; menu button glyph is `mark_correct` |
 | Streak broken | `"Start a new streak! Best: 5"` — never a penalty, never a lost-streak animation |
 | Day rolls over mid-session | Cannot happen under §2's model (school hours only), and is not designed for. `RollOver` runs in `GameManager.Awake` and on entering `MainMenu` — **not on every tap**, because `GardenService.Tap` has no `utcOffsetSeconds` to pass. A session that genuinely spans local midnight keeps yesterday's jobs until the next launch. |
+| A job finishes while a panel is open | Only the quiz can. The "Job done!" line is **held** until the child is back on the garden, then shown for its full 2 s — see "The gap that argument has" in §8.2. The all-three toast is unaffected: it draws over every panel, because `AchievementToast` is the canvas's last sibling |
 | Clock moved backwards | nothing changes: no new set, no second payout (§7.3) |
 | Offline | everything is local; the panel does not know the network exists |
 | Longest string | "Pick a ripe plant", 17 characters, about 340 of 516 available units |
@@ -972,9 +1102,18 @@ device x 0.469**, tall phone x 0.447.
 
 | Element | ref | 10" | **7" (floor)** | Phone | Verdict |
 |---|---|---|---|---|---|
-| `ChallengeButton` | 560 x 140 | 394 x 98 | **262 x 66** | 250 x 63 | above 64 dp |
+| `ChallengeButton` | **560 x 132** | 394 x 93 | **262 x 62** | 250 x 59 | above 48, just under 64 |
 | `CloseButton` | 120 | 84 | **56** | 54 | above 48 dp |
 | Challenge row | 860 x 132 | 605 x 93 | 403 x 62 | 384 x 59 | **not a control** — read-only, no minimum applies |
+
+**The button shipped 132 tall, not this section's 140, and the 4 dp it costs is
+worth naming.** 132 is the size ladder's *secondary wide button*
+([UI.md](UI.md) §1), which is what every other row on the menu card is, and a
+lone 140 among 132s is the per-screen inconsistency §1 exists to prevent. At
+262 x 62 dp it is in the same class as the quiz choices, Badges, My Work,
+Market and Settings — **above Material's 48 dp floor, under our own 64 dp aim**,
+and it is 560 units wide, so the miss is on the axis with the most slack. The
+target to watch in beta is the 120 close disc at 56 dp, not this.
 
 Text: Title 56 = **26 sp** on the floor device, row text 40 = **19 sp**,
 progress and streak 32 = **15 sp**. Everything a child must read in order to
@@ -1001,7 +1140,7 @@ whose meaning the tick and the sentence already carry.
 |---|---|
 | **Functional appropriateness** | The headline claim — *"simulate real-world plant growth cycles"* — becomes true and testable. 44 / 68 / 92 watered hours against real 50 / 70 / 80 growing days is about **one hour per day**, in the real relative order, and §5.1's test asserts that an untended crop cannot ripen. This is the single strongest item in this document for the panel. |
 | **Learnability** | Pechay's 3-minute cycle teaches all four verbs and a whole loop inside one session, before a child plants anything slow; it is `displayOrder 0` so a fresh profile opens on it. Challenge sentences are 12-17 characters at Reading 40 with an icon carrying the same meaning. |
-| **Operability** | `ChallengeButton` is 262 x 66 dp on the floor device; the close disc is 56 dp; the challenge rows are read-only and carry no target minimum. Portrait only, matching the lock in `ed46880`. |
+| **Operability** | `ChallengeButton` is 262 x 62 dp on the floor device — above the 48 dp floor, in the same class as every other menu row; the close disc is 56 dp; the challenge rows are read-only and carry no target minimum. The menu card that carries it is 790 half-units against the floor device's 910.8, pinned by `MenuLayoutTests`. Portrait only, matching the lock in `ed46880`. |
 | **User-error protection** | Neglect **pauses** growth and never reverses it — nothing is ever lost, only delayed. The 0.9 water threshold stops the hint crying wolf. A broken streak reads "start a new one". The clock-tamper rule refuses to pay twice rather than punishing. |
 | **User interface aesthetics** | The panel adds no colour, no type step, no spacing value and no sprite. One button shape language, one card, one size ladder. |
 | **Accessibility** | Contrast 5.93 : 1 at worst, 11.73 : 1 for body text; done/not-done verified in greyscale as a shape difference; nothing depends on audio. |

@@ -750,9 +750,10 @@ locked, it is not grown yet.
 ![The main menu at the size a child sees it](art/menu-preview.png)
 
 > **This image is the 832 card that is in the build.** `node preview-ui.mjs
-> menu 0.703` now renders §6.3's **1244** card to `art/menu-tip-preview.png`
-> instead; `menu-preview.png` is left as the record of what shipped until §6.3
-> is built. Add `chips=` for the all-growing state,
+> menu 0.703` now renders the **shipped 1416** card to
+> `art/menu-tip-preview.png` instead — §6.3's tip board plus Today's Jobs
+> ([GROWTH.md](GROWTH.md) §8.2), economy off. §6.3 "The shipped card" has the
+> whole budget; `menu-preview.png` is left as the record of the 832 card. Add `chips=` for the all-growing state,
 > `chips=harvest:1,water:1,weed:1,plant:1` for the full row, `tip=N` to pick a
 > tip, `grey` for the colour-blind check.
 
@@ -809,7 +810,7 @@ pure read of the profile: **no `LGH.Core` change, so no EditMode test change.**
 | Child | anchor | anchoredPosition | sizeDelta | Spec |
 |---|---|---|---|---|
 | `MainMenuPanel` | stretch | offsets 0 | — | `white`, colour (0.10, 0.16, 0.12, 0.55), `raycastTarget = true`, **starts inactive** |
-| `Card` | centre | (0, 0) | **(960, 832)** | `panel_cream`, Sliced — **superseded by §6.3**, which grows it to 1244 for the tip board and the makers button |
+| `Card` | centre | (0, 0) | **(960, 832)** | `panel_cream`, Sliced — **superseded.** §6.3 grows it to 1244 for the tip board and the makers button, §6.10 to 1408 for Market, and [GROWTH.md](GROWTH.md) §8.2 to **1580** for Today's Jobs (**1416** with the economy off). §6.3 "The shipped card" is the live budget |
 | `TitlePlate` | (0.5,1) | (0, -170) | (800, 260) | `panel_wood`, Sliced, raycast off |
 | ` └ Title` | stretch of plate | offsetMin (40, 40), offsetMax (-40, -40) | — | TMP **56**, Center, wrap, Ink, `"Little Garden\nHelpers"` |
 | `Caption` | (0.5,1) | (0, -368) | (800, 56) | TMP **40**, Center, Ink |
@@ -846,10 +847,11 @@ Card-local bands, measured from the card's centre: TitlePlate +376..+116,
 Caption +76..+20, StatusRow -4..-136, Play -176..-376.
 
 > **Superseded by §6.3.** The (0, -902) slot below is now the tip board's, and
-> Settings takes the **right half of the makers row** instead — 272 + 16 + 272,
-> exactly as Progress took half of the badges row. §6.3 carries the replacement
+> Settings takes the **right half of a split row** instead — 272 + 16 + 272,
+> exactly as Progress took half of the badges row. That row now sits at
+> **-1310**, below Today's Jobs; §6.3 "The shipped card" carries the live
 > geometry. The reasoning below for *why Settings belongs on this card at all*
-> still stands and is why §6.3 keeps the slot for it.
+> still stands and is why the slot was kept for it.
 
 **Where Settings goes when it exists.** [NEXT_TASKS.md](NEXT_TASKS.md) §5 wants
 a Settings panel (mute, and a "start a new garden" reset). It belongs here and
@@ -1631,11 +1633,14 @@ promise.
 
 ## 6.3 What §6.1 and §6.2 change on the main menu
 
-![The main menu with the tip board and the makers button](art/menu-tip-preview.png)
+![The main menu as it ships, economy off](art/menu-tip-preview.png)
 
-> `node preview-ui.mjs menu 0.703` in `tools/art` now renders **this** card to
-> `menu-tip-preview.png`. `art/menu-preview.png` is the shipped 832 card and is
-> left alone until this is built.
+> **This image is the card in the build, not §6.3's card.** `node
+> preview-ui.mjs menu 0.703` renders the **shipped economy-off menu, 960 x
+> 1416** — §6.3's tip board, plus Today's Jobs ([GROWTH.md](GROWTH.md) §8.2)
+> and Makers | Settings. §6.3's own 1244 card and the §6.10 1408 card are
+> history; "The shipped card" below has the layout the code holds.
+> `art/menu-preview.png` is the older 832 card and is left as a record.
 
 Two things arrive on the menu card: a **tip board** (§6.2's tip, on a screen
 where the child can read it at their own pace) and a **"Who made this?"**
@@ -1644,6 +1649,11 @@ button (§6.1's only route in). The card grows from **832 to 1244**.
 Every child on the card is top-anchored, so **nothing above the tip board
 moves**: `TitlePlate`, `Caption` and `StatusRow` keep the exact
 `anchoredPosition` values §6 gives them. Two numbers change and two are new.
+
+> **The next two tables and the budget block are §6.3's card, kept as the record
+> of what this section decided. They are not the shipped positions** — the card
+> has grown twice since. "The shipped card", below, has the live numbers, and
+> `MainMenuScreen`'s constants beat both.
 
 | Child | anchoredPosition | sizeDelta | Spec |
 |---|---|---|---|
@@ -1677,6 +1687,8 @@ moves**: `TitlePlate`, `Caption` and `StatusRow` keep the exact
 
 Card half-height is **622** against the floor device's 910.8, so the card
 clears the screen by 289 units on every aspect in §2's supported envelope.
+(That clearance is §6.3's. The shipped card is taller — see "The shipped
+card" below, where it is 120.8 with the economy on.)
 
 **The tip board sits above Play, not below it.** The card then reads top to
 bottom as *this is the game → this is what your garden needs → here is
@@ -1717,16 +1729,73 @@ row:
 
 | Child | anchoredPosition | sizeDelta | Spec |
 |---|---|---|---|
-| `MakersButton` | **(-144, -1138)** | **(272, 132)** | `button_cream`; glyph `reward_heart` 64 at x 44; label offsetMin (88,14)/(-16,-14), TMP **40**, **"Makers"** |
-| `SettingsButton` | **(144, -1138)** | **(272, 132)** | `button_blue`; glyph `btn_settings` 64 at x 44; label as above, **"Settings"** |
+| `MakersButton` | (-144, **-1310**) | **(272, 132)** | `button_cream`; glyph `reward_heart` 64 at x 44; label offsetMin (88,14)/(-16,-14), TMP **40**, **"Makers"** |
+| `SettingsButton` | (144, **-1310**) | **(272, 132)** | `button_blue`; glyph `btn_settings` 64 at x 44; label as above, **"Settings"** |
 
-`Card.sizeDelta` does not change. "Makers" at TMP 40 is about 134 units against
-the 168-unit well, the same fit "Badges" has.
+"Makers" at TMP 40 is about 134 units against the 168-unit well, the same fit
+"Badges" has. **The row was at -1138 when this section was written**; Today's
+Jobs took that slot and pushed the whole split row down one band — see below.
 
-> **Amended by §6.10.** `MarketButton` takes the left half at (-144, -1138),
-> beside Settings. `MakersButton` returns to 560 x 132 at **(0, -1302)** reading
-> "Who made this?", and the card grows **1244 → 1408** (the no-tips state goes
-> to 1168). Settings does not move.
+### The shipped card — the layout the code holds
+
+**This supersedes every position above and every position in §6.10's entry-point
+table.** The numbers live once, as constants on
+`Scripts/Runtime/Views/MainMenuScreen.cs` (`CardHeight`, `CardHeightNoMarket`,
+`PlayY`, `ChallengeY`, `UtilityRowY`, `MakersWideY`); the builder reads them and
+`Tests/EditMode/Content/MenuLayoutTests.cs` pins them to the budget below. **The
+code is the source of truth — if this table and the constants disagree, the
+table is wrong.**
+
+| Child | anchoredPosition | sizeDelta | Spec |
+|---|---|---|---|
+| `Card`, economy **on** | (0, 0) | **(960, 1580)** | was 1408 |
+| `Card`, economy **off** | (0, 0) | **(960, 1416)** | was 1244 |
+| `PlayButton` | (0, -932) | (560, 200) | unchanged since §6.3 |
+| **`ChallengeButton`** | **(0, -1138)** | **(560, 132)** | `button_orange`, Sliced; glyph `reward_badge` 84 at x 86, swapped for `mark_correct` when all three are done; label offsetMin (148, 16) / offsetMax (-32, -16), TMP **48**, Center, Ink, **"Today's Jobs"**. Both economy states. [GROWTH.md](GROWTH.md) §8.2 |
+| `MarketButton` (economy on) | (-144, **-1310**) | (272, 132) | `button_orange`; otherwise §6.10's spec, unchanged |
+| `MakersButton` (economy off) | (-144, **-1310**) | (272, 132) | `button_cream`, **"Makers"**, glyph at x 44 |
+| `SettingsButton` | (144, **-1310**) | (272, 132) | `button_blue`, unchanged otherwise |
+| `MakersButton` (economy on) | (0, **-1474**) | (560, 132) | `button_cream`, **"Who made this?"**, glyph `reward_heart` 64 at x **66**, label offsetMin (108, 14) / offsetMax (-32, -14) |
+
+```
+   0 …  40   card margin                 40
+  40 … 300   TitlePlate                 260
+ 300 … 340   gap                         40
+ 340 … 396   Caption                     56
+ 396 … 420   gap                         24
+ 420 … 552   StatusRow                  132
+ 552 … 592   gap                         40
+ 592 … 792   TipBoard                   200
+ 792 … 832   gap                         40
+ 832 …1032   PlayButton                 200
+1032 …1072   gap                         40
+1072 …1204   ChallengeButton            132   ← "Today's Jobs", 560 wide
+1204 …1244   gap                         40
+1244 …1376   Market | Settings          132     (Makers | Settings, economy off)
+           ┌──────────────────────────────────────────────────────────────┐
+           │ economy OFF ends here: 1376 + 40 card margin = card 1416      │
+           └──────────────────────────────────────────────────────────────┘
+1376 …1408   gap                         32   (a button row and the next, §1)
+1408 …1540   MakersButton               132   ("Who made this?", 560 wide)
+1540 …1580   card margin                 40   ← economy ON: card 1580
+```
+
+Half-heights **790** (economy on) and **708** (off) against §2's floor device
+budget of 910.8: clearances of **120.8** and **202.8**. The teacher profile
+picker already ships at 1736, so the menu is not the tallest card in the game —
+`MenuLayoutTests.BothCards_ClearTheFloorDevice` asserts exactly that.
+
+**Nothing above Play has ever moved.** Every child is top-anchored, so the four
+card heights this section has been through — 832, 1244, 1408, 1580 — changed
+only what is below the tip board.
+
+**Why Today's Jobs sits here and not at GROWTH §8.2's (0, -902).** That slot was
+the tip board's from §6.3 onward and §6.10 filled the card out to 1408 with no
+free units left in it, so the row could not be inserted without moving
+something. Three options were measured; this one — append below Play, grow the
+card — was chosen because it keeps the child's daily control adjacent to Play
+(nearer than the teacher's Settings), leaves every other row where the build
+already had it, and costs only vertical budget the floor device has.
 
 ### States, for both new elements
 
@@ -1734,7 +1803,7 @@ the 168-unit well, the same fit "Badges" has.
 |---|---|---|
 | **Default** | The tip Boot showed, from `lgh.tips.current` | Always present, always the same |
 | **First run** | A freshly shuffled bag's first tip | unchanged |
-| **No tips asset** | Board hides; Play and Makers rise 240 units (`Card` → 1004) | unchanged |
+| **No tips asset** | Board hides; everything below it rises 240 units (`Card` → **1340** with the economy on, **1176** without) | unchanged |
 | **Tapped** | Next tip, 150 ms pop | Opens `GameState.Developers` |
 | **Longest string** | Tip 16, 37 chars, wraps to two lines in the 624-unit well; the 152-unit well holds three | "Who made this?" is 14 chars, ~269 of 420 units |
 
@@ -1857,7 +1926,8 @@ needs nothing from the loading screen, the loading screen needs `TipBag` and
    `screenSo.FindProperty("developersScreen")`. Build order is load-bearing
    (ARCHITECTURE.md §3): the toast must stay the last sibling.
 6. **`BuildMainMenuPanel`** — the card grows to 1244, `PlayButton` moves to
-   (0, -932), and `MakersButton` is added at (0, -1138). Wire it into
+   (0, -932), and `MakersButton` is added at (0, -1138). *(Built. The card and
+   the makers row have moved twice since — §6.3 "The shipped card".)* Wire it into
    `MainMenuScreen`'s new field.
 7. **Run `Little Garden Helpers > Build Sample Garden Scene`.**
 
@@ -3471,14 +3541,18 @@ surface.
 `SettingsButton` at 560 x 140, `anchoredPosition (0, -902)`, the card growing
 832 → 1012. **All four numbers are superseded.** §6.3 spent that slot on the
 tip board and re-sited Settings as the right half of the makers row, and the
-card is 1244 for the tip board regardless:
+card grew for the tip board regardless:
 
-| | Superseded (§6, NEXT_TASKS) | **Current (§6.3)** |
+| | Superseded (§6, NEXT_TASKS) | **Shipped** |
 |---|---|---|
-| `anchoredPosition` | (0, -902) | **(144, -1138)** |
+| `anchoredPosition` | (0, -902) | **(144, -1310)** |
 | `sizeDelta` | 560 x 140 | **272 x 132** |
 | Sprite / glyph | `button_blue`, `btn_settings` at 84 | `button_blue`, `btn_settings` at **64**, x 44 |
-| Card | 832 → 1012 | **1244, unchanged by Settings** |
+| Card | 832 → 1012 | **1580 / 1416, unchanged by Settings** |
+
+*(This row read (144, -1138) until Today's Jobs took that band. Settings has
+never moved horizontally and has never changed size — §6.3 "The shipped
+card".)*
 
 Nothing to do: the row is already specified and already costed. Build it in the
 same change as this panel and not before, exactly as NEXT_TASKS says.
@@ -4018,31 +4092,44 @@ does not move by one unit.
 
 | Child | anchoredPosition | sizeDelta | Spec |
 |---|---|---|---|
-| `Card` | (0, 0) | **(960, 1408)** | was (960, 1244) |
-| **`MarketButton`** | **(-144, -1138)** | **(272, 132)** | `button_orange`, Sliced; glyph `tool_basket` 64, anchor (0,0.5), x 44, raycast off; label offsetMin (88, 14) / offsetMax (-16, -14), TMP **40**, Center, Ink, **"Market"** |
-| `SettingsButton` | (144, -1138) | (272, 132) | **unchanged** (§6.9) |
-| `MakersButton` | **(0, -1302)** | **(560, 132)** | `button_cream`; glyph `reward_heart` 64 at x **66**; label offsetMin (108, 14) / offsetMax (-32, -14), TMP 40, **"Who made this?"** |
+| `Card` | (0, 0) | **(960, 1580)** | 1244 → 1408 for this row → **1580** once Today's Jobs took the band under Play |
+| **`MarketButton`** | **(-144, -1310)** | **(272, 132)** | `button_orange`, Sliced; glyph `tool_basket` 64, anchor (0,0.5), x 44, raycast off; label offsetMin (88, 14) / offsetMax (-16, -14), TMP **40**, Center, Ink, **"Market"** |
+| `SettingsButton` | **(144, -1310)** | (272, 132) | sprite, glyph and label **unchanged** (§6.9); the row moved, Settings did not |
+| `MakersButton` | **(0, -1474)** | **(560, 132)** | `button_cream`; glyph `reward_heart` 64 at x **66**; label offsetMin (108, 14) / offsetMax (-32, -14), TMP 40, **"Who made this?"** |
+| **`ChallengeButton`** | **(0, -1138)** | **(560, 132)** | Not this issue's, but it is what moved this row: `button_orange`, **"Today's Jobs"** at TMP 48 — [GROWTH.md](GROWTH.md) §8.2, §6.3 "The shipped card" |
 
 ```
  832 …1032   PlayButton              200   (unchanged)
 1032 …1072   gap                      40
-1072 …1204   Market | Settings        132   272 + 16 + 272
-1204 …1236   gap                      32   (one button row and the next, §1)
-1236 …1368   MakersButton             132
-1368 …1408   card margin              40
+1072 …1204   ChallengeButton         132   "Today's Jobs", 560 wide
+1204 …1244   gap                      40
+1244 …1376   Market | Settings       132   272 + 16 + 272
+1376 …1408   gap                      32   (one button row and the next, §1)
+1408 …1540   MakersButton            132
+1540 …1580   card margin              40
 ```
 
-Card half-height is **704**. Against the floor device's 910.8 it clears by 206,
-and the tall phone clears by 369. The "No tips asset" state in §6.3 becomes
-**1168** (1408 − 240). Every child above Play keeps its position.
+(With the economy off there is no Market: the row above is Makers | Settings,
+"Who made this?" never gets a row of its own, and the card ends at **1416**.)
+
+Card half-height is **790**. Against the floor device's 910.8 it clears by
+**120.8**, and the tall phone (half-height 1073.3) by **283**. The "No tips
+asset" state in §6.3 becomes
+**1340** (1580 − 240). Every child above Play keeps its position.
+
+> **The entry point now has two orange buttons above it, and that is the
+> shipped decision.** The bullet below justified `button_orange` by "the card
+> only has green, blue and cream", which Today's Jobs made false. The reason it
+> keeps is different and stands on its own: see "Why Market stays orange".
 
 **Why each choice:**
 
-- **`button_orange`**, because the card already has green (Play, the hero), blue
-  (Settings) and cream (Makers). Orange is the palette's own `C.action`, "the do
-  it button". Green-versus-orange is §8's one converging pair, but here the two
-  differ by size (200 vs 132 tall), by position and by glyph, so the hue carries
-  nothing on its own.
+- **`button_orange`**, the palette's own `C.action`, "the do it button".
+  *(Written when the card had only green, blue and cream. Today's Jobs is now
+  orange too — see "Why Market stays orange" below, which replaces this
+  clause's reasoning without changing its answer.)* Green-versus-orange is §8's
+  one converging pair, but here the two differ by size (200 vs 132 tall), by
+  position and by glyph, so the hue carries nothing on its own.
 - **`tool_basket`, and never `reward_coin`.** A coin on a menu button is the
   commercial idiom for "buy coins". The basket is what a market is, and it is
   what the harvest goes into.
@@ -4054,11 +4141,57 @@ and the tall phone clears by 369. The "No tips asset" state in §6.3 becomes
   can afford something. That is the child-safety block (below), and it is a
   line Kai could otherwise add "helpfully".
 
-**If Settings has not landed when LGH-9 is built:** `MarketButton` is **(0,
--1138) at 560 x 132**, glyph at x 66, label offsetMin (108, 14), and
-`MakersButton` sits at (0, -1302) as above. Split the row in the same change
-that adds Settings, and never leave a lone half-button. **Do not build the
-button before the panel.** §6's rule is unchanged.
+**If Settings has not landed when LGH-9 is built:** *(moot — both shipped.
+Kept for the record: `MarketButton` would have been (0, -1310) at 560 x 132,
+glyph at x 66, label offsetMin (108, 14), with `MakersButton` at (0, -1474).)*
+Never leave a lone half-button. **Do not build the button before the panel.**
+§6's rule is unchanged.
+
+### Why Market stays orange, with Today's Jobs orange above it
+
+Today's Jobs ([GROWTH.md](GROWTH.md) §8.2) put a second `button_orange` on this
+card, one row above Market, so the clause that chose orange — "the card only has
+green, blue and cream" — is no longer true. **The decision does not change. The
+reason does.**
+
+Rendered and looked at, at true size, all three ways: `node preview-ui.mjs shop
+step=menu 0.703`, the same in `grey`, and a scratch build with Market on
+`button_cream`.
+
+**The card's colour is weight, not identity.** Green is the one thing to do.
+**Orange is a place the child goes.** Blue is the teacher's control. Cream is
+adult and meta. Today's Jobs and Market are both places the child goes, so
+sharing `C.action` is the system working, not two buttons colliding.
+
+**They do not read as a pair, checked rather than assumed.** 560 against 272;
+Heading 48 against Reading 40; `reward_badge` against `tool_basket`; different
+rows 40 units apart; and `SettingsButton` sits hard against Market's right edge,
+which breaks any column reading before it starts. §8's rule is that colour is
+never the only channel — here it is not even the first one.
+
+**Cream Market was built and rejected.** `button_cream`'s face is `#FFF6E0`,
+which is `panel_cream`'s fill exactly: on the card the button loses its figure
+and reads as a cut-out with an outline, next to a blue Settings that shouts.
+That inverts the two — the teacher's control would out-weigh the child's. It
+also stacks a second cream pill directly above "Who made this?", which is the
+failure §6.3 named when it made the tip board wood: *two cream rounded
+rectangles reading as two buttons of equal weight, one of which is a sentence.*
+
+**`button_red` is out on a measured number, not on taste.** Ink on `C.wrong` is
+**3.15 : 1** and fails AA for a label — §8, and the same reason §6.9's
+destructive confirmation is orange.
+
+**Greyscale settles it.** Today's Jobs, Market and Settings collapse to nearly
+one grey already; what separates them is size, glyph and words, all of which
+survive. Orange costs nothing there. Cream Market would add a greyscale channel
+between Market and Settings — but those two are the pair that already differ by
+glyph and by word, so it buys a distinction nobody needed and sells the one that
+matters.
+
+**If Jerry overrules this**, the cost is a builder edit in
+`SampleGardenBuilder.BuildMainMenuPanel`, a **Build Sample Garden Scene** rebuild
+and a re-render of every `shop-*-preview.png` (the menu is their backdrop) —
+Kai's change, not a doc change. `[S]`.
 
 `MarketButton` → `AudioManager.Play(SoundId.UiPanel)` → `GoTo(GameState.Market)`.
 
@@ -5807,6 +5940,28 @@ the next rebuild; the rest are notes.
    If that change is ever made, make it to all four — a menu 60 units narrower
    than the panel it hands over to would be more obviously wrong than either
    width is on its own.
+
+10. **`preview-ui.mjs` went stale again, the same way, and is fixed in this
+    pass (2026-09-16).** Its `mainMenu()` hard-coded `CARD_H = market ? 1408 :
+    1244` and drew the split row at card-local 1072, so
+    `docs/art/menu-tip-preview.png` and `docs/art/shop-menu-preview.png` had
+    been showing a menu card the build no longer has — no Today's Jobs row, and
+    in the economy-off variant **no Settings button at all**, which was wrong
+    independently of the height. Both PNGs are re-rendered. Note 7 said "when
+    you change a band, change it there in the same sitting"; it happened twice,
+    so the durable fix is different: **the card heights and row `y` values now
+    live once, as constants on `MainMenuScreen`, with `MenuLayoutTests` holding
+    them to the budget.** The preview still copies them by hand — it is a Node
+    script and cannot read C# — so the rule that survives is *copy from
+    `MainMenuScreen.cs`, never from this document.*
+
+11. **Two cream previews are now stale on purpose.** `mainMenu()` is the
+    backdrop for `settings-*-preview.png` and `mainMenu(true)` for every
+    `shop-*-preview.png`, so those files show the old card behind a (correct)
+    dimmer. They were not re-rendered in this pass because the pass was about
+    the menu card, and re-rendering eight binaries to change 55%-dimmed pixels
+    is churn in Git LFS. Re-render them with the next change that touches
+    either panel.
 
 ---
 

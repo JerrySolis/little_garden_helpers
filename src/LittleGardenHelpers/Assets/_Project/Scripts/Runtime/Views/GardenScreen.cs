@@ -64,6 +64,11 @@ namespace LGH.Runtime
                  "exit goes back to the menu. Not built while the economy is off.")]
         [SerializeField] private MarketScreen marketScreen;
 
+        [Header("Daily jobs")]
+        [Tooltip("Today's three jobs. Opened from the menu's Today's Jobs row; " +
+                 "its close disc goes back to the menu (docs/GROWTH.md §8.2).")]
+        [SerializeField] private ChallengeScreen challengeScreen;
+
         [Header("Gardeners")]
         [Tooltip("\"Who is playing?\" and teacher mode. Opened on a cold start " +
                  "with two or more gardeners, and from Settings.")]
@@ -86,6 +91,13 @@ namespace LGH.Runtime
 
         private GameManager _game;
         private float _messageTimer;
+
+        /// <summary>
+        /// Jobs finished while a panel was open, waiting for the garden to come
+        /// back. Default - nothing claimed - is the empty state, which is what
+        /// AnythingHappened already reads.
+        /// </summary>
+        private ChallengeOutcome _pendingJob;
 
         private void Start()
         {
@@ -167,6 +179,11 @@ namespace LGH.Runtime
             // gardening or the quiz - is announced the same way.
             if (achievementToast != null) _game.AchievementUnlocked += achievementToast.Show;
 
+            // The daily jobs' only mid-session feedback: the panel is
+            // launch-only, so a finished job has to say so where the child is
+            // (docs/GROWTH.md §8.2).
+            _game.ChallengeCompleted += OnChallengeCompleted;
+
             _game.ProfileChanged += OnProfileChanged;
 
             // A hand-built scene with no picker still plays: open the first
@@ -208,6 +225,12 @@ namespace LGH.Runtime
         {
             if (achievementToast != null) achievementToast.Clear();
 
+            // Before the CheckAchievements below, not after: one gardener's
+            // held line must never reach the next, and that call can claim a
+            // job for the gardener arriving. Same reason the toast queue is
+            // cleared on the line above.
+            _pendingJob = default;
+
             if (profile == null)
             {
                 if (seedPicker != null) seedPicker.ClearSelection();
@@ -245,6 +268,7 @@ namespace LGH.Runtime
             if (previous == GameState.Settings && settingsScreen != null) settingsScreen.Hide();
             if (previous == GameState.Market && marketScreen != null) marketScreen.Hide();
             if (previous == GameState.ProfilePicker && profilePickerScreen != null) profilePickerScreen.Hide();
+            if (previous == GameState.Challenge && challengeScreen != null) challengeScreen.Hide();
 
             switch (next)
             {
@@ -252,6 +276,7 @@ namespace LGH.Runtime
                 // drawing what it deleted. docs/UI.md §6.9.
                 case GameState.Garden:
                     RefreshAll();
+                    ShowPendingJob();
                     break;
                 case GameState.Quiz:
                     OpenQuiz();
@@ -277,13 +302,59 @@ namespace LGH.Runtime
                 case GameState.ProfilePicker:
                     OpenProfilePicker();
                     break;
+                case GameState.Challenge:
+                    OpenChallenges();
+                    break;
             }
         }
 
         private void OnGardenReset()
         {
+            // "Start a new garden" is the one message that must not be talked
+            // over, and a job finished before the reset is not what the child
+            // just asked about.
+            _pendingJob = default;
+
             RefreshAll();
             ShowMessage("Your garden is ready for new seeds!");
+        }
+
+        /// <summary>
+        /// Says what was earned behind a panel, now that the garden is back.
+        /// The message gets its full two seconds because the timer only starts
+        /// here, and it is not stale: it names a payout that is still true and
+        /// still on the HUD the child is looking at.
+        /// </summary>
+        private void ShowPendingJob()
+        {
+            if (!_pendingJob.AnythingHappened) return;
+
+            ShowMessage(ChallengeCopy.JobDone(_pendingJob));
+            _pendingJob = default;
+        }
+
+        /// <summary>
+        /// "Job done! +15 points and 1 coin". The message line, not a toast:
+        /// the toast belongs to the third job of the day, which the badge queue
+        /// shows on its own.
+        ///
+        /// A job can finish behind an open panel - the quiz is one of the three
+        /// slots, so a quiz_1 day ends exactly that way - and the message line
+        /// sits at the bottom of the garden under the panel's dimmer, where its
+        /// two seconds run out unread. On the third job the bonus toast still
+        /// fires, but on the first or second nothing does and the child is paid
+        /// with no feedback at all. So the line is held and shown on the way
+        /// back to the garden.
+        ///
+        /// The HUD is refreshed either way: the counters have to be right the
+        /// moment the panel closes, whether or not anything is said.
+        /// </summary>
+        private void OnChallengeCompleted(ChallengeOutcome outcome)
+        {
+            if (_game.CurrentState == GameState.Garden) ShowMessage(ChallengeCopy.JobDone(outcome));
+            else _pendingJob = _pendingJob.Plus(outcome);
+
+            RefreshHud();
         }
 
         private void OnSeedChanged(string seedId)
@@ -433,6 +504,22 @@ namespace LGH.Runtime
             profilePickerScreen.Open();
         }
 
+        /// <summary>
+        /// Opened from the menu's Today's Jobs row, so a missing panel falls
+        /// back to the menu (docs/GROWTH.md §8.2).
+        /// </summary>
+        private void OpenChallenges()
+        {
+            if (challengeScreen == null)
+            {
+                Debug.LogError("[GardenScreen] Today's Jobs requested but no challenge screen is assigned.");
+                _game.GoTo(GameState.MainMenu);
+                return;
+            }
+
+            challengeScreen.Open();
+        }
+
         private void OnDestroy()
         {
             if (_game == null) return;
@@ -440,6 +527,7 @@ namespace LGH.Runtime
             _game.ProfileChanged -= OnProfileChanged;
 
             if (achievementToast != null) _game.AchievementUnlocked -= achievementToast.Show;
+            _game.ChallengeCompleted -= OnChallengeCompleted;
             _game.StateChanged -= OnStateChanged;
             _game.GardenReset -= OnGardenReset;
 
