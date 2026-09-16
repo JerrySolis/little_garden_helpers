@@ -347,17 +347,20 @@ function mainMenu(market = false) {
   // The shared panel backdrop: white at (0.10, 0.16, 0.12, 0.55).
   parts.push(`<rect width="${W}" height="${H}" fill="rgb(26,41,31)" fill-opacity="0.55"/>`);
 
-  // Card 960 x 1244, centred on the canvas: left 60, top 338. It was 832
-  // before the tip board and the makers button; every child is top-anchored,
-  // so nothing above the tip board moved. With the Market button (UI.md
-  // §6.10) it is 1408 and top 256 - one more 132 row and its 32 gap.
-  const CARD_H = market ? 1408 : 1244;
+  // Card 960 x 1580 with the economy on (left 60, top 170) and 960 x 1416
+  // without it (top 252). The numbers are MainMenuScreen.CardHeight and
+  // CardHeightNoMarket, which MenuLayoutTests pins - copy them from there, not
+  // from a doc. The history: 832, then 1244 for the tip board and the makers
+  // button (UI.md §6.3), then 1408 for the Market row (§6.10), then 1580 for
+  // Today's Jobs under Play (GROWTH.md §8.2). Every child is top-anchored, so
+  // nothing above the tip board has ever moved.
+  const CARD_H = market ? 1580 : 1416;
   const L = 60;
   const T = 960 - CARD_H / 2;
-  // The Market variant is new, so it uses slice(); the 1244 card stays on
-  // stretch() so menu-tip-preview.png stays byte-stable.
-  parts.push(market ? slice('panel_cream', L, T, 960, CARD_H, SLICE.panel_cream)
-    : stretch('panel_cream', L, T, 960, CARD_H));
+  // slice() on both variants. The 1244 card used stretch() so its committed
+  // PNG stayed byte-stable; that card no longer exists in the build, so the
+  // reason went with it and the two variants now model 9-slicing the same way.
+  parts.push(slice('panel_cream', L, T, 960, CARD_H, SLICE.panel_cream));
 
   // Title plate: panel_wood 800 x 260, 40 below the card's top edge.
   parts.push(stretch('panel_wood', L + 80, T + 40, 800, 260));
@@ -419,21 +422,36 @@ function mainMenu(market = false) {
   parts.push(text('Play', 360, 118, 48, 'middle'));
   parts.push(`</g>`);
 
+  // Today's Jobs, card-local 1072..1204, in BOTH variants - the builder places
+  // it before the economy branch, so a build with the economy off still has a
+  // daily-jobs row. 560 x 132 at Heading 48, not the halves' Reading 40:
+  // GROWTH.md §8.2, "this is the child's day, not a fourth utility button".
+  // Glyph reward_badge 84, centred at x 86 (so 44..128), swapped for
+  // mark_correct once all three are done. Label well 148..528, centre 338.
+  parts.push(`<g transform="translate(260 ${T + 1072})">`);
+  parts.push(slice('button_orange', 0, 0, 560, 132, SLICE.button_orange));
+  parts.push(fit('reward_badge', 44, 24, 84, 84));
+  parts.push(text("Today's Jobs", 338, 83, 48, 'middle'));
+  parts.push(`</g>`);
+
+  // The split row, card-local 1244..1376. Settings keeps the right half in
+  // both variants; the left half is Market with the economy on and the credits
+  // without it.
   if (market) {
     // UI.md §6.10: Market takes the left half of §6.3's split row, beside
-    // Settings, which keeps its exact (144, -1138). "Who made this?" goes back
-    // to the full 560 x 132 secondary wide button one row lower.
-    parts.push(`<g transform="translate(260 ${T + 1072})">`);
+    // Settings. "Who made this?" goes back to the full 560 x 132 secondary
+    // wide button one row lower, card-local 1408..1540.
+    parts.push(`<g transform="translate(260 ${T + 1244})">`);
     parts.push(slice('button_orange', 0, 0, 272, 132, SLICE.button_orange));
     parts.push(fit('tool_basket', 12, 34, 64, 64));
     parts.push(text('Market', 172, 80, 40, 'middle'));
     parts.push(`</g>`);
-    parts.push(`<g transform="translate(548 ${T + 1072})">`);
+    parts.push(`<g transform="translate(548 ${T + 1244})">`);
     parts.push(slice('button_blue', 0, 0, 272, 132, SLICE.button_blue));
     parts.push(fit('btn_settings', 12, 34, 64, 64));
     parts.push(text('Settings', 172, 80, 40, 'middle'));
     parts.push(`</g>`);
-    parts.push(`<g transform="translate(260 ${T + 1236})">`);
+    parts.push(`<g transform="translate(260 ${T + 1408})">`);
     parts.push(slice('button_cream', 0, 0, 560, 132, SLICE.button_cream));
     parts.push(fit('reward_heart', 34, 34, 64, 64));
     parts.push(text('Who made this?', 318, 80, 40, 'middle'));
@@ -441,13 +459,17 @@ function mainMenu(market = false) {
     return parts;
   }
 
-  // The one secondary row: the route to the Developers panel. Cream, so it
-  // does not compete with the hero, and 560 x 132 - the size ladder's
-  // secondary wide button, unused since the badges row split.
-  parts.push(`<g transform="translate(260 ${T + 1072})">`);
-  parts.push(stretch('button_cream', 0, 0, 560, 132));
-  parts.push(fit('reward_heart', 44, 34, 64, 64));
-  parts.push(text('Who made this?', 324, 80, 40, 'middle'));
+  // Economy off: §6.3's Makers | Settings, both 272. The credits never get a
+  // row of their own here, which is why the card ends 164 units earlier.
+  parts.push(`<g transform="translate(260 ${T + 1244})">`);
+  parts.push(slice('button_cream', 0, 0, 272, 132, SLICE.button_cream));
+  parts.push(fit('reward_heart', 12, 34, 64, 64));
+  parts.push(text('Makers', 172, 80, 40, 'middle'));
+  parts.push(`</g>`);
+  parts.push(`<g transform="translate(548 ${T + 1244})">`);
+  parts.push(slice('button_blue', 0, 0, 272, 132, SLICE.button_blue));
+  parts.push(fit('btn_settings', 12, 34, 64, 64));
+  parts.push(text('Settings', 172, 80, 40, 'middle'));
   parts.push(`</g>`);
 
   return parts;
