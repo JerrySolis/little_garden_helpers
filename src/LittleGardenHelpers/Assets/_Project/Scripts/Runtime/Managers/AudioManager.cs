@@ -71,6 +71,22 @@ namespace LGH.Runtime
 
         private bool _muted;
 
+        /// <summary>
+        /// Where mute is remembered. Same key shape as TipStore and
+        /// HelperStore: lgh.&lt;area&gt;.&lt;thing&gt;.
+        /// </summary>
+        public const string MutedKey = "lgh.audio.muted";
+
+        /// <summary>
+        /// What a tablet that has never been muted reads as. PlayerPrefs has
+        /// no bool, so mute is stored as 0 or 1 and this is the 0.
+        ///
+        /// Named rather than written as a bare literal in the GetInt call
+        /// because it is the first-run behaviour of every new install: a fresh
+        /// tablet starts with sound on.
+        /// </summary>
+        private const int UnmutedDefault = 0;
+
         // ---------------------------------------------------------------------
         // Lifecycle
         // ---------------------------------------------------------------------
@@ -91,12 +107,27 @@ namespace LGH.Runtime
             transform.SetParent(null, false);
             DontDestroyOnLoad(gameObject);
 
+            // Mute is restored here, in Awake, and not a frame later: every
+            // AudioSource built below is playOnAwake = false, and the
+            // generated scenes carry no source of their own at all
+            // (SampleGardenBuilder puts only an AudioListener on each camera),
+            // so setting the listener here is ahead of every sound the game
+            // can make.
+            //
             // AudioListener.volume is a Unity static and survives a domain
-            // reload, so a session that ended muted would start the next one
-            // muted with the button drawn as unmuted. Setting both here is the
-            // guard against that.
-            _muted = false;
-            AudioListener.volume = 1f;
+            // reload, so the flag and the listener are both written from the
+            // stored value rather than either being assumed - a session that
+            // ended muted must not start the next one silent with the button
+            // drawn as unmuted, or vice versa.
+            //
+            // PlayerPrefs, not SaveData: mute is a device preference, not a
+            // child's progress. Now that v4 ships per-child profiles that is
+            // concrete - a muted tablet must stay muted when the next child
+            // switches profile, and a child must not carry silence to the
+            // tablet beside them. So no schemaVersion bump and no migration.
+            // TipStore and HelperStore make the same call. docs/AUDIO.md.
+            _muted = PlayerPrefs.GetInt(MutedKey, UnmutedDefault) != 0;
+            AudioListener.volume = _muted ? 0f : 1f;
 
             _music = gameObject.AddComponent<AudioSource>();
             _music.playOnAwake = false;
@@ -313,17 +344,18 @@ namespace LGH.Runtime
         }
 
         // ---------------------------------------------------------------------
-        // Mute - session only
+        // Mute - remembered on the device
         // ---------------------------------------------------------------------
 
         /// <summary>
         /// Whether the game is muted right now.
         ///
-        /// This is NOT remembered between sessions. Persisting it means a
-        /// settings block in SaveData, which is LGH.Core, which means a
-        /// schemaVersion bump and a migration - a real piece of work that has
-        /// not been asked for. A teacher muting a tablet has to do it again
-        /// tomorrow. See docs/AUDIO.md.
+        /// Remembered between sessions, in PlayerPrefs under
+        /// <see cref="MutedKey"/>, so a teacher mutes a tablet once and not
+        /// again every morning. It is stored beside the device and NOT in
+        /// SaveData: mute belongs to the tablet, not to the child, so
+        /// switching profile must not change it. That is also why there is no
+        /// schemaVersion bump here. See docs/AUDIO.md.
         /// </summary>
         public static bool IsMuted => Instance != null && Instance._muted;
 
@@ -334,11 +366,24 @@ namespace LGH.Runtime
         /// </summary>
         public event System.Action<bool> MuteChanged;
 
+        /// <summary>
+        /// The one place mute changes. Writes the flag, the listener and the
+        /// stored preference together, then tells whoever draws it.
+        ///
+        /// The Save is explicit, as in TipStore and HelperStore: PlayerPrefs
+        /// otherwise only flushes on a clean quit, and a tablet that a child
+        /// closes by holding the power button never has one. Once per tap is
+        /// nowhere near a frame budget.
+        /// </summary>
         public static void SetMuted(bool muted)
         {
             if (Instance == null) return;
             Instance._muted = muted;
             AudioListener.volume = muted ? 0f : 1f;
+
+            PlayerPrefs.SetInt(MutedKey, muted ? 1 : 0);
+            PlayerPrefs.Save();
+
             Instance.MuteChanged?.Invoke(muted);
         }
 
@@ -350,16 +395,26 @@ namespace LGH.Runtime
         }
 
         /// <summary>
-        /// Overall loudness, 0 to 1, for this session only. Muting overrides it
-        /// and unmuting restores full volume, so a volume slider and the mute
-        /// button would need reconciling before both ship.
+        /// Overall loudness, 0 to 1, for this session only - the volume itself
+        /// is not stored, because nothing sets it yet. There is no volume
+        /// slider in the game; this is the hook one would use.
+        ///
+        /// Setting any volume counts as unmuting, and that goes through
+        /// SetMuted rather than clearing the flag here, so the listener, the
+        /// stored preference and the speaker icon cannot drift apart. Before
+        /// mute was stored this quietly skipped MuteChanged, which would have
+        /// left the HUD disc drawn as muted over a game that was making sound.
+        ///
+        /// A slider and the mute button would still need reconciling as a
+        /// design question before both ship - full volume on unmute is a
+        /// decision, not a law.
         /// </summary>
         public static float MasterVolume
         {
             get => AudioListener.volume;
             set
             {
-                if (Instance != null) Instance._muted = false;
+                if (IsMuted) SetMuted(false);
                 AudioListener.volume = Mathf.Clamp01(value);
             }
         }

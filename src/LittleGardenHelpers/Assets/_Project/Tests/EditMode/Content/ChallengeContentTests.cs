@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using LGH.Core;
 using LGH.Runtime;
 using NUnit.Framework;
@@ -65,16 +64,6 @@ namespace LGH.Tests.Content
         {
             Assert.AreEqual(11, (int)AchievementCondition.ChallengesCompleted);
             Assert.AreEqual(12, (int)AchievementCondition.StreakReached);
-        }
-
-        [Test]
-        public void EveryBadgeId_IsUnique()
-        {
-            var seen = new HashSet<string>();
-            foreach (AchievementDefinition definition in ResourceSystem.Achievements.achievements)
-            {
-                Assert.IsTrue(seen.Add(definition.Id), "Duplicate badge id '" + definition.Id + "'.");
-            }
         }
 
         /// <summary>

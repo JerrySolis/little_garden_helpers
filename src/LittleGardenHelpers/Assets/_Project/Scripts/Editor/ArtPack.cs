@@ -15,10 +15,14 @@ namespace LGH.EditorTools
     /// tree once and looks sprites up by bare file name.
     ///
     /// The PNGs are built from SVG sources by tools/art/build-art.mjs. See
-    /// docs/ART.md. This is the editor-side counterpart of that tool, and it
-    /// sits alongside <see cref="PlaceholderArt"/> rather than replacing it:
-    /// the placeholder generator is still the fallback when the pack has not
-    /// been built into a fresh clone.
+    /// docs/ART.md. This is the editor-side counterpart of that tool.
+    ///
+    /// There is no fallback art any more. The code-drawn PlaceholderArt
+    /// generator was deleted in 5f238c8 once the pack covered everything the
+    /// game draws, so <see cref="IsBuilt"/> is the guard that replaced it:
+    /// SampleGardenBuilder checks it before building the scene and before
+    /// rewriting the crop assets, and stops with "run git lfs pull" rather
+    /// than producing a garden full of invisible sprites.
     /// </summary>
     public static class ArtPack
     {

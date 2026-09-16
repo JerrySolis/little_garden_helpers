@@ -10,17 +10,17 @@ row marked **locked** means revising the manuscript before the defense.
 | Layer | Choice | Why |
 |---|---|---|
 | Engine | Unity **6000.6.0f1** (Unity 6.6) | **Locked** by Ch. II. This exact version is pinned in `ProjectSettings/ProjectVersion.txt`; everyone must install the same one. |
-| Render pipeline | URP **17.6.0** with the 2D Renderer | Art comes from Canva and free CC0 assets; target is low-end Android tablets; team is three people. 2D is the honest fit. |
+| Render pipeline | URP **17.6.0** with the 2D Renderer | Art is the project's own flat 2D pack, replaceable one PNG at a time by something drawn in Canva; target is low-end Android tablets; team is three people. 2D is the honest fit. |
 | Language | C# | **Locked** by Ch. II. |
 | IDE | Visual Studio Community 2022, "Game development with Unity" workload | **Locked** by Ch. III. On a 4 GB machine, VS Code + C# Dev Kit is the lighter substitute. |
 | Input | Input System **1.20.0** | Ch. I Scope claims both mobile and computers; this unifies touch and mouse in one binding set. |
-| UI | uGUI **2.6.0** (TextMeshPro ships inside it), plus DOTween (free, not yet added) | Readable child-facing UI; DOTween handles the bouncy feedback without hand-written tween math. |
+| UI | uGUI **2.6.0** (TextMeshPro ships inside it) | Readable child-facing UI. The bouncy feedback is short coroutines in the views themselves — no tween library. |
 | Content authoring | ScriptableObjects (`PlantDefinitionAsset`, quiz banks, lessons, achievements) | Teammates add crops and quiz items in the Inspector — no code, no database. |
-| Data Tier | JSON via `JsonUtility` → `Application.persistentDataPath`, with `schemaVersion` | Satisfies the Data Tier in the Ch. III three-tier diagram. Not PlayerPrefs. |
+| Data Tier | JSON via `JsonUtility` → `Application.persistentDataPath`, with `schemaVersion` | Satisfies the Data Tier in the Ch. III three-tier diagram. **Not PlayerPrefs** — meaning *the child's progress* is never PlayerPrefs. Device settings that are not progress (mute, which tip was on screen, which helper greeted last) do use it; see [AUDIO.md](AUDIO.md). |
 | Testing | Unity Test Framework **1.8.0**, EditMode tests against `LGH.Core` | Makes the Alpha Testing table and the ISO 25010 *maintainability* claim defensible with evidence. |
 | Build | Android APK, **Mono + ARMv7** for dev builds and **IL2CPP + ARM64** for the beta build, **min API 26**, target API 36, **debug-signed**; Windows standalone for the "computers" claim | IL2CPP is painful on 4 GB RAM (10-20 min vs 36 s), so it is reserved for the build handed to beta participants, where a 32-bit-only APK would risk not installing on a 2023+ device at all. Debug-signing is accepted deliberately: side-loaded by hand, never Play Store. Both decided 2026-09-12. |
 | Version control | Git + GitHub, Git LFS for art/audio, UnityYAMLMerge | Three people sharing a Unity project without version control is the single largest project risk. |
-| Assets | Kenney.nl / OpenGameArt (CC0) sprites and SFX; plain Unity `AudioSource` | No middleware, no licensing questions at the defense. |
+| Assets | **Original, code-generated packs**: sprites from SVG sources via `tools/art/build-art.mjs`, sounds synthesised by `tools/audio/build-audio.mjs`; both committed through Git LFS. Plain Unity `AudioSource`, no middleware | Every sprite and every clip is this project's own work, reproducible from committed code — so the provenance question at the defense has an answer stronger than a licence file: *we generated it, here is the generator*. No third-party asset licence, nothing to attribute in the build. See [ART.md](ART.md) and [AUDIO.md](AUDIO.md). |
 
 ## Deliberately excluded
 
@@ -28,6 +28,14 @@ Addressables, analytics, multiplayer, AI, and any cloud backend. Ch. I
 Limitations explicitly excludes multiplayer and advanced AI, and states the core
 gameplay is standalone with internet needed only "if such services are
 implemented." Keep v1 offline.
+
+**DOTween is not in the project**, and this table no longer lists it. Every
+animation the game has — the button bounce, the toast, the loading bar, the
+helper fade — is a short coroutine in the view that owns it, and there are six
+of those. Adding DOTween is still a reasonable future decision, but it is a
+*package* decision with an import cost on the 4 GB dev machine, taken when
+something needs it; a third-party dependency listed in a manuscript-facing
+document and never imported is a claim the panel can check and find false.
 
 If the panel insists on a named database, the answer is **SQLite** for the Data
 Tier. If they insist on cloud sync, that is a **phase-2** answer (Unity Cloud

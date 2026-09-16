@@ -82,8 +82,23 @@ namespace LGH.Runtime
         /// <summary>
         /// How many past attempts the quiz list has room for: the level row
         /// takes the third row's height (docs/LEVELS.md §6.1, Layout A).
+        ///
+        /// The cap is enforced in BuildQuizzes' loop, not by the grid clipping
+        /// whatever does not fit, so this list needs no ScrollRect - unlike the
+        /// badges cabinet, whose length is authored and grew past its grid. The
+        /// two ceilings are public so a test can hold them to the grid heights
+        /// the builder authors. docs/UI.md §BadgesPanel.
         /// </summary>
-        private int MaxQuizRows => levelTitleLabel != null ? 2 : 3;
+        private int MaxQuizRows => levelTitleLabel != null ? QuizRowsWithLevel : QuizRowsWithoutLevel;
+
+        /// <summary>Quiz rows with the level row present, which takes the third row's height.</summary>
+        public const int QuizRowsWithLevel = 2;
+
+        /// <summary>Quiz rows with the economy off, so no level row.</summary>
+        public const int QuizRowsWithoutLevel = 3;
+
+        /// <summary>The quiz list's grid height for n rows. Cell 132, spacing 12.</summary>
+        public static float QuizListHeightFor(int rows) => rows * 132f + (rows - 1) * 12f;
 
         private const float LevelFillSeconds = 0.3f;
 

@@ -41,6 +41,14 @@ namespace LGH.EditorTools
                 Make("first-harvest", "First Harvest", "Harvest a plant you grew yourself.",
                     AchievementCondition.Harvested, 1, Star),
 
+                // Third, not eleventh. Finishing one of today's jobs is the
+                // fastest badge in the game - watering two plants earns it - and
+                // this list is ordered by how soon a badge can land, not by when
+                // it was written. Order is display only: nothing indexes the
+                // catalogue by position, and saves key on UnlockedAchievementIds.
+                Make("challenge_first", "First Job Done", "Finish one of today's jobs.",
+                    AchievementCondition.ChallengesCompleted, 1, Badge),
+
                 Make("green-thumb", "Green Thumb", "Water your plants 10 times.",
                     AchievementCondition.Watered, 10, Heart),
 
@@ -65,12 +73,8 @@ namespace LGH.EditorTools
                 Make("rich-gardener", "Rich Gardener", "Collect 50 coins.",
                     AchievementCondition.CoinsReached, 50, Coin),
 
-                // The daily jobs, docs/GROWTH.md §7.7. challenge_first lands on
-                // the first job a child ever finishes, which is the same "a
-                // badge within a minute" rule this list is ordered by.
-                Make("challenge_first", "First Job Done", "Finish one of today's jobs.",
-                    AchievementCondition.ChallengesCompleted, 1, Badge),
-
+                // The rest of the daily jobs, docs/GROWTH.md §7.7. These two are
+                // long hauls, so they sit with the other long hauls.
                 Make("challenge_ten", "Busy Helper", "Finish ten jobs.",
                     AchievementCondition.ChallengesCompleted, 10, Badge),
 

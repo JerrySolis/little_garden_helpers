@@ -382,6 +382,13 @@ So, precisely:
   *Unblocked 2026-09-12 late (D9 answered) - rides §3's "v3 bump" item,
   **after** Jerry's D1 verification run: this move writes the growth numbers
   into `LGH.Core`, and unratified numbers do not get enshrined.*
+  *Status 2026-09-17 (Tala, verified): **still not done, and it has now missed
+  both schema bumps.** D23 (2026-09-16) made v3 the economy bump (LGH-8,
+  PR #30) and v4 the profiles + daily-jobs bump (v4-A, PR #35); `CropDefaults`
+  rode neither, and `grep -rn CropDefaults Scripts/` returns **zero hits** on
+  `feature-mute-and-doc-rot` @ `636bd4e`. Still gated on D1, which is still
+  not confirmed (below). It is no longer "rides the v3 bump" - it is now
+  free-standing `[S]` work for whenever D1 closes, or an explicit drop.*
 
 - [ ] **DECISION: what a real growth cycle is for a two-week beta.** `[S]` `[BETA]` **MANUSCRIPT**
   *Status 2026-09-12 evening: option (c) is now **implemented and committed**
@@ -395,6 +402,16 @@ So, precisely:
   ratification. Closure path: the profile-wiped Play run on a fresh build
   from `63c263a`+ (order-of-attack step 3) plus the §13.1 visit-model
   confirm. The v3 bump's `CropDefaults` move waits on this.*
+  *Status 2026-09-17 (Tala): **still open - this is now the oldest unclosed
+  item in the file.** Half of what the run was for has been met another way:
+  D23.2 records the v3 migration fixture as a real v2 `profile.json` captured
+  in editor Play mode on 2026-09-15, so no migration test is waiting on a
+  tablet any more. What is still missing is the part only Jerry can do - the
+  profile-wiped Play run that ratifies the numbers, and a fresh APK. Meanwhile
+  every merged PR since `63c263a` (v3/LGH-8 through v4-A) has been built on
+  top of numbers nobody has ratified in a Play run, so a "revert" answer is far
+  more expensive today than it was on 2026-09-12. Treat this as
+  ratify-or-say-so, and settle it **before** the beta APK, not after.*
   Edit the `Crops` table at `Scripts/Editor/SampleGardenBuilder.cs:64-70`, then
   run `Little Garden Helpers -> Rebuild Crop Assets` (it rewrites the four assets
   without touching the scene).
@@ -560,7 +577,63 @@ These are the gaps where **building is cheaper than revising the manuscript**.
   Bundle the schema bump with the §5 profiles decision.*
   *Unblocked 2026-09-12 late: both prerequisites are in the tree (`63c263a`)
   and D9 is answered (b). Rides **The v3 bump** below.*
+  > **DECISION - the Challenge button's slot: Jerry chose Option C
+  > (2026-09-16/17).** *This needs a register number; it is left unnumbered
+  > here because Nico is editing `docs/GROWTH.md` and `docs/UI.md` in the same
+  > worktree and may be numbering decisions of her own - Jerry or Nico to
+  > assign it, and to add it to `docs/MANUSCRIPT_REVISIONS.md` if it changes a
+  > figure there.*
+  > The question was raised in PR #36's body: GROWTH.md §8.2 had written the
+  > Challenge button's slot as `(0, -902)`, which UI.md §6.3 had already given
+  > to the tip board and §6.10 had filled out to a 1408-tall card, so -902 now
+  > falls inside **Play** and -1082 inside the **Market | Settings** row. The
+  > button had to be re-sited before v4-B2 could be built.
+  > **Option C as chosen and built:** a **560 x 132 `button_orange`** row
+  > reading "Today's Jobs" **directly under Play at `(0, -1138)`**, Heading 48,
+  > glyph `reward_badge` swapping to `mark_correct` once the day is clear.
+  > Market | Settings drop to -1310 and "Who made this?" to -1474; the menu
+  > card grows **1408 -> 1580** with the economy on, **1244 -> 1416** with it
+  > off. `SampleGardenBuilder.cs:2115-2126`; the constants live on
+  > `MainMenuScreen` and `Tests/EditMode/Content/MenuLayoutTests.cs` holds one
+  > copy to the budget.
+  > **The cost of that choice is logged as risk RK1 in §8** - 132 is the size
+  > ladder's secondary-wide height, not GROWTH.md §8.2's specified 140, which
+  > is 62 dp on the floor device against this project's own 64 dp aim.
+  **Built and committed, not merged (v4-B2, 2026-09-17).** `Core/Challenges.cs`
+  (the three jobs, roll-over, `StreakGraceDays = 4` at `:101`, streak at
+  `:305`), `ChallengeScreen` + `GameState.Challenge`, the "Today's Jobs" menu
+  row, and three new achievements (`challenge_first`, `challenge_ten`,
+  `streak_three`) landed in `f3c3efb`..`636bd4e` on branch
+  **`feature-v4b2-challenge-panel`**. Payouts are **15 points + 1 coin a job**
+  and **25 points + 2 coins for all three**, ungated by `EconomyEnabled` per
+  **D24.1** (`Challenges.cs:252-258`). Kai's commit messages report
+  **471/471 scratch `dotnet test` and 566/566 Unity EditMode** at `f3c3efb`,
+  rising to **474/474 and 569/569** at `636bd4e`.
+  *Not ticked, for two reasons, both checked on 2026-09-17:* the branch is
+  **unmerged and has no pull request** (`gh pr list` tops out at #36, which is
+  v4-B1), and **no editor Play verification of the Challenge panel is recorded
+  anywhere in the repo**.
+  *Editor verification pending - Jerry:* Play -> Today's Jobs lists three jobs
+  for today; do one and the message line reads "Job done! +15 points and 1
+  coin"; complete the third with a panel open and confirm the line is still
+  there when the panel closes (that is what `636bd4e` fixes); relaunch on a
+  later day and confirm the jobs rolled over and the streak held.
 - [ ] **The v4 `SaveData` bump - one migration, three passengers.** `[M-L]` `[BETA]`
+  > **Status 2026-09-17 (Tala, verified against the tree): two of the three
+  > passengers have shipped; the third never boarded, so this stays open.**
+  > `SaveData.CurrentSchemaVersion` is **4** (`Scripts/Core/SaveData.cs:17`)
+  > with a v0 -> v1 -> v2 -> v3 -> v4 chain from `:200`, and both
+  > `SaveMigrationV3Tests.cs` and `SaveMigrationV4Tests.cs` exist in
+  > `Tests/EditMode/`.
+  > 1. **Daily challenges - data: SHIPPED** in v4-A (PR #35, merged
+  >    2026-09-16). The panel and the menu row are v4-B2, built and unmerged -
+  >    see the item above.
+  > 2. **Per-child profiles - data: SHIPPED** in v4-A. The "Who is playing?"
+  >    picker and teacher mode are **v4-B1, PR #36, still open** on 2026-09-17.
+  > 3. **`CropDefaults` into `LGH.Core`: NOT SHIPPED.** Zero hits under
+  >    `Scripts/`. Still gated on D1. See §2's item.
+  > Tick this when passenger 3 lands **or** when Jerry formally drops it; if he
+  > drops it, close the §2 item the same way and say so in both places.
   *Renumbered by D23 (2026-09-16): v3 became the economy bump (LGH-8, #8), so
   this item is now v4 and its migration test needs a captured v3 save. Read
   "v3" below as "v4" and "v2 fixture" as "v3 fixture".*
@@ -594,6 +667,11 @@ These are the gaps where **building is cheaper than revising the manuscript**.
   apply; the teacher-types-names contract is locked as written, and Nico's
   lesson string budgets are final. v3-A now waits on exactly one thing:
   Jerry's run (D1 closure + the v2 fixture).*
+  *Overtaken 2026-09-16 by D23.2 - the fixture was captured in editor Play mode
+  instead of on a tablet, so the data bump was briefed and shipped without D1
+  ever closing. The two paragraphs above are left standing because they record
+  what was true when written; what is true now is the blockquote at the top of
+  this item. D1 itself is still open (§2).*
   *Consequence for the beta:* v3 lands before the IL2CPP beta build, and the
   two-tablet install check re-runs after it.
   Functional Requirement #9 ("interactive mini-games and gardening challenges"),
@@ -666,27 +744,64 @@ These are the gaps where **building is cheaper than revising the manuscript**.
   rows with the completed one marked -> lesson 2 -> a wrong answer shows its
   explanation -> results; then the same entry with `Quiz_GardenBasics`
   completed.*
-- [ ] **Fix the badge-row slice clamping - locked badges look struck through.** `[S]` `[BETA]`
-  *Found by Nico (2026-09-13), outside her brief, in the current build:*
+  *Status 2026-09-17 (Tala): **the code has been merged for days** - it is in
+  `feature-lesson-picker`, which every branch since descends from, and
+  `QuizScreen`'s `Pick` step is in the tree on `feature-mute-and-doc-rot`.
+  The **only** thing keeping this unticked is the Play check above, which is
+  still not recorded anywhere. Fold it into the same editor session as the
+  v4-B verification and the Badges glance; it is three taps, not a task.*
+- [x] **Fix the badge-row slice clamping - locked badges look struck through.** `[S]` `[BETA]`
+  **Done in `a16995d` (PR #29, merged 2026-09-15).** The commit sets
+  `pixelsPerUnitMultiplier = 2` on `AchievementsScreen.BuildCell`
+  (`AchievementsScreen.cs:134`) and `DevelopersScreen.BuildRow`
+  (`DevelopersScreen.cs:151`) - the Settings rows already had it from PR #28 -
+  so `button_cream`'s 64-unit borders become 32 + 32 inside 120 and nothing is
+  clamped. Both rows are built at runtime, so no scene rebuild was involved.
+  > **The glance this item asked for is still not on record (Tala,
+  > 2026-09-17).** PR #29's own Verification section says *"Not yet checked in
+  > the editor"* and asks Jerry to open Badges and Main Menu -> Makers; nothing
+  > committed since records that he did, and `docs/HANDOFF.md` does not either.
+  > Ticked because the code change **is** the task and it is merged - but filed
+  > honestly: *fix landed, live confirmation never recorded.* It is a
+  > thirty-second look, not a task; do it during the next editor session rather
+  > than scheduling it.
+  *Original diagnosis (Nico, 2026-09-13), kept for the record:*
   `button_cream` / `button_green` carry a 64-unit 9-slice border on every side
   (`button_cream.png.meta:55`), so a 120-tall badge row asks for 128 units of
-  border in 120; Unity clamps both and the face outline lands ~28 from the
-  row's bottom - through the `Detail` capitals at 22-44, which reads as
-  strikethrough on a locked badge's "what to do next" line. Fix:
-  `pixelsPerUnitMultiplier = 2` in the three `AchievementsScreen.BuildCell`
-  image setups. **Status: statically corroborated, not yet confirmed live** -
-  Nico derived it from documented clamping plus §6's rects and a render, and
-  explicitly asks for **one glance at the live Badges panel before it is
-  filed as fact**. Given a locked badge on screen, when the row draws, then
-  the detail line is unobstructed. Owner: Kai, after the glance (Jerry).
-- [ ] **Add `case GameState.Garden` to `GardenScreen.OnStateChanged`.** `[S]` `[BETA]`
-  *Found by Nico (2026-09-13):* the switch at `GardenScreen.cs:180-192` handles
-  Quiz / Badges / Progress / MainMenu / Developers and **nothing refreshes on
-  returning to the garden**. Harmless today; the moment §6.9's per-profile
-  reset ships, a child lands on four plots still showing the plants just
-  deleted. Given a panel closes back to the garden, when state becomes
-  `Garden`, then plot views re-render from the profile. Owner: Kai -
-  **prerequisite for v3-B's reset**, cheap to land any time before it.
+  border in 120; Unity clamped both and the face outline landed ~28 from the
+  row's bottom - through the `Detail` capitals at 22-44, which read as
+  strikethrough on a locked badge's "what to do next" line.
+- [x] **Add `case GameState.Garden` to `GardenScreen.OnStateChanged`.** `[S]` `[BETA]`
+  **Done in `f4ff3cd` (PR #28, merged 2026-09-15)** - it rode the two-row
+  Settings panel, because that panel was the first thing that could change the
+  garden behind a closing panel. Verified with
+  `git log -S 'case GameState.Garden' -- .../GardenScreen.cs`, which returns
+  that one commit.
+  `GardenScreen.cs:277` reads `case GameState.Garden:` and calls
+  `RefreshAll()` then `ShowPendingJob()`, under the comment *"A panel that
+  changed the garden must not leave the plots drawing what it deleted.
+  docs/UI.md §6.9."* The second call is v4-B2's "Job done!" hold (`636bd4e`)
+  riding the same case, so the two are now one mechanism rather than two.
+  The switch has also gained Settings, Market, ProfilePicker and Challenge
+  since this item was written.
+  *Original finding (Nico, 2026-09-13):* the switch then at
+  `GardenScreen.cs:180-192` handled Quiz / Badges / Progress / MainMenu /
+  Developers and **nothing refreshed on returning to the garden** - harmless at
+  the time, but a child would have landed on four plots still drawing plants
+  that a per-profile reset had just deleted.
+- [ ] **Add a Developers / credits panel.** `[S]` `[DEFENCE]`
+  > **Checkbox restored 2026-09-17 (Tala).** This item's header line had gone
+  > missing at some point and its entire body was sitting orphaned underneath
+  > the item above, which is why it has been invisible in every checkbox count
+  > taken from this file. The work itself is real and still open.
+  > **Blocked on Jerry (D11), not on design:** `SampleGardenBuilder.cs:114-120`
+  > still ships `("[Team member 2]", "Artist", ...)`,
+  > `("[Team member 3]", "Designer", ...)` and `("[Adviser]", "Teacher", ...)`
+  > as literal placeholder strings, and the shipped `Makers` table has **four**
+  > rows where Nico's revised §6.1 card (960 x 1208) holds five. One edit to
+  > that table, plus **Build Sample Garden Scene**, plus a round-trip play
+  > (menu -> credits -> Back -> menu) closes it. Placeholder names in a build a
+  > panel may see is the risk here, not the layout.
   *Designed in* `docs/UI.md` *§6.1, with the wiring in §6.5A and the flow in
   §6.0. Preview it at true size with* `node preview-ui.mjs credits 0.703`.
   Verified absent today: `GameState` has six values and none is a credits
@@ -773,12 +888,26 @@ is not realistic for three students. Each needs an explicit decision, and every
 > recommendation, cost and deadline. `docs/MANUSCRIPT_REVISIONS.md` is the
 > register the answers land in.
 >
-> **Answered so far:** **D9** = (b) per-child profiles (2026-09-12) and
+> **Answered so far:** **D9** = (b) per-child profiles (2026-09-12);
 > **D0** = ages 6-12, Grade 3 reading level, fixed (2026-09-13) - the
 > audience assumption every string, quiz and the PROFILES.md name-entry
 > contract were designed against is now settled, so none of that work needs
-> rework. **Still open:** D1 (awaiting Jerry's run), D2, D5, D8, D10, D11,
-> D13, plus the five below.
+> rework; **D8** = (c) `PlayerPrefs` for the mute setting (2026-09-17, see
+> §5); **D23** = build the Market now and reverse the save bumps
+> (2026-09-16); **D24** = three rulings on v4 profiles and daily jobs
+> (2026-09-16), the first of which also closes PR #35's open question 3
+> (daily-job coins are ungated). D18-D24 are written out in
+> `docs/FEATURE_ISSUES.md` §7. One further decision was taken and is **not
+> numbered yet**: Jerry chose **Option C** for the Challenge button's slot on
+> the Main Menu (2026-09-16/17) - recorded in full on §3's daily-challenges
+> item, needs a register number from Jerry or Nico.
+>
+> **Still open as of 2026-09-17:** **D1** (Jerry's ratification run - the
+> oldest open item in this file), **D2**, **D5**, **D10**, **D11** (the
+> credits roster; placeholder names are in the build today), **D13**,
+> **D14** (overtaken by events - everything was built pre-defence; it now
+> needs a retrospective answer, see `docs/FEATURE_ISSUES.md` §7),
+> **D18**-**D22**, plus the five below.
 
 - [ ] **DECISION: Interactive storytelling.** `[S-M]` **MANUSCRIPT**
   Functional Requirement #17, plus Ch. I Purpose and Capabilities.
@@ -845,7 +974,25 @@ is not realistic for three students. Each needs an explicit decision, and every
 
 ## 5. Prerequisites for beta with 25 students and 5 teachers
 
-- [ ] **DECISION: persist the mute setting.** `[S]` `[BETA]`
+- [x] **DECISION: persist the mute setting (D8).** `[S]` `[BETA]`
+  > **DECIDED 2026-09-16/17 (Jerry): (c) - `PlayerPrefs`.** Mute is a *device*
+  > preference, not a child's progress, so it stays with the tablet rather than
+  > following a child between profiles. No `SaveData` change, no schema bump,
+  > no migration - which matters now that the schema is already at v4.
+  > **Implemented the same day (Kai, `8e4436e` on `feature-mute-and-doc-rot`,
+  > unmerged).** `AudioManager` stores the flag under `lgh.audio.muted` with
+  > the same key shape and explicit `Save()` as `TipStore` and `HelperStore`
+  > (`AudioManager.cs:129` restores it in `Awake`, `:384-385` writes it), and
+  > `MasterVolume`'s implicit unmute now routes through `SetMuted` instead of
+  > clearing the flag behind its back. Kai declares **no new test** - the
+  > feature is `GetInt`/`SetInt` against an engine API and `LGH.Tests.EditMode`
+  > is engine-free by design - and **device verification instead: mute,
+  > force-close, relaunch silent.** EditMode 569/569, unchanged.
+  > *Given a teacher mutes a tablet, when the app is closed and reopened, then
+  > it is still muted.* **Met.** §7's ARCHITECTURE.md / AUDIO.md item closed
+  > with it in `06c0216`. **Volume stays open** - nothing in the game sets it.
+  > *Ticked as a decision that has been answered and built. It is still on an
+  > unmerged branch; the merge is step 9 of the order of attack.*
   Flagged as open in `docs/AUDIO.md` and `docs/ARCHITECTURE.md` section 8. Today
   `AudioManager` sets `_muted = false` in `Awake` and drives
   `AudioListener.volume`; nothing is stored. *Correction:* the project no longer
@@ -887,18 +1034,39 @@ is not realistic for three students. Each needs an explicit decision, and every
     ISO 25010 evaluation with named respondents actually needs.
   - Decide **before** the deployment plan in Ch. III is executed - the
     Implementation Plan's "Installation and Setup" week is where this bites.
-- [ ] **Ship the two-row pre-v3 Settings panel.** `[S]` `[BETA]`
-  UI.md §6.9's panel is built from a list, so before v3 it is exactly two
-  rows - mute and the (still device-wide, pre-profiles) garden reset with its
-  confirmation - plus the §6.3 Main Menu button. Given the panel ships pre-v3,
-  when v3 lands, then rows three and four (per-profile reset semantics, the
-  teacher "Gardeners" hold-gate) appear by adding list entries, not by
-  relayout. Owner: Kai. ~~Blocked on Jerry committing the Pick-step tree~~
-  **Unblocked 2026-09-13:** the Pick-step tree is committed (`e1cbbc1`,
-  working tree clean at `51f55ac`), so the scene-rebuild collision is gone.
-  This is now the **next beta-critical Kai item** - see the order of attack.
-- [ ] **Add a Settings panel.** `[S]` `[BETA]`
-  Today the only setting in the game is the HUD mute button. Even a small panel
+- [x] **~~Ship the two-row pre-v3 Settings panel.~~ Shipped, then superseded.** `[S]` `[BETA]`
+  **Shipped in PR #28 (`f4ff3cd`, merged 2026-09-15)** - the two-row card
+  (mute + the device-wide garden reset with its confirmation) and the §6.3
+  Main Menu Settings button, exactly as specified here.
+  **Superseded 2026-09-15 by v4-B1 (PR #36, still open):** the panel is now
+  **four** rows - Sound, Switch gardener, Start a new garden, and a teacher
+  "Gardeners" row behind a 2000 ms hold gate - added as `SettingsRowKind`
+  entries (`SettingsScreen.cs:15-20`, rows filled from
+  `SampleGardenBuilder.SettingsRows`). **The acceptance criterion held
+  exactly**: rows three and four arrived by adding list entries, not by
+  relayout. That is worth keeping on the record - it is a cheap, concrete
+  maintainability data point for the ISO/IEC 25010 argument in §6.
+  > **One correction to how this was handed over (Tala, 2026-09-17).** The
+  > branch `feature-settings-panel` @ `f4ff3cd` is **not abandoned work - it
+  > is merged.** `git merge-base --is-ancestor f4ff3cd HEAD` returns true on
+  > `feature-mute-and-doc-rot`, and `ef5a692` is its merge commit. Nobody
+  > should rebase or revive it, but the reason is that **there is nothing in it
+  > that is not already in the line**, not that it was dropped. Deleting the
+  > branch is safe and is Jerry's call, not mine.
+- [x] **Add a Settings panel.** `[S]` `[BETA]`
+  **Done, in two steps.** Two rows in PR #28 (merged 2026-09-15); four rows in
+  v4-B1 / PR #36 (open on 2026-09-17) - Sound, Switch gardener, Start a new
+  garden behind the shared `ConfirmDialog`, and Gardeners behind the 2000 ms
+  hold gate. `Scripts/Runtime/Views/SettingsScreen.cs` (the gate constant and
+  its "2000, not 3000, and linear" note at `:96`), `GameState.Settings`, and
+  the `SettingsButton` on the Main Menu card. The app is now teacher-operable
+  and D8's mute answer has somewhere to live.
+  *Editor verification of the four-row version rides PR #36's own play-test
+  list (its steps 2, 5 and 6) - Jerry, before that PR merges. Ticked here
+  because the panel exists and is wired; the unverified part is v4-B1's, and
+  it is tracked on the PR.*
+  *Written before either shipped:* Today the only setting in the game is the
+  HUD mute button. Even a small panel
   (mute, and a "start a new garden" reset) makes the app teacher-operable and
   gives the mute decision above somewhere to live.
   **Now fully specced: `docs/UI.md` §6.9 (Nico, 2026-09-13).** The panel is
@@ -945,11 +1113,17 @@ is not realistic for three students. Each needs an explicit decision, and every
 
 ## 6. Evidence for the ISO/IEC 25010 claims
 
-Right now the *maintainability* claim is well supported: 95 EditMode tests over
-a `LGH.Core` that the asmdef's `"noEngineReferences": true` genuinely prevents
+Right now the *maintainability* claim is well supported: **569 EditMode tests**
+(Kai's figure at `06c0216`; the number in this paragraph read 95 until
+2026-09-17 and is the same drift the XML item below is about) over a
+`LGH.Core` that the asmdef's `"noEngineReferences": true` genuinely prevents
 from touching `UnityEngine` - verified, and the reference graph
 `Tests -> Core <- Runtime <- Editor` is exactly as `docs/ARCHITECTURE.md`
-describes. *Performance efficiency* has no evidence at all.
+describes. A second, cheaper maintainability datum is now available and worth
+citing beside it: §5's Settings panel went from two rows to four by adding
+list entries, with **no relayout**, exactly as its acceptance criterion
+predicted. *Performance efficiency* still has no evidence at all - PR #32
+specifies the profiler run for the tool feedback but no numbers are recorded.
 
 - [x] **Capture a test-run artifact for the manuscript.** `[S]` `[DEFENCE]`
   `docs/test-results/editmode-results.xml` - NUnit 3 XML from
@@ -961,14 +1135,22 @@ describes. *Performance efficiency* has no evidence at all.
   overwrite a committed, manuscript-cited artifact. New item below.*
   screenshot is still worth taking for the appendix; the XML is the citable
   artefact.
-- [ ] **Regenerate `docs/test-results/editmode-results.xml` - now at 130 tests.** `[S]` `[DEFENCE]`
-  The suite grew 95 -> 117 in `63c263a` (`CropAssetTests`) and 117 -> **130**
-  in the uncommitted Pick-step work (`QuizAssetTests`), but the committed XML
-  still reads 95/95. Jerry runs the `docs/SETUP.md` command once the tree is
-  committed, and commits the fresh capture so the citable artifact matches.
-  *Given the command runs on the committed Pick-step tree, when the XML is
-  regenerated, then it reads 130 total / 130 passed / 0 failed.* Owner: Jerry
-  (editor run).
+- [ ] **Regenerate `docs/test-results/editmode-results.xml` - the committed capture covers about a sixth of the suite.** `[S]` `[DEFENCE]`
+  *Restated 2026-09-17 (Tala); the old title said "now at 130 tests" and that
+  is four rounds of work out of date.* The committed artifact still reads
+  **95 total / 95 passed / 0 failed**, the figure captured in `ea31306`. The
+  suite has since grown through `63c263a` (117), the Pick step (130), LGH-5
+  through LGH-12, v4-A, v4-B1 and v4-B2. **Kai's most recent commit message
+  (`636bd4e`) reports 474/474 scratch `dotnet test` on `LGH.Core` and
+  569/569 Unity EditMode.** Those are Kai's reported numbers, not a capture -
+  the citable artifact is the XML, and the manuscript cites the XML.
+  *Given the `docs/SETUP.md` command runs in the Unity editor on the merged
+  tree, when the XML is regenerated, then `total` equals `passed`, `failed`
+  is 0, and the total matches what the Test Runner window shows.*
+  Owner: **Jerry (editor run)**. Cheapest `[DEFENCE]` item on the list. Do it
+  **after** the v4-B branches merge, not before, or it is stale again the same
+  week - and take the Test Runner screenshot for the appendix in the same
+  sitting.
 - [ ] **Measure and record performance on the lowest device you can borrow.** `[M]` `[DEFENCE]`
   Cold-start time to the garden, sustained FPS during play, memory, APK size,
   and battery over a 20-minute session. Record the device model and Android
@@ -1010,17 +1192,23 @@ disagree, the code is right and this document is a bug". Several are bugs now.
   closed in the same list. Both numbers are still cited from here - #3 by the
   repo-path item and #6 by the min-SDK item, both in section 1 - so deleting
   entries outright would break those references.
-- [ ] **`docs/TECH_STACK.md` - the "Assets" row is wrong.** `[S]`
-  It says "Kenney.nl / OpenGameArt (CC0) sprites and SFX". Both packs are now
+- [x] **`docs/TECH_STACK.md` - the "Assets" row is wrong.** `[S]`
+  **Done in `06c0216` (Kai, 2026-09-17).** The row now credits this project's
+  own generated work. Kai also found the **Render pipeline row two above it
+  carrying the same CC0 claim** and corrected both; Canva stays, since the
+  manuscript names it and it is still the replacement path.
+  It said "Kenney.nl / OpenGameArt (CC0) sprites and SFX". Both packs are now
   original, code-generated work (`tools/art/`, `tools/audio/`), which is a
-  *stronger* provenance answer for the panel. Fix the row to say so - this is
-  free credit currently being given away.
+  *stronger* provenance answer for the panel - free credit that was being
+  given away.
 - [x] **`docs/TECH_STACK.md` - Build row says "min API 23".** `[S]`
   The project is set to 26. See section 1.
-- [ ] **`docs/TECH_STACK.md` - DOTween is listed as "free, not yet added".** `[S]`
-  It is still not added and `FeedbackLayer.cs` now hand-rolls its feedback
-  animation. Either drop DOTween from the stack table or add it; do not leave a
-  third-party dependency listed in a manuscript-facing document unused.
+- [x] **`docs/TECH_STACK.md` - DOTween is listed as "free, not yet added".** `[S]`
+  **Done in `06c0216` (Kai, 2026-09-17): dropped, not added.** It is absent
+  from both `manifest.json` and the lock file, six views hand-roll coroutines
+  instead, and it is now recorded under *Deliberately excluded* - so it reads
+  as a decision rather than an unclaimed third-party dependency in a
+  manuscript-facing document.
 - [x] **`docs/GROWTH.md` §6 erratum - "no existing test breaks" was wrong.** `[S]`
   Done (Nico, 2026-09-13): a correcting erratum block at `docs/GROWTH.md:~531`
   that corrects rather than quietly repairs - the wrong sentence is left
@@ -1033,17 +1221,31 @@ disagree, the code is right and this document is a bug". Several are bugs now.
   *test crop's data* in `63c263a` (decay 1/1000 -> 1/250), not production
   behaviour. One correcting sentence in §6 keeps the document trustworthy as
   the spec of record. Owner: Nico (her document - not edited by anyone else).
-- [ ] **`Scripts/Editor/ArtPack.cs` - the class doc references `PlaceholderArt`.** `[S]`
-  That system was deleted in `5f238c8`. The `see cref` tag and the paragraph
-  about it are dead references.
+- [x] **`Scripts/Editor/ArtPack.cs` - the class doc references `PlaceholderArt`.** `[S]`
+  **Done in `06c0216` (Kai, 2026-09-17).** The dead `see cref` and its
+  paragraph are gone; the doc now names `IsBuilt` as the guard that replaced
+  the fallback art, and `SampleGardenBuilder` stops with "run git lfs pull"
+  rather than building a garden of invisible sprites.
+  That system was deleted in `5f238c8`.
 - [ ] **Record D0's answer inside `docs/PROFILES.md` and `docs/GROWTH.md` §13.2.** `[S]`
   Both documents state ages 6-12 / Grade 3 as an *open assumption* in their own
   words (PROFILES.md's preamble: "Still assumed, not answered"; GROWTH.md
   §13.2). D0 was answered 2026-09-13 - confirmed as fixed - so each needs its
   one-line update from its author. Owner: Nico (her files; not edited by
   anyone else).
-- [ ] **`docs/ARCHITECTURE.md` section 8 and `docs/AUDIO.md` - close the mute item once section 5 is decided.** `[S]`
-  Both currently present it as open.
+- [x] **`docs/ARCHITECTURE.md` section 8 and `docs/AUDIO.md` - close the mute item once section 5 is decided.** `[S]`
+  **Done in `06c0216` (Kai, 2026-09-17),** alongside the implementation in
+  `8e4436e`. Both documents now state the decision - `PlayerPrefs`, per §5's
+  option (c) - with the device-versus-progress argument and the per-child
+  profile case spelled out. It also adds **the one line §5 asked for**:
+  `docs/TECH_STACK.md`'s "Not PlayerPrefs" scopes the **Data Tier** (progress
+  is JSON in `persistentDataPath`) and is not a ban on device settings, so a
+  panelist cannot read the two as a contradiction; the Data Tier row carries
+  the same scoping so the two cannot drift apart again.
+  **Volume is still open** - AUDIO.md keeps it on the open list because nothing
+  in the game sets it. That is a real gap for a classroom of tablets, but it is
+  not this item.
+  Both previously presented mute as open.
 - [x] **Add a manuscript-revision register to `docs/`.** `[S]` `[DEFENCE]`
   Done 2026-09-12: `docs/MANUSCRIPT_REVISIONS.md`, thirteen entries (R1-R13)
   consolidating every **MANUSCRIPT** item here plus GROWTH.md §11-§12, each
@@ -1057,62 +1259,174 @@ disagree, the code is right and this document is a bug". Several are bugs now.
 
 ---
 
+## 8. Risk register
+
+*New section, 2026-09-17 (Tala). There was no risk register anywhere in
+`docs/` before this - §1's APK item at `:254` cites "risk #4", and there has
+never been a numbered list for it to point at. This is that list, and the old
+numbering is deliberately not revived: the RK prefix means these rows are the
+only ones. It opens with the risks that are live today;
+`docs/FEATURE_ISSUES.md` §8's two named risks are carried in by reference
+rather than re-scored here.*
+
+**Each row: risk - likelihood - impact - owner - mitigation - escalation
+trigger.** Anything that is only a task belongs in §1-§7, not here.
+
+### RK1 - "Today's Jobs" ships 132 tall against our own 140
+
+- **Risk.** GROWTH.md §8.2 specifies the Challenge button at **140** tall.
+  What shipped in v4-B2 is **560 x 132** at `(0, -1138)`
+  (`SampleGardenBuilder.cs:2115-2126`, sprite `button_orange`; the constants
+  are mirrored on `MainMenuScreen` so
+  `Tests/EditMode/Content/MenuLayoutTests.cs` can hold one copy of the card
+  budget). **Jerry chose this geometry - Option C, 2026-09-16/17** - so the
+  miss is a decision with a known cost, not an oversight; §3's
+  daily-challenges item records the option in full. On the 7-inch floor device
+  it measures **262 x 62 dp** (Kai's measurement, v4-B2). That
+  clears Material's 48 dp minimum comfortably, but it is **under this
+  project's own 64 dp aim** - and the 64 dp aim, not Material's 48, is the
+  number our ISO/IEC 25010 *operability* argument is written against.
+- **Likelihood.** Low that a child actually mis-taps a 262 dp-wide row.
+  **Certain** that the self-imposed standard is missed - it already is.
+- **Impact.** Low on gameplay. **Moderate at the panel**: a standard we set
+  ourselves and then quietly missed is a worse answer than one we never set.
+- **Owner.** Nico owns the standard; Kai owns the geometry.
+- **Mitigation.** The 132 was a deliberate, defensible choice, not a slip:
+  132 is the size ladder's secondary-wide button, and a lone 140-tall button
+  sitting among 132s would read as a layout error to a child and to a panelist
+  both. Two honest ways to close it:
+  **(a) recommended** - accept 132 and put one line in GROWTH.md §8.2 changing
+  140 to 132 *with the reason*, so the spec and the build agree and the
+  reasoning is on record; **(b)** raise the whole secondary-wide tier to 140,
+  which is a menu-card relayout and re-measurement of every row - not `[S]`.
+  Either way, say in the ISO write-up that the aim is 64 dp, that this control
+  is 62, and why.
+- **Escalation trigger.** Any beta child mis-taps this row in observation,
+  **or** the size ladder ever gains a genuine 140-tall wide button - at that
+  point 132 stops being "the ladder" and becomes an exception, and (b) is the
+  only honest answer left.
+
+### RK2 - `EconomyEnabled` is on, and nothing owns turning it off
+
+- **Risk.** `EconomySettings.EconomyEnabled` is a `const` in `LGH.Core` and
+  it is **on**. D23.3 says turning it off is a **required step before the
+  evaluated beta build** if D22's recommendation still stands. That step is
+  currently written down in exactly one place - a decision paragraph in
+  `docs/FEATURE_ISSUES.md` §7 - and appears in no checklist, no gate plan and
+  no build note.
+- **Likelihood.** High. It is one line that nobody is named on.
+- **Impact.** High. The build 25 children and 5 teachers rate would contain a
+  shop, a market and tool tiers that the approved manuscript does not
+  describe, which converts **R15-R17 from Recommendations-chapter paragraphs
+  into pre-beta manuscript edits**, and invites the question "which build did
+  your evaluation actually measure?".
+- **Owner.** Jerry decides (D22); Kai flips the switch and rebuilds the scene
+  (`SampleGardenBuilder` branches on it - see `:863-868`).
+- **Mitigation.** Now step 12 of the order of attack below. A test already
+  asserts that off equals today's behaviour, so the flip is verifiable rather
+  than hopeful.
+- **Escalation trigger.** Any beta APK is produced without its build note
+  stating the switch state. The state, not the intention, is the evidence.
+
+### RK3 - the pre-filled Alpha and Beta testing tables
+
+Standing, unchanged, and still the highest-risk item in the manuscript.
+Both Ch. III tables are written in past tense with every row **Passed**.
+Owner: the student team. Details and the two honest fixes are in §4's last
+item; register entry **R1** in `docs/MANUSCRIPT_REVISIONS.md`. **Escalation
+trigger:** none needed - it is already escalated, and it stays at the top of
+this register until the rows are either run or blanked.
+
+### RK4 - scope expansion, and evaluated-build vs defence-build
+
+The two risks named in `docs/FEATURE_ISSUES.md` §8. Both have stopped being
+hypothetical: **LGH-1 through LGH-12 were all built and merged pre-defence**,
+against D14's recommendation that the build issues wait until after it.
+Owner: Jerry (D14). **Mitigation:** none available retrospectively - what is
+left is to answer D14 as a record of what was chosen, and to control the
+consequence through D22 and RK2. **Escalation trigger:** already fired;
+carried here so it is not quietly dropped.
+
+---
+
 ## Suggested order of attack
+
+*Rewritten 2026-09-17 (Tala). Steps 3-7 of the previous version described a
+world in which the v3 bump had not happened. It has happened twice, and in the
+opposite order to the one that list assumed (D23). Finished steps are kept,
+struck through, so the sequence still reads as a record rather than a plan
+that quietly edited its own past.*
 
 1. ~~**Section 0 in full**~~ **Done.** The pack is back, the blob is split, and
    the normalize flag is off on all 20 clips.
 2. ~~**Section 1**~~ **Effectively done.** Settings, the APK, the two-tablet
-   install and both DECISIONs are closed; the Alpha Testing table can now be
-   written from real runs instead of fiction. Only `app_mark` beside the
-   wordmark is still open, and it is `[S]`, not `[ALPHA]`.
-3. **Jerry first: the D1 verification run and a fresh APK from `63c263a`+.**
-   Wipe the dev profile, build, install, drive the Pechay loop and a
-   skip-ahead stall. ~40 minutes, zero agent time; it closes D1, fills the
-   Alpha table's growth rows honestly, retires the stale-APK half of risk #4,
-   and clears the v3 bump to enshrine the numbers. Record the commit hash and
-   device models with the run.
+   install and both DECISIONs are closed. Only `app_mark` beside the wordmark
+   is still open (D13), and it is `[S]`, not `[ALPHA]`.
+3. ~~**Jerry first: the D1 verification run and a fresh APK.**~~ **Still not
+   done - and it is now the oldest open item in this file.** It was overtaken,
+   not closed: D23.2 found another way to capture the migration fixture, so
+   every merged PR since `63c263a` and both schema bumps have been built on
+   growth numbers nobody has ratified in a Play run. ~40 minutes, zero agent
+   time. **Do it before the beta APK is built, not after.**
 4. ~~**In parallel - Kai: Pick step + quizzes; Nico: Settings spec, erratum,
-   profile contract.**~~ **All delivered 2026-09-13** (uncommitted): Pick step
-   built (Play check pending), quizzes 2-3 generated and mechanically
-   verified, `docs/PROFILES.md`, UI.md §6.9, GROWTH.md erratum. **Jerry's
-   verification run from step 3 is now the single blocker on everything
-   schema-shaped** - it closes D1 AND produces the v2 save fixture v3-A's
-   migration test needs. Answer D0 in the same sitting; PROFILES.md's
-   name-entry recommendation depends on it.
-5. **Code-only fixes that can start now** (Kai, `[S]`, no scene touched):
-   `case GameState.Garden` (v3-B prerequisite) and the badge-row clamping fix
-   once someone glances at the live Badges panel.
-6. **After Jerry commits the Pick-step tree: the two-row pre-v3 Settings
-   panel** (§5). It needs a Main Menu button and a new panel, which means a
-   scene rebuild - and `Garden.unity` already carries one uncommitted
-   regeneration; two in one tree is §0's lesson over again.
-7. **Then the v3 bump** (§3's item): v3-A once D1 is closed (contract is
-   met); v3-B once the picker screen is specced (Nico's next design brief -
-   tile grid, avatars at >= 144 units). Credits names (Jerry, D11) and the
-   loading-scene confirm (Jerry) remain one-liners.
-8. **Section 4 decisions, as a team, in one sitting.** They are cheap to decide
-   and expensive to defer, because each "revise" answer has a manuscript
-   deadline. The sitting is prepared: GROWTH.md §11 + the decision list in
-   `docs/MANUSCRIPT_REVISIONS.md`.
-9. **Sections 5 and 6 in parallel** with the beta scheduling.
-10. **Section 7** whenever someone is blocked on something else.
-11. **Post-beta: Economy & Progression** - Jerry's four requested features
-    (shop, marketplace, upgrades, levels), now **live as GitHub issues #1-#12**
-    (created 2026-09-12; `gh issue list` is the view) with decisions D14-D17
-    still pending. Recommended post-beta (D14); registers R15-R16. Not
-    duplicated here - GitHub is their backlog; `docs/FEATURE_ISSUES.md` keeps
-    the rationale. *Status 2026-09-13 evening: **LGH-1 (#1) is delivered and
-    committed on its branches, ready for Jerry's review, merge and issue
-    close** - Nico's `docs/ECONOMY.md` at 2f53037 on
-    `feature-lgh-1-economy-design`, Kai's Wallet/Inventory/IShopCatalogue +
-    3 test files (dotnet 129 passed / 0 failed; **EditMode run in the Unity
-    editor still pending** - run it in the primary project after merging) at
-    7eea0fc on `feature-lgh-1-economy-impl`; both one commit atop
-    `feature-lesson-picker` @ 51f55ac, worktrees clean. Earn audit:
-    Kai's session scratchpad `lgh-1-earn-audit.md`; debug skip is
-    `Editor/DebugTimeSkip.cs`; harvest coins at `GardenService.cs:116`.
-    **Next in this queue: LGH-5 (#5, Kai - Core buy/sell/inventory per
-    ECONOMY.md, behaviour-preserving until D22) and, later, LGH-8 (#8, Kai -
-    SaveData v3 since D23), no longer blocked on profiles.** New decisions
-    D18-D22 in `docs/FEATURE_ISSUES.md` §7; new register row R17. Quiz
-    reprice (flat 8) is frozen until D19.*
+   profile contract.**~~ **Delivered and merged.**
+5. ~~**Code-only fixes that can start now.**~~ **Done.** `case
+   GameState.Garden` is at `GardenScreen.cs:277`; the badge-row clamping fix
+   is `a16995d` / PR #29. The live glance at the Badges panel that the fix was
+   supposed to wait for was never recorded - see §3.
+6. ~~**The two-row pre-v3 Settings panel.**~~ **Shipped in PR #28 and already
+   superseded** by v4-B1's four-row panel. Its "rows by list entry, not
+   relayout" criterion held.
+7. ~~**Then the v3 bump.**~~ **Done, in reverse (D23).** v3 carried the economy
+   (LGH-8, PR #30, merged 2026-09-15); v4 carried per-child profiles and
+   daily-job data (v4-A, PR #35, merged 2026-09-16). **One passenger never
+   boarded either bump: `CropDefaults` into `LGH.Core` (§2), still gated on
+   D1.** It is the only piece of the old plan still outstanding.
+
+**From here - the live queue as of 2026-09-17:**
+
+8. **Merge the v4-B tail, and let nothing else touch `Garden.unity` until it
+   lands.** PR #36 (v4-B1, profile picker + teacher mode) is open; **v4-B2
+   (Challenge panel, "Today's Jobs") is committed on
+   `feature-v4b2-challenge-panel` with no pull request at all.** Both carry a
+   scene rebuild. Two unmerged scene regenerations in one tree is §0's lesson
+   again; three would be a merge nobody can review. Jerry: review #36 against
+   its own play-test list, then open and merge v4-B2, then play the Challenge
+   panel (the steps are on §3's challenges item).
+9. **The mute setting - D8 answered (c) `PlayerPrefs` - built, not merged.**
+   `8e4436e` (the implementation, device-verified by Kai: mute, force-close,
+   relaunch silent) and `06c0216` (the doc close-out, plus two TECH_STACK rows
+   and the `ArtPack` doc) are on `feature-mute-and-doc-rot`. Four §7 items and
+   one §5 decision close when this merges. **Volume is still unset by anything
+   in the game** - a separate, unraised question for a room of tablets.
+10. **Close GitHub issues #9 and #11.** Their code merged in PRs #31 and #33 on
+    2026-09-15; the other ten LGH issues are already closed. Two
+    `gh issue close` calls - Jerry's to make, not an agent's. See
+    `docs/FEATURE_ISSUES.md` §9 for the full delivery table.
+11. **Jerry's ratification run (step 3), then immediately regenerate
+    `docs/test-results/editmode-results.xml`** (§6). The committed artifact
+    says 95/95 against Kai's reported 569/569. Take the Test Runner screenshot
+    in the same sitting.
+12. **Before any beta APK: answer D22 and set `EconomyEnabled` accordingly**,
+    then state the switch's value in the build note. Risk **RK2** in §8. This
+    is the one step that decides whether R15-R17 are Recommendations-chapter
+    paragraphs or pre-beta manuscript edits.
+13. **Section 4 decisions, as a team, in one sitting.** Still cheap to decide,
+    still expensive to defer, and the list has grown: **D1, D2, D5, D10, D11,
+    D13, D14, D18-D22** plus §4's five. Every "revise" answer has a manuscript
+    deadline. The sitting is prepared: GROWTH.md §11,
+    `docs/MANUSCRIPT_REVISIONS.md`, and `docs/FEATURE_ISSUES.md` §7.
+    **D11 is the one with a build consequence** - `[Team member 2]`,
+    `[Team member 3]` and `[Adviser]` are literal strings in the credits
+    panel today.
+14. **Sections 5 and 6 in parallel** with the beta scheduling. Section 5's
+    remaining items are logistics (consent, orientation, the ISO instrument,
+    the one-child dry run), which are the student team's and do not compete
+    with Kai or Nico for machine time.
+15. **Section 7** whenever someone is blocked on something else.
+16. **Post-beta: Economy & Progression.** ~~Recommended post-beta (D14)~~
+    **overtaken: LGH-1 through LGH-12 are all delivered**, built and merged
+    pre-defence, with ten of the twelve issues closed. What remains of D14 is
+    the release question (D22, step 12) and the manuscript consequence
+    (R15-R17). Rationale, the blocked-by graph and decisions D14-D24 stay in
+    `docs/FEATURE_ISSUES.md`.

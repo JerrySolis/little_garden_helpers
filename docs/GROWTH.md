@@ -108,10 +108,13 @@ nothing else in this document changes.
 
 ### 3.1 The values to type in
 
-Replace the `Crops` tuple at `Scripts/Editor/SampleGardenBuilder.cs:64-70` and
-the hard-coded `300 / 120 / 3` in `CreateCrop` (`:299-301`) with these. §3.4
+Replace the `Crops` tuple at `Scripts/Editor/SampleGardenBuilder.cs:79-87` and
+the hard-coded `300 / 120 / 3` in `CreateCrop` (`:307-324`) with these. §3.4
 says where the table should actually live. *(Line refs corrected 2026-09-12
-against the tree at `ea31306` - Tala.)*
+against the tree at `ea31306` - Tala. Re-checked 2026-09-17 against
+`06c0216`: §3.1 has since shipped — `Crops` already holds this table, and
+`CreateCrop` reads `spec.DryOut` / `spec.WeedInterval` / `spec.MaxWeeds`
+rather than hard-coding them. - Nico.)*
 
 | Crop | order | G (cycle) | stage seconds | `secondsToDryOut` | `weedSpawnIntervalSeconds` | `maxWeedsBeforeStall` |
 |---|---|---|---|---|---|---|
@@ -142,10 +145,11 @@ tests can read them.
 crop that can show a whole plant-water-weed-harvest loop inside one session.
 The other three follow in real-world speed order. This also fixes the drift
 [NEXT_TASKS.md](NEXT_TASKS.md) §2 flags: the comment at
-`SampleGardenBuilder.cs:55` claims "Tomato is first because it is the fast
+`SampleGardenBuilder.cs:68-69` claimed "Tomato is first because it is the fast
 crop", which was never true, and the tooltip at
-`Scripts/Runtime/Data/PlantDefinitionAsset.cs:18-21` says "Tomato is 0 because
+`Scripts/Runtime/Data/PlantDefinitionAsset.cs:18-22` said "Tomato is 0 because
 it grows fastest". **Both strings must change with the numbers.**
+*(Done — both strings now name Pechay, at the lines cited above.)*
 
 ### 3.2 The arithmetic, per crop
 
@@ -424,7 +428,7 @@ are §3.3's promise — "plant Monday, pick Wednesday" — held to account.
 `Migrate_V2Save_GainsAnEmptyChallengeDay`: build a `SaveData` with
 `SchemaVersion = 2` and `Challenges = null`, run `SaveMigrator.Migrate`, assert
 version 3 and a non-null `ChallengeDay` with an empty `Slots` list. Matches the
-existing v1 -> v2 pattern in `Core/SaveData.cs:99-131`.
+existing v1 -> v2 pattern in `Core/SaveData.cs:206-211`.
 
 ### 5.4 The debug time-skip
 
@@ -493,10 +497,11 @@ one written in advance.
 **Required before the challenges of §7, and it fixes two live problems at
 once.**
 
-Today `GardenActions.Water` refills whenever `WaterLevel01 < 1f`
-(`Core/GardenActions.cs:30`) and `GardenService.NextAction` shows the water
-hint on the same test (`Core/GardenService.cs:106`). Since the meter starts
-falling immediately, both are true within one second of planting. That means:
+Before this section shipped, `GardenActions.Water` refilled whenever
+`WaterLevel01 < 1f` (then `Core/GardenActions.cs:30`, now `:40-47`) and
+`GardenService.NextAction` showed the water hint on the same test (then
+`Core/GardenService.cs:106`, now `:248-258`). Since the meter starts falling
+immediately, both were true within one second of planting. That means:
 
 - The hint cries wolf. [UI.md](UI.md) §6 names this: *"until the growth cycle
   is re-tuned this row will read '3 plants are thirsty' on nearly every
@@ -538,7 +543,7 @@ reports `StillGrowing`, not `Watered`.
 > correction has something to correct.** The audit swept the three tests that
 > *name* watering and did not sweep the ones that water in passing.
 > `AchievementServiceTests.Tap_RecordsWhatTheChildActuallyDid`
-> (`Tests/EditMode/AchievementServiceTests.cs:197`) is the fourth. It taps at
+> (`Tests/EditMode/AchievementServiceTests.cs:215`) is the fourth. It taps at
 > `T0 + 50` on a crop that decayed at `1/1000`, which is a meter at **0.95** —
 > comfortably above the new 0.9, so `NextAction` returned `StillGrowing`, the
 > tap watered nothing, and `Stats.Watered` stayed at 0 against an asserted 1.
@@ -608,7 +613,7 @@ than costing anything. It was also the longest string and it collided visually
 with the star used as the "not yet" marker.
 
 **Targets are capped by the garden.** `PlotCount` is 4
-(`SampleGardenBuilder.cs:34`), so no water target exceeds 4 and no weed target
+(`SampleGardenBuilder.cs:41`), so no water target exceeds 4 and no weed target
 exceeds 6 (four plots produce eight weeds a day at the 12 h interval).
 
 ### 7.2 No dead ends
@@ -687,15 +692,17 @@ public static Reward ForAllChallenges() => new Reward { Points = 25, Coins = 4 }
 
 **Calibration.** A full day is 3 x 15 + 25 = **70 points** and 3 x 2 + 4 =
 **10 coins**. Against the existing economy — harvest 20 + 5, a first perfect
-**eight-question** quiz **50 + 8** (`RewardCalculator.cs:24-25,46`: 8 x 5
+**eight-question** quiz **50 + 8** (`RewardCalculator.cs:24-25,60-68`: 8 x 5
 points + 10 bonus, coins = correct answers; the quizzes ship 8 questions
 each since `e1cbbc1`, not the 5 this section was first written against),
 watering 2, a weed 3 — the day's jobs pay roughly what the underlying
 activity pays, so **finishing all three about doubles the day's earnings**.
 
 *Erratum 2026-09-13 (LGH-1).* "Coins buy nothing yet" is now true of the
-**shipped build only** (`Coins` displayed and never spent,
-`GardenScreen.cs:395`). The spend side exists on paper: `docs/ECONOMY.md`
+**build of 2026-09-13 only** (`Coins` displayed but not yet spendable,
+`GardenScreen.RefreshHud`, `GardenScreen.cs:663`). **The spend side has
+since shipped** — `Shop.Buy` calls `Wallet.TrySpend` (`Core/Shop.cs:55`)
+from `MarketScreen.ConfirmBuy` (`MarketScreen.cs:336`). `docs/ECONOMY.md`
 (LGH-1, commit 2f53037) defines the shop and **supersedes the coin numbers
 in this section** — daily jobs repriced to **1 coin per job + 2 bonus**
 (5/day, points unchanged), quiz coins to a **flat 8 on first completion**

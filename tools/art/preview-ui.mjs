@@ -22,6 +22,8 @@
  *   node preview-ui.mjs quiz step=pick   the learning panel, choosing a lesson
  *   node preview-ui.mjs quiz step=lesson ...a lesson page with the narrator
  *                                    (also last / wrong / results)
+ *   node preview-ui.mjs badges       the badge cabinet (scroll=450 for the
+ *                                  bottom of the list)
  *   node preview-ui.mjs settings     the Settings panel (step=confirm etc.)
  *   node preview-ui.mjs shop tab=buy the Market panel (tab=sell|buy,
  *                                    state=bonus|empty|poor|t2|owned,
@@ -975,6 +977,97 @@ function settingsPanel() {
 }
 
 // ---------------------------------------------------------------------------
+// The badge cabinet - docs/UI.md section 6, BadgesPanel
+//
+//   node preview-ui.mjs badges 0.703             at rest, scrolled to the top
+//   node preview-ui.mjs badges scroll=450 0.703  dragged to the bottom
+//   node preview-ui.mjs badges 0.703 grey        the colour-blind check
+//   node preview-ui.mjs badges count=10          the pre-v4-B2 catalogue
+//
+// The point of this render is the one thing the ruling turns on: the viewport
+// is 1230, not 1300, so row 10 is cut exactly in half at rest. A row with its
+// title showing and its sentence sliced off is the scroll affordance - there
+// is no scrollbar, and a child is not going to read one.
+// ---------------------------------------------------------------------------
+
+// AchievementContent.cs, in catalogue order. The glyph is BadgeStyle's sprite.
+const BADGES = [
+  ['reward_star',  'First Seed',         'Plant your very first seed.',                    null],
+  ['reward_star',  'First Harvest',      'Harvest a plant you grew yourself.',             null],
+  ['reward_heart', 'Green Thumb',        'Water your plants 10 times.',                    [10, 10]],
+  ['reward_badge', 'Weed Warrior',       'Pull out 10 weeds.',                             [4, 10]],
+  ['reward_badge', 'Bookworm',           'Read a gardening lesson all the way through.',   null],
+  ['reward_star',  'Quiz Star',          'Answer every question in a quiz correctly.',     null],
+  ['reward_heart', 'Kamatis King',       'Harvest a tomato.',                              null],
+  ['reward_badge', 'Busy Farmer',        'Harvest 10 plants.',                             [2, 10]],
+  ['reward_star',  'Full Basket',        'Harvest every kind of vegetable at least once.', [1, 4]],
+  ['reward_coin',  'Rich Gardener',      'Collect 50 coins.',                              [18, 50]],
+  ['reward_badge', 'First Job Done',     "Finish one of today's jobs.",                    null],
+  ['reward_badge', 'Busy Helper',        'Finish ten jobs.',                               [3, 10]],
+  ['reward_star',  'Three Days Running', 'Finish all your jobs three days in a row.',      [1, 3]],
+];
+
+// A believable half-hour-in child: the three the catalogue is ordered to give
+// first.
+const EARNED = 3;
+
+/** TextMeshPro's Ellipsis overflow, at the project's 0.48 em per character. */
+function clipText(t, size, wellWidth) {
+  const perChar = size * 0.48;
+  if (t.length * perChar <= wellWidth) return t;
+  const keep = Math.max(1, Math.floor(wellWidth / perChar) - 1);
+  return `${t.slice(0, keep)}…`;
+}
+
+function badgesPanel() {
+  const count = Number(argValue('count', String(BADGES.length)));
+  const rows = BADGES.slice(0, count);
+
+  const CELL = 120;
+  const GAP = 10;
+  const VIEW = 1230;                               // NOT 1300 - see the header
+  const content = rows.length * CELL + (rows.length - 1) * GAP;
+  const maxScroll = Math.max(0, content - VIEW);
+  const scroll = Math.min(maxScroll, Number(argValue('scroll', '0')));
+
+  const parts = gardenScreen();
+  parts.push(`<rect width="${W}" height="${H}" fill="rgb(26,41,31)" fill-opacity="0.55"/>`);
+
+  const HC = 1540;
+  const L = 60;
+  const T = 960 - HC / 2;                          // 190
+
+  parts.push(slice('panel_cream', L, T, 960, HC, SLICE.panel_cream));
+  parts.push(midText('My Badges', 540, T + 74, 56));
+  parts.push(midText(`${EARNED} of ${rows.length} badges earned`, 540, T + 156, 32, 'middle', MUTED));
+  parts.push(fit('btn_close', L + 828, T + 12, 120, 120));
+
+  const VX = L + 40;                               // 880 centred in 960
+  const VY = T + 212;
+  parts.push(`<clipPath id="badgeview"><rect x="${VX}" y="${VY}" width="880" height="${VIEW}"/></clipPath>`);
+  parts.push('<g clip-path="url(#badgeview)">');
+
+  rows.forEach(([glyph, title, detail, progress], i) => {
+    const top = VY + i * (CELL + GAP) - scroll;
+    if (top > VY + VIEW || top + CELL < VY) return;   // outside the mask
+
+    const earned = i < EARNED;
+    // The detail well is 860 - 132 - 24 = 704, and TMP is set to NoWrap plus
+    // Ellipsis, so anything longer is sliced rather than wrapped.
+    const line = earned || !progress ? detail : `${detail}  (${progress[0]} / ${progress[1]})`;
+
+    parts.push(slice(earned ? 'button_green' : 'button_cream', VX + 10, top, 860, CELL,
+      earned ? SLICE.button_green : SLICE.button_cream, 2));
+    parts.push(fit(earned ? glyph : 'btn_locked', VX + 34, top + 16, 88, 88));
+    parts.push(text(clipText(title, 40, 704), VX + 142, top + 48, 40));
+    parts.push(text(clipText(line, 32, 704), VX + 142, top + 98, 32));
+  });
+
+  parts.push('</g>');
+  return parts;
+}
+
+// ---------------------------------------------------------------------------
 // The profile picker - docs/UI.md section 6.11
 //
 //   node preview-ui.mjs picker 0.703                 child mode, eight gardeners
@@ -1462,6 +1555,10 @@ const SCREENS = {
   picker: [pickerPanel, `picker-${(args.find((a) => a.startsWith('step=')) ?? 'step=child').slice(5)}${
     ['count', 'picked', 'corrupt', 'from'].map((k) => args.find((a) => a.startsWith(`${k}=`)))
       .filter(Boolean).map((a) => `-${a.replace('=', '')}`).join('')}-preview.png`],
+  // One file per scroll position: at rest and dragged to the bottom, which
+  // is the pair that shows the half-cut row doing its job.
+  badges: [badgesPanel, `badges-scroll${argValue('scroll', '0')}${
+    args.includes('grey') ? '-grey' : ''}-preview.png`],
   settings: [settingsPanel,
     `settings-${(args.find((a) => a.startsWith('step=')) ?? 'step=default').slice(5)}-preview.png`],
   // Named after tab, state and step, so every state of the Market panel is its

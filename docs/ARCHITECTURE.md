@@ -73,7 +73,7 @@ Everything here is a MonoBehaviour in `LGH.Runtime`. They are the objects that
 | `GameManager` | `Runtime/Managers/` | The entry point and the state machine. Loads the profile, catches every plant up to the present wall-clock time, owns autosave, holds the plant and badge catalogues, raises `AchievementUnlocked`, and owns `CurrentState` + `GoTo` (§2.2). A singleton via `Instance`. | **Now** |
 | `FileSaveStore` | `Runtime/Systems/` | Atomic JSON save + `.bak` backup. | **Now** |
 | `SystemClock` | `Runtime/Systems/` | The real clock, behind `IClock` so tests can substitute a fake one. | **Now** |
-| `AudioManager` | `Runtime/Managers/` | Three groups of `AudioSource` that never borrow from each other: one for music, one for ambience, and a pool of four for effects. `AudioManager.Play(SoundId.Water)` looks the id up in the `SoundLibrary` asset. Also owns the music shuffle and session-only mute (§2.3). Every call no-ops silently when a clip is missing. | **Now** |
+| `AudioManager` | `Runtime/Managers/` | Three groups of `AudioSource` that never borrow from each other: one for music, one for ambience, and a pool of four for effects. `AudioManager.Play(SoundId.Water)` looks the id up in the `SoundLibrary` asset. Also owns the music shuffle and mute, which it restores from `PlayerPrefs` in `Awake` (§2.3). Every call no-ops silently when a clip is missing. | **Now** |
 | `ResourceSystem` | `Runtime/Systems/` | Loads every ScriptableObject under `Assets/_Project/Resources/` into typed lookups — crops by id, quizzes by id, the badge catalogue, the sound library. **Not** an in-game currency system; points and coins are `LGH.Core`'s `RewardCalculator`. | **Now** |
 | `PlotManager` | `Runtime/Managers/` | Owns the units: creates the plots, redraws them, runs the shared growth catch-up timer, and reports taps as an event. Lives on `GardenGrid`, so the plots are its children. | **Now** |
 
@@ -167,10 +167,14 @@ Three pieces sit above `Play`:
 - **An ambience source of its own.** The outdoor bed loops on it, with a bird
   or a breeze mixed over the top every 9–26 seconds. It is separate from the
   effects pool on purpose: a bird must never steal a voice from a tap.
-- **Session-only mute**, on the HUD speaker button (`MuteToggle`).
+- **Mute**, on the HUD speaker button (`MuteToggle`) and the Settings Sound
+  row. It drives `AudioListener.volume`, so it silences everything at once.
 
-Mute and volume are **not saved** — that would need a `SaveData` schema change,
-which is a separate, deliberate piece of work. See §8.
+Mute **is** saved, and deliberately not in `SaveData`: it goes to `PlayerPrefs`
+under `lgh.audio.muted`, restored in `AudioManager.Awake` before the first
+sound can play. Mute belongs to the tablet, not to the child — a profile switch
+must not change it — so the Data Tier and its `schemaVersion` are untouched.
+Volume is still session-only; nothing sets it. See [AUDIO.md](AUDIO.md).
 
 ### The "unit" in this game
 
@@ -447,12 +451,14 @@ one everyone actually gets.
 
 ## 8. Known follow-ups
 
-- **Mute and volume are not saved.** `AudioManager` deliberately does not touch
-  the save schema, so the setting resets each session. Persisting it is a
-  `schemaVersion` bump plus a migration plus a test that loads the old shape —
-  a separate, deliberate change. Worth deciding before beta: 25 students and 5
-  teachers, and a teacher who has to mute thirty tablets every morning will say
-  so.
+- ~~**Mute and volume are not saved.**~~ **Closed 2026-09-17.** Mute is now
+  remembered in `PlayerPrefs` (`lgh.audio.muted`, default off), restored in
+  `AudioManager.Awake`. It is stored on the device rather than in `SaveData` on
+  purpose — mute belongs to the tablet, not to the child, so a profile switch
+  must not carry it — which is why the save schema is still untouched and there
+  was no migration to write. **Volume** remains unsaved and stays on this list,
+  for the honest reason that nothing sets it: there is no volume slider. See
+  [AUDIO.md](AUDIO.md) for the decision in full.
 - **Everything in `Resources/` loads at startup, always.** Unity offers no way
   to exclude part of a `Resources` folder from a build. With eight small assets
   that costs nothing measurable, and it buys the "create the asset, done"

@@ -221,25 +221,68 @@ voice from a child's tap.
 - **The ambience bed** loops on its own source, with a bird or a breeze mixed
   over it every 9–26 seconds. Those intervals are randomised so the garden
   never ticks.
-- **Mute** is the speaker button in the HUD. It is **session-only** — see
-  below.
+- **Mute** is the speaker button in the HUD, and the Sound row in Settings.
+  It is **remembered on the device** — see below.
 
 A missing clip still plays silently and logs nothing. That contract has not
 changed now that the pack exists: a clone without `git lfs pull` gets a silent
 game, not a console full of warnings.
 
-## Open decision: mute is not remembered
+## Mute is remembered — decided 2026-09-17
 
-Closing the game unmutes it.
+**Decision (Jerry): option (c), `PlayerPrefs`.** `NEXT_TASKS.md` §5 put three
+options on the table; this is the one taken. A teacher mutes a tablet once and
+it stays muted through every launch after it.
 
-Persisting the setting means adding it to `SaveData`, which lives in
-`LGH.Core` — so a `schemaVersion` bump, a migration, and a test that loads the
-old shape. That is real work and it has not been asked for yet.
+| | |
+| --- | --- |
+| Where | `PlayerPrefs`, key `lgh.audio.muted`, stored as `0` or `1` |
+| Default | `0` — a tablet that has never been muted starts with sound on |
+| Restored | `AudioManager.Awake`, into `_muted` and `AudioListener.volume` |
+| Written | `AudioManager.SetMuted`, with an explicit `PlayerPrefs.Save()` |
+| Schema | **unchanged.** No `schemaVersion` bump, no migration |
 
-It is worth deciding before beta, not after. Beta testing is 25 students and 5
-teachers, and a teacher who has to mute thirty tablets again every morning will
-say so — that is exactly the kind of thing that comes back as an ISO/IEC 25010
-usability finding.
+### Why the device and not the save file
+
+**Mute is a device preference, not a child's progress.** That distinction was
+always the argument, and v4's per-child profiles made it concrete: a save-file
+setting travels with the child. Two children share a tablet at the back of a
+classroom; one of them mutes it because the teacher is talking. If mute lived
+in `SaveData`, switching to the second profile would bring the sound back in
+the middle of the lesson, and the first child would carry silence with them to
+whatever tablet they sit at tomorrow. Neither is what anybody meant by "mute".
+
+So mute stays with the tablet. `TipStore` and `HelperStore` make the same call
+for the same reason, and the cost of the alternative was real: a `schemaVersion`
+bump, a migration and a test that loads the old shape, all to get the wrong
+behaviour.
+
+### "Not PlayerPrefs" in TECH_STACK.md is not a contradiction
+
+`docs/TECH_STACK.md`'s Data Tier row says **Not PlayerPrefs**. That is a
+statement about **the Data Tier** — the child's progress is JSON in
+`Application.persistentDataPath`, versioned and migrated, which is what the
+Ch. III three-tier diagram requires and what the panel will ask about. It is
+not a ban on device settings. Mute is not progress: losing it costs one tap,
+not a garden. Both statements are true at once, and the row now says so.
+
+### What is still not stored
+
+**Volume.** `AudioManager.MasterVolume` is session-only, because nothing sets
+it — there is no volume slider in the game. If one ever ships, "what does
+unmute restore to" becomes a real design question, and that is the point to
+decide whether volume is stored too.
+
+### Restoring before the first sound
+
+The restore happens in `Awake`, not `Start`, and that ordering is the whole
+point of the feature: a muted tablet must not make a noise on launch. Nothing
+can beat it. `Loading.unity` has no `AudioManager` at all and is silent by
+design; the generated scenes carry no `AudioSource` of their own at all — every
+one in the game is built by `AudioManager` itself with `playOnAwake` off — and
+`AudioManager.Play`
+is a no-op before `Instance` exists. The listener volume is therefore already
+correct before the first frame of the garden draws.
 
 ## Licence
 

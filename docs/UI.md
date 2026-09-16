@@ -58,7 +58,7 @@ goes in it.
 
 ## 1. The design language, taken from the mute button
 
-`BuildMuteButton` (`SampleGardenBuilder.cs:1097`) is the quality bar. Five
+`BuildMuteButton` (`SampleGardenBuilder.cs:3267`) is the quality bar. Five
 rules come out of it, and everything else in this document is those five rules
 applied outward.
 
@@ -139,8 +139,8 @@ has exactly one ink, `INK = #3A3226`, and every sprite in it is outlined in
 that colour. The scene invented a second, lighter one:
 
 ```csharp
-// SampleGardenBuilder.cs:83  — and the same literal in SeedPicker.cs
-//                              and AchievementsScreen.cs
+// SampleGardenBuilder.cs:159, as it stood then — and the same literal in
+// SeedPicker.cs and AchievementsScreen.cs
 private static readonly Color Ink = new Color(0.22f, 0.28f, 0.20f);   // #384733
 ```
 
@@ -157,6 +157,9 @@ and **every text pair in the build gains about 1.3x contrast at once**:
 
 Every ratio quoted anywhere else in this document assumes the fix. Without it,
 a seed packet name on a chosen green cell fails AA.
+
+*(Shipped: `SampleGardenBuilder.cs:159` and the seven runtime views all
+hold `#3A3226` now, and the comment at `:154-158` keeps the count.)*
 
 - Ink is the only text colour on light surfaces. The "muted" variants in the
   scene today are alpha 0.45-0.65; **use 0.80** — see §8 for what 0.65
@@ -637,21 +640,112 @@ already overlaps Choice_2 (-325..-195).
 
 ### BadgesPanel
 
-Card grows to **1540** so ten rows fit with readable type. 10 rows x 120 + 9
-gaps of 10 = 1290, inside a 1300 grid. There are exactly ten badges today
-(`Scripts/Editor/AchievementContent.cs`) and **there is no ScrollRect** — an
-eleventh badge would be invisible, so add one to the backlog before adding one
-to the catalogue.
+**The cabinet scrolls.** The catalogue is **13** (`Scripts/Editor/AchievementContent.cs`)
+and a fixed grid cannot hold it: 13 x 120 + 12 gaps of 10 = **1680** against a
+1300 grid, so badges 12 and 13 draw outside the card entirely and badge 11
+starts on its bottom edge. Meanwhile `AchievementsScreen` writes "*{earned}* of
+13 badges earned", so the summary counts three goals a child cannot reach. The
+fix is a `ScrollRect` on `BadgeGrid`, which is the item `LEVELS.md` §14 O5
+already decided ("ScrollRect first, `[S]`") and §4.2 already made a blocker.
+**The card does not grow and nothing moves on any other screen.**
+
+> **Why the card cannot grow instead.** The overhead above and below the grid is
+> 240 (title, summary, margin), so 13 rows want a **1920** card. §2's floor
+> device gives the canvas 1821.5 units, a half-height of 910.8 — a card may not
+> exceed **1821**, and the tallest one the game ships is the teacher picker at
+> 1736. 1920 is 99 over the hard ceiling. There is no version of "make it
+> taller" that works, and the next badge would break it again anyway.
+
+#### The layout
 
 | Child | anchor | anchoredPosition | sizeDelta | Spec |
 |---|---|---|---|---|
-| `Card` | centre | (0,0) | **(960, 1540)** | `panel_cream`, Sliced |
+| `Card` | centre | (0,0) | **(960, 1540)** — unchanged | `panel_cream`, Sliced |
 | `Title` | (0.5,1) | (0, -74) | (620, 80) | TMP **56**, Center, Ink |
 | `Summary` | (0.5,1) | (0, -156) | (720, 48) | TMP 32, Center, **Ink 0.80** |
 | `CloseButton` | (1,1) | (-72,-72) | **(120,120)** | `btn_close`, Simple |
-| `BadgeGrid` | (0.5,1), pivot (0.5,1) | (0, -212) | **(880, 1300)** | cell **(860, 120)**, spacing (0, 10), 1 column |
+| **`BadgeScroll`** *(new)* | (0.5,1), pivot (0.5,1) | (0, -212) | **(880, 1230)** | `ScrollRect` + `RectMask2D` + a transparent `Image` |
+| ` └ BadgeGrid` | (0.5,1), pivot (0.5,1) — **unchanged** | **(0, 0)** | **(880, h)**, `h` set by `Rebuild` | `GridLayoutGroup`, cell **(860, 120)**, spacing (0, 10), 1 column, UpperCenter |
 
-Inside a cell (`AchievementsScreen.BuildCell`):
+`BadgeGrid` is the same object it was, with the same `GridLayoutGroup` and the
+same cells — `AchievementsScreen`'s `grid` reference does not change meaning. It
+gains a parent and loses its fixed height.
+
+Card-local bands, measured from the card's centre as everything in §6 is:
+title +736..+656, summary +638..+590, scroll viewport **+558 .. -672**, and
+**98 of cream below the mask edge** before the card ends at -770. That lip is
+load-bearing, not slack — see below.
+
+#### 1230, not 1300, and that is the whole design
+
+A `ScrollRect` is only as good as its affordance. Content below an edge that
+gives no cue is not discovered, and a primary-school child will not go looking:
+they will read the ten rows in front of them and close the panel. So the
+viewport is sized to **cut a row in half rather than land in a gap**.
+
+```
+rows sit at        top = (n-1) * 130,  bottom = top + 120
+viewport 1300  ->  ends at 1300, inside the 1290..1300 gap   -> looks complete. WRONG.
+viewport 1230  ->  ends 60 into row 10's 120                 -> row 10 is halved.
+```
+
+At rest the child sees **nine whole rows and the top half of row 10**: its icon
+sliced through the middle, its `Title` line readable (the title band is 2..54
+*above* the cell's centre, so it survives), its `Detail` line gone. A row that
+is visibly cut in half is the strongest "there is more" signal in interface
+design and it needs no new art, no arrow, no scrollbar and no words. The 98-unit
+cream lip below it is what makes the cut legible as a cut: if the mask edge sat
+on the card edge you could not tell clipping from cropping.
+
+Scroll range is 1680 − 1230 = **450**. At the bottom, row 4 is cut at the *top*
+by the same mechanism, which is the matching "there is more above" cue.
+
+`ScrollRect` settings, all of them:
+
+| Field | Value | Why |
+|---|---|---|
+| `horizontal` | false | one column |
+| `vertical` | true | |
+| `movementType` | `Elastic`, `elasticity` 0.1 | an over-drag springs back, so even an accidental touch says "this moves" |
+| `inertia` | true, `decelerationRate` **0.135** | Unity's default flick feel; a child's flick is not precise |
+| `scrollSensitivity` | **30** | the mouse wheel on the Windows standalone (Ch. I claims computers) |
+| `viewport` | `BadgeScroll`'s own `RectTransform` | |
+| `content` | `BadgeGrid` | |
+| `verticalScrollbar` | **none** | a 12-unit bar would force the viewport to 840 and the cell to 820, and no six-year-old reads a scrollbar |
+
+Two things that are easy to get wrong:
+
+- **`RectMask2D`, not `Mask`.** `Mask` costs a stencil pass and two extra draw
+  calls; `RectMask2D` costs none. On the i3 / 4 GB floor this panel should stay
+  at the draw-call count it has today.
+- **The viewport needs a raycast target of its own.** Cells are `Image`s so a
+  drag that starts on one bubbles up to the `ScrollRect`, but a drag starting in
+  a 10-unit gap hits the `Card` behind — which is the ScrollRect's *ancestor*,
+  so the event never reaches it and the list refuses to move. Put an `Image` on
+  `BadgeScroll` with `ArtPack.Load("white")`, `color = (1,1,1,0)` and
+  `raycastTarget = true`. One transparent quad; uGUI does not alpha-test
+  raycasts, so it catches everything.
+
+#### Content height is set, not fitted
+
+**Do not use a `ContentSizeFitter`.** `Rebuild` destroys the old cells with
+`Destroy`, which Unity defers to end of frame, so for one frame the grid holds
+26 cells and a fitter would size the content for all of them — and the scroll
+position lands wherever that leaves it. `Rebuild` already knows the count, so it
+sets the number:
+
+```
+grid.sizeDelta = new Vector2(880, n * 120 + (n - 1) * 10);   // n = definitions.Count
+scrollRect.verticalNormalizedPosition = 1f;                  // always open at the top
+```
+
+**Always open at the top, and never re-order the list.** Earned-first sorting
+was considered and rejected: it moves a badge between one visit and the next, so
+the child's "my star is at the top" stops being true, and earned is already
+carried by the green cell, the icon and the missing progress count. Spatial
+stability is worth more than saving one drag.
+
+#### Inside a cell (`AchievementsScreen.BuildCell`) — unchanged
 
 | Element | Change |
 |---|---|
@@ -681,6 +775,153 @@ channels, no contrast risk.
 > before anyone files it** — the reasoning is Unity's documented border-clamping
 > behaviour plus §6's own rect numbers, not a measurement on the device.
 
+#### Two detail lines already truncate, and this fix does not cause it
+
+`Detail` is `NoWrap` + `Ellipsis` in a **704**-unit well (860 − 132 − 24). At the
+project's 0.48 em per character (§6.2's `wrap`), TMP 32 gives 15.36 units a
+character, so the well holds about **45 characters**. Two locked lines are over
+it today, and both lose the progress count that is the reason the line exists:
+
+| Badge | Locked line | chars | units | shown |
+|---|---|---|---|---|
+| `full-basket` | `Harvest every kind of vegetable at least once.  (1 / 4)` | 55 | 845 | `…at least onc…` |
+| `streak_three` | `Finish all your jobs three days in a row.  (0 / 3)` | 50 | 768 | `…in a row. (…` |
+
+`AchievementService.Target` returns `allCropIds.Count` for `HarvestedEveryCrop`,
+so `full-basket` has always been over. **Out of scope for the ScrollRect** — the
+fix is copy, not layout: shorten to "Harvest one of every vegetable." (31) and
+"Do all your jobs 3 days in a row." (33), both of which clear the well with the
+count attached. One `AchievementContent.cs` edit, `[XS]`, and it wants the
+teacher's eye on the wording before it goes in.
+
+#### What Kai builds
+
+`[S]`, one sitting. Nothing here is a rule change, so **`LGH.Core` and its
+EditMode tests are untouched**.
+
+1. **`SampleGardenBuilder.BuildBadgesPanel`** — insert `BadgeScroll` between
+   `Card` and `BadgeGrid` with the rects above; add `ScrollRect`, `RectMask2D`
+   and the transparent `Image`; set `grid` on the `ScrollRect`'s `content` and
+   itself as `viewport`; leave `BadgeGrid`'s `GridLayoutGroup` exactly as it is
+   but drop its fixed 1300 height. Replace the "no ScrollRect, so an eleventh
+   badge would be invisible" comment with the 1230 arithmetic — **that comment
+   is the rule v4-B2 broke, so it has to stop saying something false.**
+2. **`AchievementsScreen`** — add a serialized `ScrollRect` field; in `Rebuild`,
+   set `grid.sizeDelta` from `definitions.Count` and
+   `verticalNormalizedPosition = 1f` after the cells are built. Reparent old
+   cells (`SetParent(null)`) before `Destroy` so the deferred destroy cannot be
+   measured. The summary string needs no change: it stops lying the moment all
+   13 are reachable.
+3. **`AchievementCabinetTests`** (new, `Tests/EditMode/Content/`) — the reason
+   569 tests passed with three invisible badges is that nothing asserted
+   capacity. `ResourceSystem.Achievements` reaches the shipped asset with no
+   asmdef change, exactly as `QuizAssetTests` reaches the lessons. Assert the
+   **reading** cap, which is what is left once the pixel cap is gone:
+   `Assert.LessOrEqual(catalogue.achievements.Count, 16, "Past 16 the cabinet
+   needs sections, not one list — docs/UI.md §BadgesPanel.")`, plus distinct ids
+   and a non-empty `Description` on every row.
+4. Rebuild the scene: **Little Garden Helpers > Build Sample Garden Scene**.
+
+#### The rule this sets for every other capped list
+
+Four other places in the tree carry a "no ScrollRect, so the next one is
+invisible" note. **They do not all get a `ScrollRect`**, and the test is not the
+widget — it is where the length comes from:
+
+| List | Length comes from | Ruling |
+|---|---|---|
+| **Badges** (`AchievementContent`) | authored content, and `GROWTH.md` §7.7 and `LEVELS.md` §4.2 queue more | **`ScrollRect`.** Grows without asking anyone. |
+| **Lessons** (`QuizContent`, picker) | authored content | **`ScrollRect` when a fourth lesson is written**, same pattern. Not urgent: `QuizAssetTests.LessonCount_StaysWithinThePickerCeiling` already fails loudly, which is why this one has never shipped broken. |
+| **Challenge slots** (`SampleGardenBuilder.cs`, `BuildChallengePanel`) | `Challenges.SlotCount`, a `const int = 3` | **No `ScrollRect`.** Assert the constant instead: `Assert.AreEqual(3, Challenges.SlotCount)` with a message naming this section. |
+| **Crop shelf** (Progress panel) | the four manuscript crops | **No `ScrollRect`.** Four is a locked constraint. Assert `ResourceSystem.AllPlants.Count == 4`. |
+| **Maker rows** (`SampleGardenBuilder.Makers`) | the size of the team | **No `ScrollRect`.** Six is the ceiling, five is the team; a `Debug.LogError` in the builder when `Makers.Length > 6` is proportionate. |
+| **Progress panel quiz list** | "my last quizzes" | **No `ScrollRect`** — cap it to the last 3 *in code*, so it is a design decision rather than an accident of grid height. |
+
+> **The part that generalises unconditionally is the test, not the widget.** A
+> list whose length is authored gets a `ScrollRect` and a reading cap; a list
+> whose length is a constant gets an assert on that constant. Either way, **a
+> capped list with no test is how three invisible badges shipped past 569
+> passing tests** — the ceiling was written in a comment and in this document,
+> and a comment cannot fail a build.
+
+#### Is 13 badges too many?
+
+**The count is fine; the placement was the problem.** 13 goals is not a lot to
+*own* — but the panel currently asks a Grade 3 reader to take in about 450
+characters of instruction in one column, which no seven-year-old does. Scrolling
+fixes that for free: the fold chunks the list into nine-and-a-bit, and the child
+reads what is in front of them.
+
+What is genuinely wrong is that v4-B2 **appended** its three job badges at
+positions 11–13. `AchievementContent.cs`'s own header says the list is ordered
+so the first badge lands within a minute, and its new comment claims
+`challenge_first` satisfies that rule — while putting it below the fold, where a
+child who has never opened a daily job will never see the thing that invites
+them to. **Move `challenge_first` to position 3, straight after `first-harvest`.**
+Ids are strings and saves key on `UnlockedAchievementIds`, and **nothing in
+`Scripts/` or `Tests/` indexes the catalogue by position** (checked: no
+`achievements[n]`, no `IndexOf`, and `ChallengeContentTests` iterates with
+`foreach`) — so re-ordering is safe. `[XS]`, and it is the only content change
+this whole item needs.
+
+**Soft cap 16.** Past that, one list stops working whatever its scroll
+behaviour, and the cabinet needs category headers (Growing / Learning / Every
+day) — a different design, `[M]`, not a number change.
+
+#### States
+
+| State | What the panel does |
+|---|---|
+| **First run**, nothing earned | 13 locked rows, "0 of 13 badges earned". The cut row is still there, so the gesture is taught on the first visit — which is the visit that matters |
+| **Mid-game** (the render) | earned rows green and in catalogue order, locked rows cream with `(n / m)` |
+| **All 13 earned** | 13 green rows, every `Detail` the `Description`. Same geometry; the cabinet can now actually read "13 of 13", which it never could before |
+| **Fewer than 10 badges** (a trimmed asset) | content 1200 < viewport 1230, so the `ScrollRect` does not move and no row is cut. Correct: there is nothing below to point at |
+| **Reopened after scrolling** | back at the top. `Rebuild` sets `verticalNormalizedPosition = 1f` every `Open()` |
+| **Longest string** | `full-basket` and `streak_three` ellipsize at 704 units — pre-existing, see above |
+
+#### Accessibility, at the floor device
+
+§6.4's factors: 7-inch tablet x 0.469, phone x 0.447.
+
+| Thing | Units | Tablet | Phone |
+|---|---|---|---|
+| Drag surface (the viewport) | 880 x 1230 | 413 x 577 dp | 393 x 550 dp |
+| Row | 860 x 120 | 56.3 dp tall | 53.6 dp |
+| Half-cut row, visible | 60 | 28.1 dp | 26.8 dp |
+| `CloseButton` | 120 | 56.3 dp | 53.6 dp |
+
+Rows are not tappable, so 48 dp does not bind on them; the only touch targets
+are the close disc (56 dp, over Material's 48) and the drag surface, which is
+the whole panel. Contrast is unchanged by this item and was computed for §6.9:
+Ink `#3A3226` on `cream #FFF6E0` is **11.7:1**, on `correct #5CB85C` **5.1:1** —
+both over AA's 4.5:1 for text. Earned versus locked carries on three channels
+(cell fill, star/heart/coin versus padlock, the `(n / m)` count), so the
+greyscale render separates them on shape alone, and the scroll cue is position,
+not colour.
+
+Rendered with `node preview-ui.mjs badges 0.703` (and `scroll=450`, `grey`) —
+`docs/art/badges-scroll0-preview.png`, `badges-scroll450-preview.png`,
+`badges-scroll0-grey-preview.png`.
+
+#### ISO/IEC 25010
+
+- **Operability** — every badge is reachable. Three were not, which is the
+  defect; a 413 x 577 dp drag surface is the correction.
+- **Learnability** — the half-cut row teaches the gesture with no instruction.
+  The alternative (a flush edge) teaches the wrong thing: that the list ends.
+- **Functional appropriateness** — the summary counts what the child can reach.
+  "3 of 13" over a cabinet that holds 10 is a functional defect, not a cosmetic
+  one.
+- **User interface aesthetics** — the card stays 960 x 1540, so Badges and
+  Progress remain the same object at the same size.
+- **Performance efficiency** — `RectMask2D` over `Mask` keeps the draw-call
+  count where it is on the i3 / 4 GB floor; no new sprite, no new atlas entry.
+
+#### Requires manuscript revision
+
+None. Nothing here touches the engine, the tool list, the platform set, the
+growth model or the crop set.
+
 ### ProgressPanel
 
 Same card as BadgesPanel — 960 x 1540 `panel_cream`, Display 56 title, Label 32
@@ -707,9 +948,13 @@ screen. `ProgressScreen` fills all three sections at runtime from
 | `QuizList` | (0.5,1), pivot (0.5,1) | (0, -1064) | (860, 420) | cell **(860, 132)**, spacing (0, 12), 1 column |
 
 The list ends 1484 below the card's top edge, leaving **56 of bottom margin**.
-As on BadgesPanel there is **no ScrollRect**: a fourth quiz row or a fifth crop
-would be invisible rather than clipped, so both are a backlog item before they
-are a content edit.
+**This panel does not scroll, and by §BadgesPanel's rule it should not.**
+Both of its lists are pinned rather than authored: the crop shelf is the four
+manuscript crops, and the quiz list is "my last quizzes", capped **in code** by
+`ProgressScreen.MaxQuizRows` (3, or 2 once the level row is on) so that it is a
+design decision rather than an accident of grid height. A fifth crop or a fourth remembered quiz would be invisible rather
+than clipped, so each needs an EditMode assert on its constant — not a
+`ScrollRect`.
 
 **The crop meter is 480 x 120 because both meter sprites are 512 x 128 and
 `Image.Type.Filled` does not slice** — the fill is drawn whole and then
@@ -988,7 +1233,7 @@ Six edits, in this order. Nothing else in the project is touched.
      `new Color(0.227f, 0.196f, 0.149f)`, the pack's `#3A3226`. That makes
      **five** holders of that value (`SampleGardenBuilder`, `SeedPicker`,
      `AchievementsScreen`, `ProgressScreen`, and this one); the comment at
-     `SampleGardenBuilder.cs:83` still says three, so fix it in the same
+     `SampleGardenBuilder.cs:154-158` counts the holders, so keep it right in the same
      change. Do **not** copy `#384733` from an older file — it fails AA on
      `button_green` and `button_blue` (§1).
    - `Awake`: `panel.SetActive(false)`; `playButton.onClick` →
@@ -1082,9 +1327,13 @@ follows from that one sentence.
 
 **It exists today in neither the code nor the scene.** `GameState` has six
 values (`Boot, Garden, Quiz, Badges, Progress, MainMenu`,
-`Managers/GameManager.cs:19`) and none of them is a credits screen; nothing in
+`Managers/GameManager.cs:30-43`) and none of them is a credits screen; nothing in
 `Scripts/` or `Art/Pack/` mentions credits, developers or an about box. This is
 new work, not a refinement.
+
+*(Shipped since: `GameState.Developers` at `GameManager.cs:38`, and
+`Runtime/Views/DevelopersScreen.cs` exists. What follows is now the record
+of what was built.)*
 
 **A panel and a state, not a scene** — the same argument `MainMenuScreen`'s own
 class comment makes, and it holds harder here: this panel is opened *from* a
@@ -1209,8 +1458,9 @@ parent as much as the child, and the short word serves both.
 new art**: the four garden tools and `icon_book` are all in the pack, all drawn
 to read at 88, and all already meaningful in this game.
 
-**The ceiling is nine rows**, because there is no `ScrollRect` on this card any
-more than there is on Badges or Progress: nine rows is 1160 of grid and a
+**The ceiling is nine rows**, because there is no `ScrollRect` on this card —
+and by §BadgesPanel's rule there should not be, since the length of this list is
+the size of the team and not authored content: nine rows is 1160 of grid and a
 **1728** card, which is the last one that clears the floor device's 1821
 canvas. Five is what the team is, so there are four spare — but a tenth maker
 is a backlog item (one `ScrollRect`, `[S]`), not a content edit.
@@ -1470,11 +1720,11 @@ wait — the child cannot act during it either way.
 **What is true now.**
 
 - `Unload()` keeps the `BeforeSceneLoad` attribute
-  (`Systems/ResourceSystem.cs:176`), and it is there for **freshness, not
+  (`Systems/ResourceSystem.cs:188-189`), and it is there for **freshness, not
   pre-loading**: entering Play mode with domain reload turned off leaves the
   previous session's static dictionaries in place, and they would never be
   re-read. It clears; it no longer loads.
-- `LoadNextStep()` (`ResourceSystem.cs:135`) runs **one `Resources.LoadAll` per
+- `LoadNextStep()` (`ResourceSystem.cs:147`) runs **one `Resources.LoadAll` per
   call**, five steps in all (`StepCount = 5`): tips, plants, quizzes, badges,
   sounds. `Resources.LoadAll` is synchronous — the frame does not return until
   it comes back — so a single call cannot be *drawn* as progress. Broken into
@@ -1495,10 +1745,10 @@ assumed:
 
 | Work | Where |
 |---|---|
-| The save-file read — `File.Exists`, `File.ReadAllText`, `JsonUtility.FromJson`, and the backup file if the main one is unreadable | `Systems/FileSaveStore.cs:45-59` |
-| `SaveMigrator.Migrate` over the loaded profile | `FileSaveStore.cs:42` |
-| `CatchUpAllPlants()` | `Managers/GameManager.cs:139`, from `Awake` |
-| All of `GardenScreen.Start` wiring the garden — **including a full JSON write**, because `CheckAchievements` calls `SaveNow()` whenever it unlocks anything, and it is called before Boot is left | `Views/GardenScreen.cs:150` |
+| The save-file read — `File.Exists`, `File.ReadAllText`, `JsonUtility.FromJson`, and the backup file if the main one is unreadable | `Systems/FileSaveStore.cs:82-89`, reading through `TryRead` at `:270-277` |
+| `SaveMigrator.Migrate` over the loaded profile | `FileSaveStore.cs:89` |
+| The cold-start catch-up — `ProfileSession.ColdStart`, which took over from `CatchUpAllPlants()` | `Managers/GameManager.cs:177`, from `Awake` |
+| All of `GardenScreen.Start` wiring the garden — **including a full JSON write**, because `CheckAchievements` calls `SaveNow()` whenever it unlocks anything, and it is called before Boot is left | `Views/GardenScreen.cs:102` |
 
 That list is **disk I/O on both ends** — a read on the way in and possibly a
 write on the way out — on a cheap tablet's flash. None of it has been measured.
@@ -1893,7 +2143,7 @@ needs nothing from the loading screen, the loading screen needs `TipBag` and
 
 ### A. The credits panel — seven edits
 
-1. **`Managers/GameManager.cs:19`** — append `Developers` after `MainMenu`.
+1. **`Managers/GameManager.cs:30-43`** — append `Developers` after `MainMenu`.
    Appended, never reordered, for the reason the enum's own comment gives.
 2. **`Runtime/Views/DevelopersScreen.cs`** — new, modelled on
    `AchievementsScreen`. Serialized fields: `panel` (GameObject),
@@ -1902,7 +2152,7 @@ needs nothing from the loading screen, the loading screen needs `TipBag` and
    sprite), `rowSprite` (Sprite).
    - It builds its rows at runtime, so it needs **its own `Ink` constant** —
      `new Color(0.227f, 0.196f, 0.149f)`. That makes six holders of that value;
-     the comment at `SampleGardenBuilder.cs:83` counts them, so update it in
+     the comment at `SampleGardenBuilder.cs:154-158` counts them, so update it in
      the same change. **Do not copy `#384733` from an older file.**
    - `Awake`: `panel.SetActive(false)`; both buttons →
      `AudioManager.Play(SoundId.UiBack)` then
@@ -2168,7 +2418,7 @@ that was drawn and then changed after looking at it at 250 px:
 > floor is the number it is.
 
 The walkway is the constraint, and it is **centre-anchored** —
-`SampleGardenBuilder.cs:1066` puts it at `anchoredPosition (0, -560)`,
+`SampleGardenBuilder.cs:1184-1188` puts it at `anchoredPosition (0, -560)`,
 250 tall, `pivotY 0`, anchors `(0, 0.5)`–`(1, 0.5)`. So it occupies
 **-560 … -310 on every aspect in the envelope**, and it cuts the only free band
 on the screen in half.
@@ -2244,7 +2494,7 @@ be said before the mechanism.**
 
 `Loading.unity` is build index 0, and **nothing in the codebase ever loads
 it.** The only two runtime scene loads in the project are
-`LoadingScreen.cs:84` and `:96`, and both go to *Garden*. There is no
+`LoadingScreen.cs:135` and `:147`, and both go to *Garden*. There is no
 quit-to-menu, no restart, no `Application.Quit`. Every other screen is a panel
 over a garden that is already running. So:
 
@@ -2573,7 +2823,7 @@ rule, so it is Runtime and not `LGH.Core`.
 > `ArtPack.Load` at runtime** and will not compile if you try. The sprites come
 > in as a serialised array that the builder fills, which is the pattern
 > `GardenPlotView`'s `weedSprite` already uses
-> (`SampleGardenBuilder.cs:429`).
+> (`SampleGardenBuilder.cs:452`).
 
 ```csharp
 [Header("Helper")]
@@ -2634,7 +2884,7 @@ if (helper != null)
 ```
 
 **E. The builder wires both**, beside the five `SerializedObject` lines it
-already has at `SampleGardenBuilder.cs:1003`:
+already has at `SampleGardenBuilder.cs:1111-1116` *(shipped — the result is at `:1117-1125`)*:
 
 ```csharp
 so.FindProperty("helper").objectReferenceValue = helper;
@@ -2749,7 +2999,9 @@ once per launch.
 
 **The current backdrop is free, and that is the thing to understand before
 pricing the wallpaper.** Loading and Garden both call `BuildWorld`
-(`SampleGardenBuilder.cs:542` and `:924`), so they reference the *same nine
+(`SampleGardenBuilder.cs:573` and, until §6.7 replaced the Loading
+backdrop with `BuildLoadingBackdrop` at `:994`, a second call in the
+Loading builder), so they referenced the *same nine
 sprites*. Unity loads those textures once and shares them. During the async
 load both scenes are resident, so today the Loading scene's entire backdrop —
 14.47 MB of RGBA32 across nine textures — costs **zero extra bytes**. It is
@@ -3060,7 +3312,7 @@ lesson page is a wall of cream text without somebody to say it.**
 
 ### The reachability problem, which is not in anybody's backlog
 
-`GardenScreen.OpenQuiz` (`GardenScreen.cs:308`) resolves exactly one asset:
+`GardenScreen.OpenQuiz` (`GardenScreen.cs:541`) resolved exactly one asset:
 
 ```csharp
 QuizAsset asset = quiz != null ? quiz : ResourceSystem.Quiz("garden-basics");
@@ -3264,7 +3516,7 @@ here that was derived rather than chosen. Confirmed against the render: the
 point lands at -85.
 
 A wider tail than the drawing has is the price of a bubble wide enough to read
-in, and it is the right trade. `SampleGardenBuilder.cs:1765` rejects
+in, and it is the right trade. `SampleGardenBuilder.cs:2071-2074` rejects
 `speech_bubble` for the menu's tip board on the grounds that its 150-unit bottom
 border "would force the band to at least 230 units and point the tail at
 nothing". Both halves of that are answered here: the band is 480, and the tail
@@ -3527,11 +3779,12 @@ Record them in [MANUSCRIPT_REVISIONS.md](MANUSCRIPT_REVISIONS.md) as
 > `settings hold=0.6` (mid-hold on the teacher row), `settings rows=2` (what
 > ships if this lands before v3), `settings muted`, and `grey` on any of them.
 
-**Two open decisions run through this panel and both are named where they
-bite.** **D8** (does mute persist) decides one line of the Sound row's
-behaviour and nothing about its layout. **D9 is answered — (b), per-child
-profiles** — and that is what turns one reset control into three: a child's
-"start again", a child's "switch gardener", and a teacher's "add and remove".
+**Two decisions run through this panel and both are named where they bite.**
+**D8 is answered — (c), `PlayerPrefs`** — and it decided one line of the
+Sound row's behaviour and nothing about its layout. **D9 is answered — (b),
+per-child profiles** — and that is what turns one reset control into three:
+a child's "start again", a child's "switch gardener", and a teacher's "add
+and remove".
 The data behind the last two is [PROFILES.md](PROFILES.md); this section is the
 surface.
 
@@ -3666,17 +3919,16 @@ does (§1, "the control owns nothing"). So the HUD disc and this row can never
 disagree, and they are never on screen together anyway — the disc is on the
 garden and this panel opens from the menu.
 
-> **Persistence is D8's and is not decided.** As the code stands the setting is
-> **session-only**: `AudioManager.Awake` sets `_muted = false` every launch and
-> nothing is stored, so a teacher who mutes thirty tablets re-mutes them
-> tomorrow. **If D8 goes (c) — `PlayerPrefs`, recommended** — it is about four
-> lines inside `AudioManager` and **this row's spec does not change by one
+> **Persistence is D8, decided (c) and shipped.** `AudioManager.Awake` now
+> restores the stored value instead of forcing false: `PlayerPrefs`, under
+> `AudioManager.MutedKey` (`lgh.audio.muted`), defaulting to sound-on on a
+> fresh install (`AudioManager.UnmutedDefault`). A teacher who mutes thirty
+> tablets mutes them once. It is stored **on the device, not in the save
+> file**, so a muted tablet stays muted when the next child switches gardener
+> — [AUDIO.md](AUDIO.md) and [ARCHITECTURE.md](ARCHITECTURE.md) §2.3 carry that
+> reasoning and this document does not repeat it; the line it draws is
+> [PROFILES.md](PROFILES.md) §8's. **This row's spec did not change by one
 > character**, because the row already asks the manager rather than the store.
-> If D8 goes (b) — mute in `SaveData` — the row's *meaning* changes: mute
-> becomes a child's setting that travels with them between tablets, and a
-> teacher muting the room would be undone by the next child switching gardener.
-> [PROFILES.md](PROFILES.md) §8 argues the line: a profile holds what belongs to
-> a child, `PlayerPrefs` holds what belongs to a tablet. Mute is the tablet's.
 
 **The HUD disc stays.** It is 43 dp on a phone and §7 already accepted the
 exception; a child muting a sound they do not like should not have to leave the
@@ -3832,7 +4084,7 @@ picker say it better than any sentence on a settings card could. The string is
 
 > **The `RefreshAll()` is not optional and the reason is a gap in
 > `GardenScreen`.** `OnStateChanged`'s `switch (next)`
-> (`GardenScreen.cs:177`) has cases for Quiz, Badges, Progress, MainMenu and
+> (`GardenScreen.cs:273`) had cases for Quiz, Badges, Progress, MainMenu and
 > Developers and **no case for `Garden`** — coming back from a panel hides the
 > panel and refreshes nothing. Today that is harmless, because no panel changes
 > the garden. This one does: without a refresh the child lands on four plots
@@ -3969,9 +4221,9 @@ tablet between children without reinstalling the APK.
 
 Two dependencies that *do* touch the register, both already there and neither
 created here: **R10/R11** through [PROFILES.md](PROFILES.md) (the profile
-contract behind rows 2 and 4), and **D8**, which is a decision rather than a
-revision — if it lands on (c) as recommended, `docs/AUDIO.md` needs one line
-saying that `PlayerPrefs` for a device setting is not a contradiction of
+contract behind rows 2 and 4), and **D8**, which was a decision rather than a
+revision and landed on (c). [AUDIO.md](AUDIO.md) now carries the line saying
+that `PlayerPrefs` for a device setting is not a contradiction of
 [TECH_STACK.md](TECH_STACK.md)'s "Not PlayerPrefs", which is a statement about
 the Data Tier.
 
@@ -4865,7 +5117,7 @@ three possible answers:
 
 | | | |
 |---|---|---|
-| **A. Create profile #1 — `PlayerName` "Gardener", `AvatarId` `reward_star` — and open it** | exactly what `GameManager.cs:137` does today (`_store.Load() ?? SaveData.NewProfile("Gardener", …)`), and exactly what migration produces. The tablet then has one profile, which PROFILES.md §4 already says to open without asking. The teacher renames it on setup day | **recommended** |
+| **A. Create profile #1 — `PlayerName` "Gardener", `AvatarId` `reward_star` — and open it** | exactly what `GameManager.Awake` does today (`GameManager.cs:177` → `ProfileSession.ColdStart` → `FileSaveStore.LoadStartupProfile`, `FileSaveStore.cs:44-52`), and exactly what migration produces. The tablet then has one profile, which PROFILES.md §4 already says to open without asking. The teacher renames it on setup day | **recommended** |
 | B. Show an empty picker with a gated "add" tile | a second gate in a second place, which PROFILES.md §7 rules out ("one gate, one keyboard"); and an empty grid on a child's first launch is a dead end | rejected |
 | C. Show the picker with only "New gardener" ungated | a child can fill the tablet — the risk PROFILES.md §7 names | rejected |
 
@@ -5173,9 +5425,9 @@ delete or archive), close both overlays, rebuild the grid, `UiConfirm`.
 2. **A `GameManager.ProfileChanged` event**, raised by `SelectProfile`. A switch
    **replaces** `GameManager.Profile`, and one view caches something from the
    old one: `SeedPicker` holds `_selected`, set once from
-   `Profile.SelectedSeedId` at `GardenScreen.cs:93`. Refreshing alone would show
+   `Profile.SelectedSeedId` (restored at `GardenScreen.cs:245-247`). Refreshing alone would show
    child A's chosen packet in child B's garden, and the next plot tap
-   (`GardenScreen.cs:207`) would plant child A's crop there. The handler does:
+   (`GardenScreen.OnPlotTapped`, `GardenScreen.cs:369`) would plant child A's crop there. The handler does:
    - `seedPicker.Select(index of Profile.SelectedSeedId, notify: false)`;
    - `CheckAchievements()`, moved here from `GardenScreen.Start`;
    - `RefreshAll()`;
@@ -5192,10 +5444,11 @@ is one; load the new one (with PROFILES.md §3's `.bak.json` fallback); run
 `CatchUpAllPlants()`; set `Profile`; raise `ProfileChanged`.
 
 **`Profile == null` is a new state, between Boot and the first pick, and
-`GameManager` has to tolerate it first.** Today `Awake` runs
-`CatchUpAllPlants()` unconditionally after `Load() ?? NewProfile(...)`
-(`GameManager.cs:137-139`), and `OnApplicationPause` and the autosave path call
-`SaveNow()` (`:276-288`). At two or more profiles, while `Profile` is null:
+`GameManager` has to tolerate it first.** Before v3-A shipped, `Awake` ran
+`CatchUpAllPlants()` unconditionally after `Load() ?? NewProfile(...)`; that
+is now `ProfileSession.ColdStart` (`GameManager.cs:177`). `OnApplicationPause`
+and the autosave path call `SaveNow()` (`:434-443`). At two or more profiles,
+while `Profile` is null:
 `Awake` skips the catch-up, and **`SaveNow`, autosave and the pause save are
 no-ops**. Otherwise the first two-profile cold start throws before the picker is
 drawn. This is the v3-A seam — name it in that brief.
