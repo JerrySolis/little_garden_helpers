@@ -22,7 +22,7 @@ output.
 | Contact sheet | `docs/art/contact-sheet.png` |
 | Plot preview at true size | `docs/art/plot-preview.png` |
 | Garden screen preview at true size | `docs/art/ui-preview.png` |
-| Main menu preview at true size | `docs/art/menu-preview.png` |
+| Main menu preview at true size | `docs/art/menu-tip-preview.png` (the shipped card; `menu-preview.png` is the old 832 one, kept as a record) |
 | Splash screen, publisher then title | `docs/art/splash-studio-mark-preview.png`, `docs/art/splash-app-mark-preview.png` |
 | Loading screen, with and without a helper | `docs/art/loading-preview.png`, `docs/art/loading-beta-preview.png`, `docs/art/loading-beta-boy-preview.png` |
 | Loading screen on the wallpaper | `docs/art/loading-wallpaper-preview.png` |
