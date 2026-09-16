@@ -120,6 +120,14 @@ namespace LGH.EditorTools
         };
 
         /// <summary>
+        /// What the credits card's 510-unit grid holds at 120 a row: six. The
+        /// team is five, so this is slack, not a cliff - but it is asserted in
+        /// BuildDevelopersPanel because a silently clipped row is how the
+        /// badges cabinet lost three badges.
+        /// </summary>
+        private const int MaxMakerRows = 6;
+
+        /// <summary>
         /// Two lines at TMP 32, centred. The longest is 28 characters, about
         /// 430 units against 800 available, so neither wraps - and the block
         /// holds exactly two lines, so a school name past about 50 characters
@@ -1431,18 +1439,56 @@ namespace LGH.EditorTools
             close.image.type = Image.Type.Simple;
             close.image.preserveAspect = true;
 
-            // A single column of wide rows: badge, title, and what to do. Ten
-            // rows of 120 plus nine 10-unit gaps is 1290, inside a 1300 grid.
-            // There is no ScrollRect, so an eleventh badge would be invisible -
-            // that is a backlog item before it is a catalogue edit.
+            // The cabinet scrolls, so the catalogue may grow without anyone
+            // checking a pixel budget first. It did not until v4-B2 took the
+            // list from 10 to 13 and pushed two badges off the card.
+            //
+            // The viewport is 1230, NOT the grid's old 1300, and that number is
+            // the whole design. Rows sit at top = (n-1) * 130 and are 120 tall,
+            // so a 1300 edge would land in the 1290..1300 gap and the list would
+            // look finished; 1230 ends 60 into row 10, cutting it in half. A row
+            // visibly sliced through the middle is the only "there is more"
+            // signal a six-year-old reads without being taught, and it costs no
+            // art, no arrow and no scrollbar. The 98 units of cream between the
+            // mask edge and the card edge are what make the cut legible as a
+            // cut rather than as a crop. docs/UI.md §BadgesPanel.
+            //
+            // RectMask2D, not Mask: Mask costs a stencil pass and two extra
+            // draw calls, and this panel should stay at the count it has on the
+            // i3 / 4 GB floor.
+            var scrollGo = new GameObject("BadgeScroll",
+                typeof(RectTransform), typeof(Image), typeof(ScrollRect), typeof(RectMask2D));
+            RectTransform scrollRect = scrollGo.GetComponent<RectTransform>();
+            scrollRect.SetParent(cardRect, false);
+            scrollRect.anchorMin = new Vector2(0.5f, 1f);
+            scrollRect.anchorMax = new Vector2(0.5f, 1f);
+            scrollRect.pivot = new Vector2(0.5f, 1f);
+            scrollRect.anchoredPosition = new Vector2(0, -212);
+            scrollRect.sizeDelta = new Vector2(880, 1230);
+
+            // A transparent quad that exists only to catch drags. Cells are
+            // Images, so a drag starting on one bubbles up - but a drag
+            // starting in a 10-unit gap would hit Card, which is the
+            // ScrollRect's ANCESTOR, so the event would never reach it and the
+            // list would simply refuse to move. uGUI does not alpha-test
+            // raycasts, so a fully transparent Image catches everything.
+            Image scrollCatcher = scrollGo.GetComponent<Image>();
+            scrollCatcher.sprite = ArtPack.Load("white");
+            scrollCatcher.color = new Color(1f, 1f, 1f, 0f);
+            scrollCatcher.raycastTarget = true;
+
+            // A single column of wide rows: badge, title, and what to do. The
+            // grid keeps its GridLayoutGroup and its cells; it gains a parent
+            // and loses its fixed height, which AchievementsScreen.Rebuild now
+            // sets from the catalogue count.
             var gridGo = new GameObject("BadgeGrid", typeof(RectTransform), typeof(GridLayoutGroup));
             RectTransform gridRect = gridGo.GetComponent<RectTransform>();
-            gridRect.SetParent(cardRect, false);
+            gridRect.SetParent(scrollRect, false);
             gridRect.anchorMin = new Vector2(0.5f, 1f);
             gridRect.anchorMax = new Vector2(0.5f, 1f);
             gridRect.pivot = new Vector2(0.5f, 1f);
-            gridRect.anchoredPosition = new Vector2(0, -212);
-            gridRect.sizeDelta = new Vector2(880, 1300);
+            gridRect.anchoredPosition = Vector2.zero;
+            gridRect.sizeDelta = new Vector2(880, 0);
 
             var grid = gridGo.GetComponent<GridLayoutGroup>();
             grid.cellSize = new Vector2(860, 120);
@@ -1451,12 +1497,32 @@ namespace LGH.EditorTools
             grid.constraintCount = 1;
             grid.childAlignment = TextAnchor.UpperCenter;
 
+            // No scrollbar: a 12-unit bar would force the viewport to 840 and
+            // the cell to 820, and no six-year-old reads a scrollbar. Elastic
+            // so an over-drag springs back and says "this moves" even on an
+            // accidental touch; 0.135 is Unity's default flick feel, and a
+            // child's flick is not precise. scrollSensitivity 30 is the mouse
+            // wheel on the Windows standalone.
+            var scroll = scrollGo.GetComponent<ScrollRect>();
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Elastic;
+            scroll.elasticity = 0.1f;
+            scroll.inertia = true;
+            scroll.decelerationRate = 0.135f;
+            scroll.scrollSensitivity = 30f;
+            scroll.viewport = scrollRect;
+            scroll.content = gridRect;
+            scroll.horizontalScrollbar = null;
+            scroll.verticalScrollbar = null;
+
             var screen = backdrop.gameObject.AddComponent<AchievementsScreen>();
             var so = new SerializedObject(screen);
             so.FindProperty("panel").objectReferenceValue = backdrop.gameObject;
             so.FindProperty("closeButton").objectReferenceValue = close;
             so.FindProperty("summaryLabel").objectReferenceValue = summary;
             so.FindProperty("grid").objectReferenceValue = gridRect;
+            so.FindProperty("scroll").objectReferenceValue = scroll;
             so.FindProperty("cellSprite").objectReferenceValue = ArtPack.Load("button_cream");
             // Earned and locked are told apart by the cell fill, the icon and
             // the "(3 / 10)" progress line - three channels, so the text itself
@@ -1582,9 +1648,13 @@ namespace LGH.EditorTools
         /// row from the stat grid down sits 152 higher and the quiz list keeps
         /// three rows (1064 .. 1484, 56 of margin), exactly the pre-level panel.
         ///
-        /// There is no ScrollRect, exactly as on the badges panel: a fourth
-        /// quiz row or a fifth crop would be invisible rather than clipped, so
-        /// both are a backlog item before they are a content edit.
+        /// There is no ScrollRect here, and unlike the badges panel there does
+        /// not need to be: both lists have a length the code fixes rather than
+        /// an author. The crop shelf is the four manuscript crops, asserted by
+        /// AchievementCabinetTests; the quiz list is capped in code by
+        /// ProgressScreen.MaxQuizRows, not by the grid's height. A list whose
+        /// length is authored gets a ScrollRect; a list whose length is a
+        /// constant gets an assert on the constant. docs/UI.md §BadgesPanel.
         /// </summary>
         private static ProgressScreen BuildProgressPanel(RectTransform canvasRect)
         {
@@ -1671,7 +1741,9 @@ namespace LGH.EditorTools
             quizCaption.color = Ink;
 
             RectTransform quizList = MakeGrid("QuizList", cardRect, new Vector2(0, -1064 - drop),
-                new Vector2(860, levels ? 276 : 420), new Vector2(860, 132), new Vector2(0, 12), 1);
+                new Vector2(860, ProgressScreen.QuizListHeightFor(
+                    levels ? ProgressScreen.QuizRowsWithLevel : ProgressScreen.QuizRowsWithoutLevel)),
+                new Vector2(860, 132), new Vector2(0, 12), 1);
 
             var screen = backdrop.gameObject.AddComponent<ProgressScreen>();
             var so = new SerializedObject(screen);
@@ -1788,8 +1860,10 @@ namespace LGH.EditorTools
         ///   852 .. 908   card margin       56
         ///
         /// The list holds exactly three rows and always will - Challenges.SlotCount
-        /// is 3 - so, as on Badges and Progress, there is no ScrollRect and none
-        /// is needed. 3 x 132 + 2 x 16 = 428 exactly.
+        /// is a const int 3 - so there is no ScrollRect and none is needed.
+        /// 3 x 132 + 2 x 16 = 428 exactly. Badges scrolls because its length is
+        /// authored and grows; this length is a constant, so the constant is
+        /// asserted instead (AchievementCabinetTests). docs/UI.md §BadgesPanel.
         ///
         /// Opened by ChallengeButton, the 560-wide row under Play, and closed
         /// back to the menu. GROWTH §8.2 wrote that slot as (0, -902), which
@@ -2278,9 +2352,16 @@ namespace LGH.EditorTools
             close.image.preserveAspect = true;
 
             // Four rows of 120 plus three 10-unit gaps is 510. Six rows is the
-            // ceiling - there is no ScrollRect on this card any more than
-            // there is on Badges, and a seventh maker is a backlog item rather
-            // than a content edit.
+            // ceiling, and this list does not scroll the way Badges does: its
+            // length is the size of the team, not authored content, so the
+            // ceiling is asserted rather than engineered around. docs/UI.md
+            // §BadgesPanel, "The rule this sets for every other capped list".
+            if (Makers.Length > MaxMakerRows)
+            {
+                Debug.LogError($"[SampleGardenBuilder] {Makers.Length} makers, but the credits card holds " +
+                               $"{MaxMakerRows}. Grow the card or give it a ScrollRect - do not just add a row.");
+            }
+
             RectTransform makerGrid = MakeGrid("MakerGrid", cardRect, new Vector2(0, -212),
                 new Vector2(880, 510), new Vector2(860, 120), new Vector2(0, 10), 1);
 

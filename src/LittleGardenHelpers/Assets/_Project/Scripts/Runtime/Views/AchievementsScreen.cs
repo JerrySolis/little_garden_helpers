@@ -11,6 +11,12 @@ namespace LGH.Runtime
     ///
     /// Locked badges are shown rather than hidden, with what to do and how far
     /// along the child is. A locked badge nobody can see is not a goal.
+    ///
+    /// The cabinet scrolls, so the catalogue can grow without anyone checking a
+    /// pixel budget first - which is exactly what went wrong when it went from
+    /// 10 badges to 13. The grid's height is set here from the count rather
+    /// than fitted; the viewport's 1230 belongs to the builder and is what cuts
+    /// the tenth row in half. docs/UI.md §BadgesPanel.
     /// </summary>
     public class AchievementsScreen : MonoBehaviour
     {
@@ -33,6 +39,25 @@ namespace LGH.Runtime
 
         [Tooltip("Indexed by AchievementDefinition.BadgeStyle: star, badge, heart, coin.")]
         [SerializeField] private Sprite[] badgeSprites;
+
+        [Tooltip("The 1230-tall viewport the grid scrolls inside. Its height is " +
+                 "chosen to cut row 10 in half, which is the only thing telling " +
+                 "the child there is more - docs/UI.md §BadgesPanel.")]
+        [SerializeField] private ScrollRect scroll;
+
+        /// <summary>A badge row and the gap under it, from the builder's GridLayoutGroup.</summary>
+        private const float CellHeight = 120f;
+        private const float CellSpacing = 10f;
+
+        /// <summary>The grid's width, which the scroll view does not change.</summary>
+        private const float GridWidth = 880f;
+
+        /// <summary>
+        /// The height a grid of n rows needs: n cells and n-1 gaps. Set rather
+        /// than fitted - see Rebuild.
+        /// </summary>
+        public static float GridHeightFor(int count) =>
+            count <= 0 ? 0f : count * CellHeight + (count - 1) * CellSpacing;
 
         // The art pack's ink, #3A3226. Kept in step with SampleGardenBuilder
         // and SeedPicker; see docs/UI.md §1.
@@ -96,9 +121,17 @@ namespace LGH.Runtime
 
         private void Rebuild()
         {
+            // Unparented before Destroy, which Unity defers to the end of the
+            // frame: for the rest of this frame the old cells would otherwise
+            // still be children of the grid, and anything measuring it - a
+            // layout pass, or a ContentSizeFitter if one were ever added -
+            // would size the content for 26 rows instead of 13.
             foreach (GameObject cell in _cells)
             {
-                if (cell != null) Destroy(cell);
+                if (cell == null) continue;
+
+                cell.transform.SetParent(null, false);
+                Destroy(cell);
             }
             _cells.Clear();
 
@@ -113,6 +146,17 @@ namespace LGH.Runtime
                 if (unlocked) earned++;
                 BuildCell(definition, unlocked, profile, cropIds);
             }
+
+            // Set, never fitted. A ContentSizeFitter would measure the frame
+            // described above; this already knows the count.
+            if (grid != null)
+                grid.sizeDelta = new Vector2(GridWidth, GridHeightFor(definitions.Count));
+
+            // Always open at the top, and the list is never re-ordered: a badge
+            // that moves between one visit and the next stops the child's "my
+            // star is at the top" from being true, and earned is already
+            // carried by the green cell, the icon and the missing count.
+            if (scroll != null) scroll.verticalNormalizedPosition = 1f;
 
             if (summaryLabel != null)
                 summaryLabel.text = $"{earned} of {definitions.Count} badges earned";
