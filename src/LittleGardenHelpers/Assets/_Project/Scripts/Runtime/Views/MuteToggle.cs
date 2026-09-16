@@ -11,8 +11,9 @@ namespace LGH.Runtime
     /// and this asks for it rather than keeping a copy. That is why GardenScreen
     /// does not know this button exists.
     ///
-    /// The mute is for this session only - closing the game unmutes it. See the
-    /// note on AudioManager.IsMuted for what persisting it would actually cost.
+    /// The mute sticks: it is stored on the device and the next launch opens
+    /// silent, with this disc already drawn as muted. See the note on
+    /// AudioManager.IsMuted for why the device and not the save file.
     /// </summary>
     public class MuteToggle : MonoBehaviour
     {
