@@ -640,21 +640,112 @@ already overlaps Choice_2 (-325..-195).
 
 ### BadgesPanel
 
-Card grows to **1540** so ten rows fit with readable type. 10 rows x 120 + 9
-gaps of 10 = 1290, inside a 1300 grid. There are exactly ten badges today
-(`Scripts/Editor/AchievementContent.cs`) and **there is no ScrollRect** — an
-eleventh badge would be invisible, so add one to the backlog before adding one
-to the catalogue.
+**The cabinet scrolls.** The catalogue is **13** (`Scripts/Editor/AchievementContent.cs`)
+and a fixed grid cannot hold it: 13 x 120 + 12 gaps of 10 = **1680** against a
+1300 grid, so badges 12 and 13 draw outside the card entirely and badge 11
+starts on its bottom edge. Meanwhile `AchievementsScreen` writes "*{earned}* of
+13 badges earned", so the summary counts three goals a child cannot reach. The
+fix is a `ScrollRect` on `BadgeGrid`, which is the item `LEVELS.md` §14 O5
+already decided ("ScrollRect first, `[S]`") and §4.2 already made a blocker.
+**The card does not grow and nothing moves on any other screen.**
+
+> **Why the card cannot grow instead.** The overhead above and below the grid is
+> 240 (title, summary, margin), so 13 rows want a **1920** card. §2's floor
+> device gives the canvas 1821.5 units, a half-height of 910.8 — a card may not
+> exceed **1821**, and the tallest one the game ships is the teacher picker at
+> 1736. 1920 is 99 over the hard ceiling. There is no version of "make it
+> taller" that works, and the next badge would break it again anyway.
+
+#### The layout
 
 | Child | anchor | anchoredPosition | sizeDelta | Spec |
 |---|---|---|---|---|
-| `Card` | centre | (0,0) | **(960, 1540)** | `panel_cream`, Sliced |
+| `Card` | centre | (0,0) | **(960, 1540)** — unchanged | `panel_cream`, Sliced |
 | `Title` | (0.5,1) | (0, -74) | (620, 80) | TMP **56**, Center, Ink |
 | `Summary` | (0.5,1) | (0, -156) | (720, 48) | TMP 32, Center, **Ink 0.80** |
 | `CloseButton` | (1,1) | (-72,-72) | **(120,120)** | `btn_close`, Simple |
-| `BadgeGrid` | (0.5,1), pivot (0.5,1) | (0, -212) | **(880, 1300)** | cell **(860, 120)**, spacing (0, 10), 1 column |
+| **`BadgeScroll`** *(new)* | (0.5,1), pivot (0.5,1) | (0, -212) | **(880, 1230)** | `ScrollRect` + `RectMask2D` + a transparent `Image` |
+| ` └ BadgeGrid` | (0.5,1), pivot (0.5,1) — **unchanged** | **(0, 0)** | **(880, h)**, `h` set by `Rebuild` | `GridLayoutGroup`, cell **(860, 120)**, spacing (0, 10), 1 column, UpperCenter |
 
-Inside a cell (`AchievementsScreen.BuildCell`):
+`BadgeGrid` is the same object it was, with the same `GridLayoutGroup` and the
+same cells — `AchievementsScreen`'s `grid` reference does not change meaning. It
+gains a parent and loses its fixed height.
+
+Card-local bands, measured from the card's centre as everything in §6 is:
+title +736..+656, summary +638..+590, scroll viewport **+558 .. -672**, and
+**98 of cream below the mask edge** before the card ends at -770. That lip is
+load-bearing, not slack — see below.
+
+#### 1230, not 1300, and that is the whole design
+
+A `ScrollRect` is only as good as its affordance. Content below an edge that
+gives no cue is not discovered, and a primary-school child will not go looking:
+they will read the ten rows in front of them and close the panel. So the
+viewport is sized to **cut a row in half rather than land in a gap**.
+
+```
+rows sit at        top = (n-1) * 130,  bottom = top + 120
+viewport 1300  ->  ends at 1300, inside the 1290..1300 gap   -> looks complete. WRONG.
+viewport 1230  ->  ends 60 into row 10's 120                 -> row 10 is halved.
+```
+
+At rest the child sees **nine whole rows and the top half of row 10**: its icon
+sliced through the middle, its `Title` line readable (the title band is 2..54
+*above* the cell's centre, so it survives), its `Detail` line gone. A row that
+is visibly cut in half is the strongest "there is more" signal in interface
+design and it needs no new art, no arrow, no scrollbar and no words. The 98-unit
+cream lip below it is what makes the cut legible as a cut: if the mask edge sat
+on the card edge you could not tell clipping from cropping.
+
+Scroll range is 1680 − 1230 = **450**. At the bottom, row 4 is cut at the *top*
+by the same mechanism, which is the matching "there is more above" cue.
+
+`ScrollRect` settings, all of them:
+
+| Field | Value | Why |
+|---|---|---|
+| `horizontal` | false | one column |
+| `vertical` | true | |
+| `movementType` | `Elastic`, `elasticity` 0.1 | an over-drag springs back, so even an accidental touch says "this moves" |
+| `inertia` | true, `decelerationRate` **0.135** | Unity's default flick feel; a child's flick is not precise |
+| `scrollSensitivity` | **30** | the mouse wheel on the Windows standalone (Ch. I claims computers) |
+| `viewport` | `BadgeScroll`'s own `RectTransform` | |
+| `content` | `BadgeGrid` | |
+| `verticalScrollbar` | **none** | a 12-unit bar would force the viewport to 840 and the cell to 820, and no six-year-old reads a scrollbar |
+
+Two things that are easy to get wrong:
+
+- **`RectMask2D`, not `Mask`.** `Mask` costs a stencil pass and two extra draw
+  calls; `RectMask2D` costs none. On the i3 / 4 GB floor this panel should stay
+  at the draw-call count it has today.
+- **The viewport needs a raycast target of its own.** Cells are `Image`s so a
+  drag that starts on one bubbles up to the `ScrollRect`, but a drag starting in
+  a 10-unit gap hits the `Card` behind — which is the ScrollRect's *ancestor*,
+  so the event never reaches it and the list refuses to move. Put an `Image` on
+  `BadgeScroll` with `ArtPack.Load("white")`, `color = (1,1,1,0)` and
+  `raycastTarget = true`. One transparent quad; uGUI does not alpha-test
+  raycasts, so it catches everything.
+
+#### Content height is set, not fitted
+
+**Do not use a `ContentSizeFitter`.** `Rebuild` destroys the old cells with
+`Destroy`, which Unity defers to end of frame, so for one frame the grid holds
+26 cells and a fitter would size the content for all of them — and the scroll
+position lands wherever that leaves it. `Rebuild` already knows the count, so it
+sets the number:
+
+```
+grid.sizeDelta = new Vector2(880, n * 120 + (n - 1) * 10);   // n = definitions.Count
+scrollRect.verticalNormalizedPosition = 1f;                  // always open at the top
+```
+
+**Always open at the top, and never re-order the list.** Earned-first sorting
+was considered and rejected: it moves a badge between one visit and the next, so
+the child's "my star is at the top" stops being true, and earned is already
+carried by the green cell, the icon and the missing progress count. Spatial
+stability is worth more than saving one drag.
+
+#### Inside a cell (`AchievementsScreen.BuildCell`) — unchanged
 
 | Element | Change |
 |---|---|
@@ -684,6 +775,153 @@ channels, no contrast risk.
 > before anyone files it** — the reasoning is Unity's documented border-clamping
 > behaviour plus §6's own rect numbers, not a measurement on the device.
 
+#### Two detail lines already truncate, and this fix does not cause it
+
+`Detail` is `NoWrap` + `Ellipsis` in a **704**-unit well (860 − 132 − 24). At the
+project's 0.48 em per character (§6.2's `wrap`), TMP 32 gives 15.36 units a
+character, so the well holds about **45 characters**. Two locked lines are over
+it today, and both lose the progress count that is the reason the line exists:
+
+| Badge | Locked line | chars | units | shown |
+|---|---|---|---|---|
+| `full-basket` | `Harvest every kind of vegetable at least once.  (1 / 4)` | 55 | 845 | `…at least onc…` |
+| `streak_three` | `Finish all your jobs three days in a row.  (0 / 3)` | 50 | 768 | `…in a row. (…` |
+
+`AchievementService.Target` returns `allCropIds.Count` for `HarvestedEveryCrop`,
+so `full-basket` has always been over. **Out of scope for the ScrollRect** — the
+fix is copy, not layout: shorten to "Harvest one of every vegetable." (31) and
+"Do all your jobs 3 days in a row." (33), both of which clear the well with the
+count attached. One `AchievementContent.cs` edit, `[XS]`, and it wants the
+teacher's eye on the wording before it goes in.
+
+#### What Kai builds
+
+`[S]`, one sitting. Nothing here is a rule change, so **`LGH.Core` and its
+EditMode tests are untouched**.
+
+1. **`SampleGardenBuilder.BuildBadgesPanel`** — insert `BadgeScroll` between
+   `Card` and `BadgeGrid` with the rects above; add `ScrollRect`, `RectMask2D`
+   and the transparent `Image`; set `grid` on the `ScrollRect`'s `content` and
+   itself as `viewport`; leave `BadgeGrid`'s `GridLayoutGroup` exactly as it is
+   but drop its fixed 1300 height. Replace the "no ScrollRect, so an eleventh
+   badge would be invisible" comment with the 1230 arithmetic — **that comment
+   is the rule v4-B2 broke, so it has to stop saying something false.**
+2. **`AchievementsScreen`** — add a serialized `ScrollRect` field; in `Rebuild`,
+   set `grid.sizeDelta` from `definitions.Count` and
+   `verticalNormalizedPosition = 1f` after the cells are built. Reparent old
+   cells (`SetParent(null)`) before `Destroy` so the deferred destroy cannot be
+   measured. The summary string needs no change: it stops lying the moment all
+   13 are reachable.
+3. **`AchievementCabinetTests`** (new, `Tests/EditMode/Content/`) — the reason
+   569 tests passed with three invisible badges is that nothing asserted
+   capacity. `ResourceSystem.Achievements` reaches the shipped asset with no
+   asmdef change, exactly as `QuizAssetTests` reaches the lessons. Assert the
+   **reading** cap, which is what is left once the pixel cap is gone:
+   `Assert.LessOrEqual(catalogue.achievements.Count, 16, "Past 16 the cabinet
+   needs sections, not one list — docs/UI.md §BadgesPanel.")`, plus distinct ids
+   and a non-empty `Description` on every row.
+4. Rebuild the scene: **Little Garden Helpers > Build Sample Garden Scene**.
+
+#### The rule this sets for every other capped list
+
+Four other places in the tree carry a "no ScrollRect, so the next one is
+invisible" note. **They do not all get a `ScrollRect`**, and the test is not the
+widget — it is where the length comes from:
+
+| List | Length comes from | Ruling |
+|---|---|---|
+| **Badges** (`AchievementContent`) | authored content, and `GROWTH.md` §7.7 and `LEVELS.md` §4.2 queue more | **`ScrollRect`.** Grows without asking anyone. |
+| **Lessons** (`QuizContent`, picker) | authored content | **`ScrollRect` when a fourth lesson is written**, same pattern. Not urgent: `QuizAssetTests.LessonCount_StaysWithinThePickerCeiling` already fails loudly, which is why this one has never shipped broken. |
+| **Challenge slots** (`SampleGardenBuilder.cs`, `BuildChallengePanel`) | `Challenges.SlotCount`, a `const int = 3` | **No `ScrollRect`.** Assert the constant instead: `Assert.AreEqual(3, Challenges.SlotCount)` with a message naming this section. |
+| **Crop shelf** (Progress panel) | the four manuscript crops | **No `ScrollRect`.** Four is a locked constraint. Assert `ResourceSystem.AllPlants.Count == 4`. |
+| **Maker rows** (`SampleGardenBuilder.Makers`) | the size of the team | **No `ScrollRect`.** Six is the ceiling, five is the team; a `Debug.LogError` in the builder when `Makers.Length > 6` is proportionate. |
+| **Progress panel quiz list** | "my last quizzes" | **No `ScrollRect`** — cap it to the last 3 *in code*, so it is a design decision rather than an accident of grid height. |
+
+> **The part that generalises unconditionally is the test, not the widget.** A
+> list whose length is authored gets a `ScrollRect` and a reading cap; a list
+> whose length is a constant gets an assert on that constant. Either way, **a
+> capped list with no test is how three invisible badges shipped past 569
+> passing tests** — the ceiling was written in a comment and in this document,
+> and a comment cannot fail a build.
+
+#### Is 13 badges too many?
+
+**The count is fine; the placement was the problem.** 13 goals is not a lot to
+*own* — but the panel currently asks a Grade 3 reader to take in about 450
+characters of instruction in one column, which no seven-year-old does. Scrolling
+fixes that for free: the fold chunks the list into nine-and-a-bit, and the child
+reads what is in front of them.
+
+What is genuinely wrong is that v4-B2 **appended** its three job badges at
+positions 11–13. `AchievementContent.cs`'s own header says the list is ordered
+so the first badge lands within a minute, and its new comment claims
+`challenge_first` satisfies that rule — while putting it below the fold, where a
+child who has never opened a daily job will never see the thing that invites
+them to. **Move `challenge_first` to position 3, straight after `first-harvest`.**
+Ids are strings and saves key on `UnlockedAchievementIds`, and **nothing in
+`Scripts/` or `Tests/` indexes the catalogue by position** (checked: no
+`achievements[n]`, no `IndexOf`, and `ChallengeContentTests` iterates with
+`foreach`) — so re-ordering is safe. `[XS]`, and it is the only content change
+this whole item needs.
+
+**Soft cap 16.** Past that, one list stops working whatever its scroll
+behaviour, and the cabinet needs category headers (Growing / Learning / Every
+day) — a different design, `[M]`, not a number change.
+
+#### States
+
+| State | What the panel does |
+|---|---|
+| **First run**, nothing earned | 13 locked rows, "0 of 13 badges earned". The cut row is still there, so the gesture is taught on the first visit — which is the visit that matters |
+| **Mid-game** (the render) | earned rows green and in catalogue order, locked rows cream with `(n / m)` |
+| **All 13 earned** | 13 green rows, every `Detail` the `Description`. Same geometry; the cabinet can now actually read "13 of 13", which it never could before |
+| **Fewer than 10 badges** (a trimmed asset) | content 1200 < viewport 1230, so the `ScrollRect` does not move and no row is cut. Correct: there is nothing below to point at |
+| **Reopened after scrolling** | back at the top. `Rebuild` sets `verticalNormalizedPosition = 1f` every `Open()` |
+| **Longest string** | `full-basket` and `streak_three` ellipsize at 704 units — pre-existing, see above |
+
+#### Accessibility, at the floor device
+
+§6.4's factors: 7-inch tablet x 0.469, phone x 0.447.
+
+| Thing | Units | Tablet | Phone |
+|---|---|---|---|
+| Drag surface (the viewport) | 880 x 1230 | 413 x 577 dp | 393 x 550 dp |
+| Row | 860 x 120 | 56.3 dp tall | 53.6 dp |
+| Half-cut row, visible | 60 | 28.1 dp | 26.8 dp |
+| `CloseButton` | 120 | 56.3 dp | 53.6 dp |
+
+Rows are not tappable, so 48 dp does not bind on them; the only touch targets
+are the close disc (56 dp, over Material's 48) and the drag surface, which is
+the whole panel. Contrast is unchanged by this item and was computed for §6.9:
+Ink `#3A3226` on `cream #FFF6E0` is **11.7:1**, on `correct #5CB85C` **5.1:1** —
+both over AA's 4.5:1 for text. Earned versus locked carries on three channels
+(cell fill, star/heart/coin versus padlock, the `(n / m)` count), so the
+greyscale render separates them on shape alone, and the scroll cue is position,
+not colour.
+
+Rendered with `node preview-ui.mjs badges 0.703` (and `scroll=450`, `grey`) —
+`docs/art/badges-scroll0-preview.png`, `badges-scroll450-preview.png`,
+`badges-scroll0-grey-preview.png`.
+
+#### ISO/IEC 25010
+
+- **Operability** — every badge is reachable. Three were not, which is the
+  defect; a 413 x 577 dp drag surface is the correction.
+- **Learnability** — the half-cut row teaches the gesture with no instruction.
+  The alternative (a flush edge) teaches the wrong thing: that the list ends.
+- **Functional appropriateness** — the summary counts what the child can reach.
+  "3 of 13" over a cabinet that holds 10 is a functional defect, not a cosmetic
+  one.
+- **User interface aesthetics** — the card stays 960 x 1540, so Badges and
+  Progress remain the same object at the same size.
+- **Performance efficiency** — `RectMask2D` over `Mask` keeps the draw-call
+  count where it is on the i3 / 4 GB floor; no new sprite, no new atlas entry.
+
+#### Requires manuscript revision
+
+None. Nothing here touches the engine, the tool list, the platform set, the
+growth model or the crop set.
+
 ### ProgressPanel
 
 Same card as BadgesPanel — 960 x 1540 `panel_cream`, Display 56 title, Label 32
@@ -710,9 +948,13 @@ screen. `ProgressScreen` fills all three sections at runtime from
 | `QuizList` | (0.5,1), pivot (0.5,1) | (0, -1064) | (860, 420) | cell **(860, 132)**, spacing (0, 12), 1 column |
 
 The list ends 1484 below the card's top edge, leaving **56 of bottom margin**.
-As on BadgesPanel there is **no ScrollRect**: a fourth quiz row or a fifth crop
-would be invisible rather than clipped, so both are a backlog item before they
-are a content edit.
+**This panel does not scroll, and by §BadgesPanel's rule it should not.**
+Both of its lists are pinned rather than authored: the crop shelf is the four
+manuscript crops, and the quiz list is "my last quizzes", capped **in code** by
+`ProgressScreen.MaxQuizRows` (3, or 2 once the level row is on) so that it is a
+design decision rather than an accident of grid height. A fifth crop or a fourth remembered quiz would be invisible rather
+than clipped, so each needs an EditMode assert on its constant — not a
+`ScrollRect`.
 
 **The crop meter is 480 x 120 because both meter sprites are 512 x 128 and
 `Image.Type.Filled` does not slice** — the fill is drawn whole and then
@@ -1216,8 +1458,9 @@ parent as much as the child, and the short word serves both.
 new art**: the four garden tools and `icon_book` are all in the pack, all drawn
 to read at 88, and all already meaningful in this game.
 
-**The ceiling is nine rows**, because there is no `ScrollRect` on this card any
-more than there is on Badges or Progress: nine rows is 1160 of grid and a
+**The ceiling is nine rows**, because there is no `ScrollRect` on this card —
+and by §BadgesPanel's rule there should not be, since the length of this list is
+the size of the team and not authored content: nine rows is 1160 of grid and a
 **1728** card, which is the last one that clears the floor device's 1821
 canvas. Five is what the team is, so there are four spare — but a tenth maker
 is a backlog item (one `ScrollRect`, `[S]`), not a content edit.
