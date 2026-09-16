@@ -83,3 +83,24 @@ MonoBehaviour:
     Threshold: 50
     CropId: 
     BadgeStyle: 3
+  - Id: challenge_first
+    Title: First Job Done
+    Description: Finish one of today's jobs.
+    Condition: 11
+    Threshold: 1
+    CropId: 
+    BadgeStyle: 1
+  - Id: challenge_ten
+    Title: Busy Helper
+    Description: Finish ten jobs.
+    Condition: 11
+    Threshold: 10
+    CropId: 
+    BadgeStyle: 1
+  - Id: streak_three
+    Title: Three Days Running
+    Description: Finish all your jobs three days in a row.
+    Condition: 12
+    Threshold: 3
+    CropId: 
+    BadgeStyle: 0
