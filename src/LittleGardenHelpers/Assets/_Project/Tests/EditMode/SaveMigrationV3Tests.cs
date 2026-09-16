@@ -113,8 +113,15 @@ namespace LGH.Tests
 
             SaveData migrated = SaveMigrator.Migrate(CapturedV2());
 
-            Assert.AreEqual(3, migrated.SchemaVersion);
+            // The v2 fixture migrates all the way: v3's economy step, then v4's profile step.
+            Assert.AreEqual(4, migrated.SchemaVersion);
             Assert.AreEqual(SaveData.CurrentSchemaVersion, migrated.SchemaVersion);
+            Assert.IsTrue(ProfileFiles.IsValidId(migrated.ProfileId));
+            Assert.AreEqual("reward_star", migrated.AvatarId);
+            Assert.AreEqual(0, migrated.Challenges.DayIndex);
+            Assert.AreEqual(0, migrated.Challenges.Slots.Count);
+            Assert.AreEqual(0, migrated.Stats.ChallengesCompleted);
+            Assert.AreEqual(0, migrated.Stats.BestStreakDays);
 
             Assert.AreEqual("Gardener", migrated.PlayerName);
             Assert.AreEqual(1789053033, migrated.CreatedAtUnix);
@@ -216,7 +223,7 @@ namespace LGH.Tests
 
             SaveData migrated = SaveMigrator.Migrate(v2);
 
-            Assert.AreEqual(3, migrated.SchemaVersion);
+            Assert.AreEqual(SaveData.CurrentSchemaVersion, migrated.SchemaVersion);
             Assert.AreEqual(0, migrated.Xp.Xp);
             Assert.AreEqual(1, migrated.LevelAnnounced);
             Assert.AreEqual(0, LevelToast.ShouldAnnounce(migrated.Xp.Xp, migrated.LevelAnnounced));
@@ -224,7 +231,7 @@ namespace LGH.Tests
 
         [TestCase(0)]
         [TestCase(1)]
-        public void Migration_V0AndV1_ReachV3(int fromVersion)
+        public void Migration_V0AndV1_ReachV4(int fromVersion)
         {
             var old = new SaveData
             {
@@ -243,7 +250,10 @@ namespace LGH.Tests
 
             SaveData migrated = SaveMigrator.Migrate(old);
 
-            Assert.AreEqual(3, migrated.SchemaVersion);
+            Assert.AreEqual(4, migrated.SchemaVersion);
+            Assert.AreEqual("Gardener", migrated.PlayerName, "a v0 save's empty name fails PROFILES.md §5");
+            Assert.IsTrue(ProfileFiles.IsValidId(migrated.ProfileId));
+            Assert.IsNotNull(migrated.Challenges.Slots);
             Assert.AreEqual(40, migrated.Coins);
             Assert.AreEqual(300, migrated.Points);
             Assert.AreEqual(40, migrated.Stats.CoinsEarned);
@@ -309,7 +319,7 @@ namespace LGH.Tests
         {
             SaveData profile = SaveData.NewProfile("Tester", T0);
 
-            Assert.AreEqual(3, profile.SchemaVersion);
+            Assert.AreEqual(SaveData.CurrentSchemaVersion, profile.SchemaVersion);
             Assert.AreEqual(1, profile.LevelAnnounced, "at 0 a fresh profile would toast Level 1");
             Assert.AreEqual(0, profile.Xp.Xp);
             Assert.AreEqual(0, profile.Basket.Stacks.Count);

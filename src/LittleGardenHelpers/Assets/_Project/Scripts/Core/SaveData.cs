@@ -14,14 +14,28 @@ namespace LGH.Core
     public class SaveData
     {
         /// <summary>Bump when the shape changes, then migrate in SaveMigrator.</summary>
-        public const int CurrentSchemaVersion = 3;
+        public const int CurrentSchemaVersion = 4;
 
         // Defaults to 0, not CurrentSchemaVersion, so a save file written before
         // this field existed deserializes as v0 and hits the migration path.
         // Every write sets it explicitly.
         public int SchemaVersion;
 
+        /// <summary>
+        /// The profile's file stem, 32 lowercase hex (v4). Redundant with the
+        /// file name on purpose, so a save copied off the tablet still says
+        /// whose it is; FileSaveStore trusts the file name when they disagree.
+        /// docs/PROFILES.md §3.
+        /// </summary>
+        public string ProfileId = "";
+
+        /// <summary>1-14 characters since v4 (docs/PROFILES.md §5).</summary>
         public string PlayerName = "";
+
+        /// <summary>A pack sprite name (v4). Empty means "use the list position" (docs/PROFILES.md §6).</summary>
+        public string AvatarId = "";
+
+        /// <summary>The picker's sort key (docs/PROFILES.md §4), so migration must preserve it.</summary>
         public long CreatedAtUnix;
         public long LastSavedAtUnix;
 
@@ -58,10 +72,15 @@ namespace LGH.Core
         /// </summary>
         public int LevelAnnounced;
 
+        /// <summary>Today's three jobs (v4). DayIndex 0 means no day has rolled yet. docs/GROWTH.md §7.6.</summary>
+        public ChallengeDay Challenges = new ChallengeDay();
+
         public static SaveData NewProfile(string playerName, long nowUnix) => new SaveData
         {
             SchemaVersion = CurrentSchemaVersion,
+            ProfileId = ProfileFiles.NewId(),
             PlayerName = playerName ?? "",
+            AvatarId = AvatarAssignment.List[0],
             CreatedAtUnix = nowUnix,
             LastSavedAtUnix = nowUnix,
             LevelAnnounced = 1
@@ -90,6 +109,12 @@ namespace LGH.Core
         /// </summary>
         public int CoinsEarned;
 
+        /// <summary>Daily jobs ever finished (v4). docs/GROWTH.md §7.6.</summary>
+        public int ChallengesCompleted;
+
+        /// <summary>The longest run of all-three-jobs days (v4). Never decreases.</summary>
+        public int BestStreakDays;
+
         /// <summary>
         /// Every crop id harvested at least once. A list rather than a set
         /// because JsonUtility cannot serialize a HashSet; treat it as a set
@@ -103,6 +128,35 @@ namespace LGH.Core
             if (string.IsNullOrEmpty(cropId)) return;
             if (!HarvestedCropIds.Contains(cropId)) HarvestedCropIds.Add(cropId);
         }
+    }
+
+    /// <summary>One of today's jobs. docs/GROWTH.md §7.6.</summary>
+    [Serializable]
+    public class ChallengeSlot
+    {
+        public string Id = "";
+        public int Target;
+
+        /// <summary>The lifetime stat when this day started; progress is the stat minus this.</summary>
+        public int BaseCount;
+
+        public bool Claimed;
+    }
+
+    /// <summary>
+    /// The day's jobs and the streak. A List of a [Serializable] class: the
+    /// shape List&lt;PlantState&gt; already proves JsonUtility round-trips.
+    /// </summary>
+    [Serializable]
+    public class ChallengeDay
+    {
+        /// <summary>Local days since the epoch (Challenges.DayIndex). 0 means no day has rolled yet.</summary>
+        public int DayIndex;
+
+        public List<ChallengeSlot> Slots = new List<ChallengeSlot>();
+        public bool BonusClaimed;
+        public int StreakDays;
+        public int LastCompletedDayIndex;
     }
 
     [Serializable]
@@ -138,6 +192,10 @@ namespace LGH.Core
             if (data.OwnedTools == null) data.OwnedTools = new OwnedTools();
             if (data.OwnedTools.ItemIds == null) data.OwnedTools.ItemIds = new List<string>();
             if (data.Xp == null) data.Xp = new PlayerXp();
+            if (data.Challenges == null) data.Challenges = new ChallengeDay();
+            if (data.Challenges.Slots == null) data.Challenges.Slots = new List<ChallengeSlot>();
+            if (data.ProfileId == null) data.ProfileId = "";
+            if (data.AvatarId == null) data.AvatarId = "";
 
             // v0 -> v1: saves written before SchemaVersion existed.
             if (data.SchemaVersion < 1)
@@ -164,6 +222,21 @@ namespace LGH.Core
                 data.Xp.Xp = BackfillXp(data);
                 data.LevelAnnounced = 1;
                 data.SchemaVersion = 3;
+            }
+
+            // v3 -> v4: per-child profiles and daily jobs (docs/PROFILES.md §8,
+            // docs/GROWTH.md §7.6). Everything the child has is kept; the
+            // challenge day and its two counters start empty. A save migrated
+            // outside FileSaveStore gets a fresh id here; the store sets the id
+            // from the file name. The name is tidied once, in this step, and one
+            // that fails §5 becomes "Gardener" rather than a blank tile.
+            // CreatedAtUnix is untouched: it is the picker's sort key.
+            if (data.SchemaVersion < 4)
+            {
+                if (!ProfileFiles.IsValidId(data.ProfileId)) data.ProfileId = ProfileFiles.NewId();
+                if (string.IsNullOrEmpty(data.AvatarId)) data.AvatarId = AvatarAssignment.List[0];
+                data.PlayerName = ProfileNames.NormalizeOrDefault(data.PlayerName);
+                data.SchemaVersion = 4;
             }
 
             // Future steps go here, one `if` per version, never renumbered.

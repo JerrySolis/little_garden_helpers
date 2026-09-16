@@ -8,13 +8,13 @@ namespace LGH.Tests.Content
 {
     /// <summary>
     /// The save schema through the real serializer. JsonUtility needs the
-    /// editor, so these run only in Unity's Test Runner; the engine-free half
-    /// is LGH.Tests.SaveMigrationV3Tests.
+    /// editor, so these run only in Unity's Test Runner; the engine-free halves
+    /// are LGH.Tests.SaveMigrationV3Tests and SaveMigrationV4Tests.
     /// </summary>
     public class SaveJsonTests
     {
         [Test]
-        public void Migration_V2ToV3_CapturedFixture_JsonUtility()
+        public void Migration_V2ToV4_CapturedFixture_JsonUtility()
         {
             SaveData loaded = JsonUtility.FromJson<SaveData>(SaveFixtures.V2CapturedProfileJson);
             Assert.AreEqual(2, loaded.SchemaVersion, "precondition: the fixture is a v2 save");
@@ -24,22 +24,117 @@ namespace LGH.Tests.Content
             AssertCapturedProfileMigrated(migrated);
         }
 
-        /// <summary>The same fixture read from disk by the shipped store, which migrates on load.</summary>
+        /// <summary>
+        /// The same fixture as a root profile.json, opened by the shipped
+        /// store's startup path: imported into profiles/ and migrated v2 -> v4.
+        /// </summary>
         [Test]
-        public void Migration_V2ToV3_CapturedFixture_ThroughFileSaveStore()
+        public void Migration_V2ToV4_CapturedFixture_ThroughFileSaveStore()
         {
-            string directory = Path.Combine(Path.GetTempPath(), "lgh-save-json-tests-" + System.Guid.NewGuid().ToString("N"));
+            string directory = NewTempDirectory();
             try
             {
-                Directory.CreateDirectory(directory);
-                File.WriteAllText(Path.Combine(directory, "profile.json"), SaveFixtures.V2CapturedProfileJson);
+                File.WriteAllText(Path.Combine(directory, ProfileFiles.LegacyFileName), SaveFixtures.V2CapturedProfileJson);
 
-                AssertCapturedProfileMigrated(new FileSaveStore(directory).Load());
+                SaveData opened = new FileSaveStore(directory).LoadStartupProfile(1_789_600_000L);
+
+                AssertCapturedProfileMigrated(opened);
+                Assert.IsTrue(File.Exists(Path.Combine(directory, ProfileFiles.DirectoryName, ProfileFiles.FileNameFor(opened.ProfileId))));
             }
             finally
             {
                 if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
             }
+        }
+
+        [Test]
+        public void Migration_V3ToV4_CapturedFixture_JsonUtility()
+        {
+            SaveData loaded = JsonUtility.FromJson<SaveData>(SaveFixtures.V3CapturedProfileJson);
+            Assert.AreEqual(3, loaded.SchemaVersion, "precondition: the fixture is a v3 save");
+
+            SaveMigrationV4Tests.AssertCapturedV3Migrated(SaveMigrator.Migrate(loaded));
+        }
+
+        /// <summary>
+        /// The captured v3 save as the root profile.json an existing install
+        /// has, through the startup path GameManager.Awake uses: imported as
+        /// profile #1 under profiles/, and the legacy file kept byte-for-byte.
+        /// </summary>
+        [Test]
+        public void Migration_V3ToV4_CapturedFixture_ThroughFileSaveStore()
+        {
+            string directory = NewTempDirectory();
+            try
+            {
+                File.WriteAllText(Path.Combine(directory, ProfileFiles.LegacyFileName), SaveFixtures.V3CapturedProfileJson);
+                var store = new FileSaveStore(directory);
+
+                SaveData opened = store.LoadStartupProfile(1_789_600_000L);
+
+                Assert.AreEqual(1_789_600_000L, opened.LastSavedAtUnix, "the import is a save");
+                SaveMigrationV4Tests.AssertCapturedV3Migrated(IgnoringSaveTime(opened));
+
+                string profileFile = Path.Combine(store.ProfilesDirectory, ProfileFiles.FileNameFor(opened.ProfileId));
+                Assert.IsTrue(File.Exists(profileFile));
+                SaveMigrationV4Tests.AssertCapturedV3Migrated(IgnoringSaveTime(JsonUtility.FromJson<SaveData>(File.ReadAllText(profileFile))));
+
+                Assert.IsFalse(File.Exists(Path.Combine(directory, ProfileFiles.LegacyFileName)));
+                Assert.AreEqual(SaveFixtures.V3CapturedProfileJson,
+                    File.ReadAllText(Path.Combine(directory, ProfileFiles.LegacyArchiveName)), "kept, never rewritten");
+            }
+            finally
+            {
+                if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
+            }
+        }
+
+        [Test]
+        public void SaveData_V4Fields_SurviveJsonUtilityRoundTrip()
+        {
+            SaveData profile = SaveData.NewProfile("Maria Luz", 1_700_000_000L);
+            profile.AvatarId = "tool_basket";
+            profile.Challenges.DayIndex = 20_345;
+            profile.Challenges.Slots.Add(new ChallengeSlot { Id = "water_3", Target = 3, BaseCount = 57, Claimed = true });
+            profile.Challenges.Slots.Add(new ChallengeSlot { Id = "weed_5", Target = 5, BaseCount = 38 });
+            profile.Challenges.Slots.Add(new ChallengeSlot { Id = "plant_2", Target = 2, BaseCount = 69 });
+            profile.Challenges.BonusClaimed = true;
+            profile.Challenges.StreakDays = 2;
+            profile.Challenges.LastCompletedDayIndex = 20_344;
+            profile.Stats.ChallengesCompleted = 7;
+            profile.Stats.BestStreakDays = 3;
+
+            SaveData back = SaveMigrator.Migrate(JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(profile)));
+
+            Assert.AreEqual(profile.ProfileId, back.ProfileId);
+            Assert.AreEqual("Maria Luz", back.PlayerName);
+            Assert.AreEqual("tool_basket", back.AvatarId);
+            Assert.AreEqual(20_345, back.Challenges.DayIndex);
+            Assert.AreEqual(3, back.Challenges.Slots.Count);
+            Assert.AreEqual("weed_5", back.Challenges.Slots[1].Id);
+            Assert.AreEqual(5, back.Challenges.Slots[1].Target);
+            Assert.AreEqual(38, back.Challenges.Slots[1].BaseCount);
+            Assert.IsTrue(back.Challenges.Slots[0].Claimed);
+            Assert.IsFalse(back.Challenges.Slots[2].Claimed);
+            Assert.IsTrue(back.Challenges.BonusClaimed);
+            Assert.AreEqual(2, back.Challenges.StreakDays);
+            Assert.AreEqual(20_344, back.Challenges.LastCompletedDayIndex);
+            Assert.AreEqual(7, back.Stats.ChallengesCompleted);
+            Assert.AreEqual(3, back.Stats.BestStreakDays);
+        }
+
+        /// <summary>The import is a save, so LastSavedAtUnix moves; the shape assertion checks the captured value.</summary>
+        private static SaveData IgnoringSaveTime(SaveData data)
+        {
+            data.LastSavedAtUnix = 1789501418;
+            return data;
+        }
+
+        private static string NewTempDirectory()
+        {
+            string directory = Path.Combine(Path.GetTempPath(), "lgh-save-json-tests-" + System.Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(directory);
+            return directory;
         }
 
         [Test]
@@ -69,7 +164,11 @@ namespace LGH.Tests.Content
         private static void AssertCapturedProfileMigrated(SaveData migrated)
         {
             Assert.IsNotNull(migrated);
-            Assert.AreEqual(3, migrated.SchemaVersion);
+            Assert.AreEqual(4, migrated.SchemaVersion, "v2 migrates all the way to v4");
+            Assert.IsTrue(ProfileFiles.IsValidId(migrated.ProfileId));
+            Assert.AreEqual("reward_star", migrated.AvatarId);
+            Assert.AreEqual(0, migrated.Challenges.Slots.Count);
+            Assert.AreEqual(0, migrated.Stats.ChallengesCompleted);
 
             Assert.AreEqual("Gardener", migrated.PlayerName);
             Assert.AreEqual(1789053033, migrated.CreatedAtUnix);
