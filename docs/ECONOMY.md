@@ -49,7 +49,9 @@ job?*
 ## 1. The table
 
 `Status`: **shipped** (in code at `51f55ac`), **change** (shipped value moves),
-**new** (does not exist yet), **designed** (specified in a doc, not coded).
+**new** (does not exist yet), **designed** (specified in a doc, not coded),
+**built, unmerged** (coded and committed on a branch, not on `main`, not in
+any APK - added 2026-09-17 for E15-E17, see the note under §1.1).
 
 ### 1.1 Sources
 
@@ -69,14 +71,50 @@ job?*
 | E12 | Finish a quiz, repeat | 0 | 1 per correct | none | shipped | `RewardCalculator.cs:59` |
 | E13 | Read a lesson | 0 | 0 | — | shipped | `GardenService.cs:163-171` |
 | E14 | Unlock a badge | 0 | 0 | — | shipped | `Achievements.cs` |
-| E15 | Finish one daily job | **2 → 1** | 15 | 3 a day | **designed, not shipped** | GROWTH.md §7.4 |
-| E16 | Finish all three jobs | **4 → 2** | 25 | once a day | **designed, not shipped** | GROWTH.md §7.4 |
-| E17 | Streak | 0 | 0 | — | designed, not shipped | GROWTH.md §7.3 |
+| E15 | Finish one daily job | **2 → 1** | 15 | 3 a day | **built, unmerged** | `RewardCalculator.cs:29-30` |
+| E16 | Finish all three jobs | **4 → 2** | 25 | once a day | **built, unmerged** | `RewardCalculator.cs:31-32` |
+| E17 | Streak | 0 | 0 | — | **built, unmerged** | `Core/Challenges.cs:101`, `:305` |
 | E18 | Debug time-skip | 0 | 0 | Editor only, in no build | shipped | `Editor/DebugTimeSkip.cs`, `LGH.Editor.asmdef` |
 
 Lifetime quiz coins: **24, exactly** (3 quizzes x 8 questions; the flat 8 is
-set equal to the old ceiling on purpose, §3). Challenge coins, if §7 is built:
-**5 a day**.
+set equal to the old ceiling on purpose, §3). Challenge coins, now that
+GROWTH.md §7 **is** built (see the note below): **5 a day** - three jobs at 1
+plus the 2-coin all-three bonus.
+
+> **On "built, unmerged" (E15-E17), status as of 2026-09-17.** This is a
+> status ruling by Tala, not a design change: no price, limit or point value
+> in this table moved. Nico raised it because the ledger is a status document
+> and the status word was wrong in both directions.
+>
+> The daily jobs are **implemented and committed** on branch
+> `feature-v4b2-challenge-panel` (`f3c3efb`..`636bd4e`, v4-B2), at exactly
+> the repriced values in this table: **1 coin a job, 2 for the all-three
+> bonus**, paid **ungated by `EconomyEnabled`** per decision **D24.1**
+> (`docs/FEATURE_ISSUES.md` §7). The points are GROWTH.md §7.4's 15 and 25.
+> The four constants sit in `RewardCalculator` beside every other earn rule -
+> `PointsPerChallenge = 15`, `CoinsPerChallenge = 1`,
+> `AllChallengesBonusPoints = 25`, `AllChallengesBonusCoins = 2` at
+> `RewardCalculator.cs:29-32`, paid out through
+> `ForChallenge()` / `ForAllChallenges()` and applied by
+> `Challenges.cs:252-258`. That is the same shape as E2-E4, so the "no price
+> is ever invented inside a code change" rule held here.
+> Kai reports 474/474 scratch `dotnet test` and 569/569 Unity EditMode at
+> `636bd4e`.
+>
+> They are **not on `main`, not in any APK, and the branch has no pull
+> request open**. So "shipped" would be false - no child can earn these coins
+> today - and "designed, not shipped" is now equally false, because the code
+> exists and its tests pass. "Built, unmerged" is the only word that is true
+> in both directions, and it is deliberately uncomfortable: it should make
+> someone merge the branch rather than let the ledger drift again.
+>
+> **It becomes `shipped` the day `feature-v4b2-challenge-panel` merges**, and
+> that edit is three cells. Nothing else in this table changes with it.
+>
+> **E17 pays nothing and never did.** It is carried here because the streak it
+> counts feeds the `streak_three` badge, not the wallet - `StreakGraceDays = 4`
+> at `Challenges.cs:101`, the roll-over at `:305`. Its coin and point columns
+> are correct at 0 whether it is merged or not.
 
 ### 1.2 Sinks
 

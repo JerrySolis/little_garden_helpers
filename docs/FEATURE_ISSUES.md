@@ -11,6 +11,19 @@ issue and this file disagree, the issue wins. LGH-1 (#1) was started
 `../lgh-1-nico`) and `feature-lgh-1-economy-impl` (Kai, worktree
 `../lgh-1-kai`), both from `feature-lesson-picker` @ 51f55ac.
 
+> **Status 2026-09-17 (Tala), verified with `gh issue list --state all` and
+> `gh pr list --state all`: LGH-1 through LGH-12 are all delivered.** Every
+> spec issue has merged docs and every build issue has merged code on
+> `feature-lesson-picker`, across **eighteen pull requests** (#13-#26 and
+> #30-#33) between 2026-09-15 09:36 and 19:30 (+08:00). **Ten of the twelve
+> issues are closed on GitHub;
+> issues #9 and #11 are still OPEN although their code merged** - see §9.
+> This file is therefore no longer a queue. What is still load-bearing in it
+> is §2's ground rules (the tool law, the child-safety block, no content
+> gating, seeds free), which every future change is still held to, and §7's
+> decision list, where **D14 and D18-D22 are still unanswered**. §6's
+> ordering and its "all of it after the current queue" line are history.
+
 Written by Tala after verifying the economy's earn side against the tree:
 wallet at `SaveData.cs:28-29`, applied at `GardenService.cs:115-116`, all earn
 rules centralised in `RewardCalculator.cs` (`CoinsPerHarvest = 5` at `:23`,
@@ -336,8 +349,14 @@ LGH-1 (economy table, Nico)
 ```
 
 Order: **1 → (2,3,4 in parallel) → 5 → (6,7) → 8 → (9,10,11) → 12 trailing.**
-All of it **after** the current queue: Jerry's D1 run, the three-commit tree,
-Kai's two-fix brief, the Settings panel, v3-A, v3-B, the beta build.
+~~All of it **after** the current queue: Jerry's D1 run, the three-commit tree,
+Kai's two-fix brief, the Settings panel, v3-A, v3-B, the beta build.~~
+*Overtaken, 2026-09-17: the planned order was followed, but **not** the
+sequencing against the rest of the project. All twelve landed between
+2026-09-15 and 2026-09-16, ahead of Jerry's D1 run (still open) and ahead of
+the beta build. The estimate below was not wrong about the work; it was wrong
+about when it would be done. That is what risk **RK4** in
+`docs/NEXT_TASKS.md` §8 now records.*
 Honest total: roughly **five to seven person-weeks** for a team whose
 capacity also has to cover the beta deployment, the ISO instrument, and the
 defence pack. That arithmetic is what drives D14.
@@ -378,6 +397,17 @@ else.* Rejected readings, with costs: *more plots* — the 4-plot layout is
 `SampleGardenBuilder` geometry and UI.md §2 shows no room; a garden-layout
 redesign, `[L]`, its own decision if ever wanted. *Faster growth* — banned
 by the tool law; it would un-land `63c263a` and the headline claim.
+
+**D14 status: NOT ANSWERED, and overtaken by action (Tala, 2026-09-17).**
+Every build issue LGH-5..12 merged pre-defence between 2026-09-15 and
+2026-09-16. D14's recommendation - build issues post-defence, spec issues
+pre-defence - was therefore not taken, and it was never formally declined
+either. What is left of the decision is retrospective and still worth one
+sentence from Jerry, because the manuscript answer depends on it: either
+"we built it pre-defence deliberately, and Ch. I Scope gains the sentences
+R15-R16 name", or "it is built but switched off for the evaluated build"
+(D22 + `EconomyEnabled`, risk RK2). The one thing that cannot stand is
+leaving it unsaid, because the difference is visible in the APK.
 
 **D14 status note (2026-09-13).** Jerry directed the LGH-1 scaffolding
 (committed 7eea0fc: Wallet, Inventory, IShopCatalogue + tests, no behaviour
@@ -488,3 +518,62 @@ the recommendations, 2026-09-16).**
   lands pre-defence; **upgraded** — the 24-coin quiz payout stops being a
   watch item and becomes LGH-1's first row the moment any economy work
   starts.
+- *Both "new" risks fired (2026-09-17).* Everything landed pre-defence, so
+  neither is a forecast any more. They are carried as **RK4** in
+  `docs/NEXT_TASKS.md` §8, and the mismatch risk is now concentrated in the
+  single `EconomyEnabled` switch (**RK2**, same section).
+
+---
+
+## 9. Delivery record — LGH-1 to LGH-12
+
+*Written 2026-09-17 (Tala) from `gh issue list --state all` and
+`gh pr list --state all`, not from memory. Merge times are +08:00.*
+
+**All twelve are delivered.** Ten issues are closed. **Two are not:**
+
+| Issue | Title | Code merged in | Merged | Issue state |
+|---|---|---|---|---|
+| #1 LGH-1 | Economy table v1 | PR #13 (+ #14 scaffolding, catch-up #24) | 2026-09-15 09:36 | CLOSED |
+| #2 LGH-2 | Shop & Market screen spec | PR #18 (catch-up #24) | 2026-09-15 09:38 | CLOSED |
+| #3 LGH-3 | Tool effects spec | PR #19 (catch-up #24) | 2026-09-15 09:38 | CLOSED |
+| #4 LGH-4 | Level system spec | PR #20 (catch-up #24) | 2026-09-15 09:39 | CLOSED |
+| #5 LGH-5 | Core: wallet, inventory, buy/sell | PR #15 (catch-up #22) | 2026-09-15 09:37 | CLOSED |
+| #6 LGH-6 | Core: tool effects + tool-law test | PR #16 (catch-up #22) | 2026-09-15 09:37 | CLOSED |
+| #7 LGH-7 | Core: XP and level rule | PR #17 (catch-up #23) | 2026-09-15 09:37 | CLOSED |
+| #8 LGH-8 | SaveData v3 (economy), one migration | PR #30 | 2026-09-15 17:49 | CLOSED |
+| **#9 LGH-9** | **Shop & Market UI build** | **PR #31** | **2026-09-15 17:50** | **OPEN — needs closing** |
+| #10 LGH-10 | Tool feedback wiring | PR #32 | 2026-09-15 19:30 | CLOSED |
+| **#11 LGH-11** | **Level display: Progress row + toast** | **PR #33** | **2026-09-15 19:29** | **OPEN — needs closing** |
+| #12 LGH-12 | Art & audio additions pass | PRs #21 and #26 (catch-up #25) | 2026-09-15 15:41 | CLOSED |
+
+**Action for Jerry: close #9 and #11.** Their code is merged, their sibling
+issues are closed, and an open issue with merged code is the same class of
+drift this file exists to prevent. Closing an issue is an outward action, so
+it is drafted here and not done:
+
+```
+gh issue close 9  --comment "Delivered in PR #31 (merged 2026-09-15). Market panel with Sell and Buy tabs and the shared ConfirmDialog."
+gh issue close 11 --comment "Delivered in PR #33 (merged 2026-09-15). Gardener level row on the Progress panel and the level-up toast."
+```
+
+**What delivery does *not* mean here.** Three things are merged but not yet
+evidenced, and none of them is closed by closing an issue:
+
+1. **No editor Play verification is recorded anywhere in the repo** for the
+   Market panel (#9), the tool feedback (#10) or the level row (#11). Checked
+   against each PR body: **#31** says *"Not yet checked: Play mode (look and
+   feel, motion) and Android Back on a device. Draw calls with the panel open
+   were not measured (§6.10 expects about 20)"*; **#33** says *"Not yet
+   checked: Play mode and how it feels on a device"*; **#32** carries a
+   play-test and a profiler procedure (GC Alloc 0 B, ≤ 16 ms mid tablet /
+   ≤ 33 ms floor) but **no measured numbers**. All three are instructions to
+   Jerry, not results.
+   PR #31 also says in its own words: *"Close #9 by hand after merging and the
+   play-test"* - so #9 being open is a step that was written down and then
+   missed, not an oversight nobody planned for.
+2. **No *recorded* APK contains any of it.** No build is referenced in any of
+   these PRs and `Builds/` is not visible from the `v4b-kai` worktree, so this
+   is stated as "not recorded" rather than "does not exist". If Jerry has built
+   one, the commit hash it was built from is the thing worth writing down.
+3. **`EconomyEnabled` is on.** Risk RK2 in `docs/NEXT_TASKS.md` §8.
