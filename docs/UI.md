@@ -58,7 +58,7 @@ goes in it.
 
 ## 1. The design language, taken from the mute button
 
-`BuildMuteButton` (`SampleGardenBuilder.cs:1097`) is the quality bar. Five
+`BuildMuteButton` (`SampleGardenBuilder.cs:3267`) is the quality bar. Five
 rules come out of it, and everything else in this document is those five rules
 applied outward.
 
@@ -139,8 +139,8 @@ has exactly one ink, `INK = #3A3226`, and every sprite in it is outlined in
 that colour. The scene invented a second, lighter one:
 
 ```csharp
-// SampleGardenBuilder.cs:83  — and the same literal in SeedPicker.cs
-//                              and AchievementsScreen.cs
+// SampleGardenBuilder.cs:159, as it stood then — and the same literal in
+// SeedPicker.cs and AchievementsScreen.cs
 private static readonly Color Ink = new Color(0.22f, 0.28f, 0.20f);   // #384733
 ```
 
@@ -157,6 +157,9 @@ and **every text pair in the build gains about 1.3x contrast at once**:
 
 Every ratio quoted anywhere else in this document assumes the fix. Without it,
 a seed packet name on a chosen green cell fails AA.
+
+*(Shipped: `SampleGardenBuilder.cs:159` and the seven runtime views all
+hold `#3A3226` now, and the comment at `:154-158` keeps the count.)*
 
 - Ink is the only text colour on light surfaces. The "muted" variants in the
   scene today are alpha 0.45-0.65; **use 0.80** — see §8 for what 0.65
@@ -988,7 +991,7 @@ Six edits, in this order. Nothing else in the project is touched.
      `new Color(0.227f, 0.196f, 0.149f)`, the pack's `#3A3226`. That makes
      **five** holders of that value (`SampleGardenBuilder`, `SeedPicker`,
      `AchievementsScreen`, `ProgressScreen`, and this one); the comment at
-     `SampleGardenBuilder.cs:83` still says three, so fix it in the same
+     `SampleGardenBuilder.cs:154-158` counts the holders, so keep it right in the same
      change. Do **not** copy `#384733` from an older file — it fails AA on
      `button_green` and `button_blue` (§1).
    - `Awake`: `panel.SetActive(false)`; `playButton.onClick` →
@@ -1082,9 +1085,13 @@ follows from that one sentence.
 
 **It exists today in neither the code nor the scene.** `GameState` has six
 values (`Boot, Garden, Quiz, Badges, Progress, MainMenu`,
-`Managers/GameManager.cs:19`) and none of them is a credits screen; nothing in
+`Managers/GameManager.cs:30-43`) and none of them is a credits screen; nothing in
 `Scripts/` or `Art/Pack/` mentions credits, developers or an about box. This is
 new work, not a refinement.
+
+*(Shipped since: `GameState.Developers` at `GameManager.cs:38`, and
+`Runtime/Views/DevelopersScreen.cs` exists. What follows is now the record
+of what was built.)*
 
 **A panel and a state, not a scene** — the same argument `MainMenuScreen`'s own
 class comment makes, and it holds harder here: this panel is opened *from* a
@@ -1470,11 +1477,11 @@ wait — the child cannot act during it either way.
 **What is true now.**
 
 - `Unload()` keeps the `BeforeSceneLoad` attribute
-  (`Systems/ResourceSystem.cs:176`), and it is there for **freshness, not
+  (`Systems/ResourceSystem.cs:188-189`), and it is there for **freshness, not
   pre-loading**: entering Play mode with domain reload turned off leaves the
   previous session's static dictionaries in place, and they would never be
   re-read. It clears; it no longer loads.
-- `LoadNextStep()` (`ResourceSystem.cs:135`) runs **one `Resources.LoadAll` per
+- `LoadNextStep()` (`ResourceSystem.cs:147`) runs **one `Resources.LoadAll` per
   call**, five steps in all (`StepCount = 5`): tips, plants, quizzes, badges,
   sounds. `Resources.LoadAll` is synchronous — the frame does not return until
   it comes back — so a single call cannot be *drawn* as progress. Broken into
@@ -1495,10 +1502,10 @@ assumed:
 
 | Work | Where |
 |---|---|
-| The save-file read — `File.Exists`, `File.ReadAllText`, `JsonUtility.FromJson`, and the backup file if the main one is unreadable | `Systems/FileSaveStore.cs:45-59` |
-| `SaveMigrator.Migrate` over the loaded profile | `FileSaveStore.cs:42` |
-| `CatchUpAllPlants()` | `Managers/GameManager.cs:139`, from `Awake` |
-| All of `GardenScreen.Start` wiring the garden — **including a full JSON write**, because `CheckAchievements` calls `SaveNow()` whenever it unlocks anything, and it is called before Boot is left | `Views/GardenScreen.cs:150` |
+| The save-file read — `File.Exists`, `File.ReadAllText`, `JsonUtility.FromJson`, and the backup file if the main one is unreadable | `Systems/FileSaveStore.cs:82-89`, reading through `TryRead` at `:270-277` |
+| `SaveMigrator.Migrate` over the loaded profile | `FileSaveStore.cs:89` |
+| The cold-start catch-up — `ProfileSession.ColdStart`, which took over from `CatchUpAllPlants()` | `Managers/GameManager.cs:177`, from `Awake` |
+| All of `GardenScreen.Start` wiring the garden — **including a full JSON write**, because `CheckAchievements` calls `SaveNow()` whenever it unlocks anything, and it is called before Boot is left | `Views/GardenScreen.cs:102` |
 
 That list is **disk I/O on both ends** — a read on the way in and possibly a
 write on the way out — on a cheap tablet's flash. None of it has been measured.
@@ -1893,7 +1900,7 @@ needs nothing from the loading screen, the loading screen needs `TipBag` and
 
 ### A. The credits panel — seven edits
 
-1. **`Managers/GameManager.cs:19`** — append `Developers` after `MainMenu`.
+1. **`Managers/GameManager.cs:30-43`** — append `Developers` after `MainMenu`.
    Appended, never reordered, for the reason the enum's own comment gives.
 2. **`Runtime/Views/DevelopersScreen.cs`** — new, modelled on
    `AchievementsScreen`. Serialized fields: `panel` (GameObject),
@@ -1902,7 +1909,7 @@ needs nothing from the loading screen, the loading screen needs `TipBag` and
    sprite), `rowSprite` (Sprite).
    - It builds its rows at runtime, so it needs **its own `Ink` constant** —
      `new Color(0.227f, 0.196f, 0.149f)`. That makes six holders of that value;
-     the comment at `SampleGardenBuilder.cs:83` counts them, so update it in
+     the comment at `SampleGardenBuilder.cs:154-158` counts them, so update it in
      the same change. **Do not copy `#384733` from an older file.**
    - `Awake`: `panel.SetActive(false)`; both buttons →
      `AudioManager.Play(SoundId.UiBack)` then
@@ -2168,7 +2175,7 @@ that was drawn and then changed after looking at it at 250 px:
 > floor is the number it is.
 
 The walkway is the constraint, and it is **centre-anchored** —
-`SampleGardenBuilder.cs:1066` puts it at `anchoredPosition (0, -560)`,
+`SampleGardenBuilder.cs:1184-1188` puts it at `anchoredPosition (0, -560)`,
 250 tall, `pivotY 0`, anchors `(0, 0.5)`–`(1, 0.5)`. So it occupies
 **-560 … -310 on every aspect in the envelope**, and it cuts the only free band
 on the screen in half.
@@ -2244,7 +2251,7 @@ be said before the mechanism.**
 
 `Loading.unity` is build index 0, and **nothing in the codebase ever loads
 it.** The only two runtime scene loads in the project are
-`LoadingScreen.cs:84` and `:96`, and both go to *Garden*. There is no
+`LoadingScreen.cs:135` and `:147`, and both go to *Garden*. There is no
 quit-to-menu, no restart, no `Application.Quit`. Every other screen is a panel
 over a garden that is already running. So:
 
@@ -2573,7 +2580,7 @@ rule, so it is Runtime and not `LGH.Core`.
 > `ArtPack.Load` at runtime** and will not compile if you try. The sprites come
 > in as a serialised array that the builder fills, which is the pattern
 > `GardenPlotView`'s `weedSprite` already uses
-> (`SampleGardenBuilder.cs:429`).
+> (`SampleGardenBuilder.cs:452`).
 
 ```csharp
 [Header("Helper")]
@@ -2634,7 +2641,7 @@ if (helper != null)
 ```
 
 **E. The builder wires both**, beside the five `SerializedObject` lines it
-already has at `SampleGardenBuilder.cs:1003`:
+already has at `SampleGardenBuilder.cs:1111-1116` *(shipped — the result is at `:1117-1125`)*:
 
 ```csharp
 so.FindProperty("helper").objectReferenceValue = helper;
@@ -2749,7 +2756,9 @@ once per launch.
 
 **The current backdrop is free, and that is the thing to understand before
 pricing the wallpaper.** Loading and Garden both call `BuildWorld`
-(`SampleGardenBuilder.cs:542` and `:924`), so they reference the *same nine
+(`SampleGardenBuilder.cs:573` and, until §6.7 replaced the Loading
+backdrop with `BuildLoadingBackdrop` at `:994`, a second call in the
+Loading builder), so they referenced the *same nine
 sprites*. Unity loads those textures once and shares them. During the async
 load both scenes are resident, so today the Loading scene's entire backdrop —
 14.47 MB of RGBA32 across nine textures — costs **zero extra bytes**. It is
@@ -3060,7 +3069,7 @@ lesson page is a wall of cream text without somebody to say it.**
 
 ### The reachability problem, which is not in anybody's backlog
 
-`GardenScreen.OpenQuiz` (`GardenScreen.cs:308`) resolves exactly one asset:
+`GardenScreen.OpenQuiz` (`GardenScreen.cs:541`) resolved exactly one asset:
 
 ```csharp
 QuizAsset asset = quiz != null ? quiz : ResourceSystem.Quiz("garden-basics");
@@ -3264,7 +3273,7 @@ here that was derived rather than chosen. Confirmed against the render: the
 point lands at -85.
 
 A wider tail than the drawing has is the price of a bubble wide enough to read
-in, and it is the right trade. `SampleGardenBuilder.cs:1765` rejects
+in, and it is the right trade. `SampleGardenBuilder.cs:2071-2074` rejects
 `speech_bubble` for the menu's tip board on the grounds that its 150-unit bottom
 border "would force the band to at least 230 units and point the tail at
 nothing". Both halves of that are answered here: the band is 480, and the tail
@@ -3527,11 +3536,12 @@ Record them in [MANUSCRIPT_REVISIONS.md](MANUSCRIPT_REVISIONS.md) as
 > `settings hold=0.6` (mid-hold on the teacher row), `settings rows=2` (what
 > ships if this lands before v3), `settings muted`, and `grey` on any of them.
 
-**Two open decisions run through this panel and both are named where they
-bite.** **D8** (does mute persist) decides one line of the Sound row's
-behaviour and nothing about its layout. **D9 is answered — (b), per-child
-profiles** — and that is what turns one reset control into three: a child's
-"start again", a child's "switch gardener", and a teacher's "add and remove".
+**Two decisions run through this panel and both are named where they bite.**
+**D8 is answered — (c), `PlayerPrefs`** — and it decided one line of the
+Sound row's behaviour and nothing about its layout. **D9 is answered — (b),
+per-child profiles** — and that is what turns one reset control into three:
+a child's "start again", a child's "switch gardener", and a teacher's "add
+and remove".
 The data behind the last two is [PROFILES.md](PROFILES.md); this section is the
 surface.
 
@@ -3666,17 +3676,16 @@ does (§1, "the control owns nothing"). So the HUD disc and this row can never
 disagree, and they are never on screen together anyway — the disc is on the
 garden and this panel opens from the menu.
 
-> **Persistence is D8's and is not decided.** As the code stands the setting is
-> **session-only**: `AudioManager.Awake` sets `_muted = false` every launch and
-> nothing is stored, so a teacher who mutes thirty tablets re-mutes them
-> tomorrow. **If D8 goes (c) — `PlayerPrefs`, recommended** — it is about four
-> lines inside `AudioManager` and **this row's spec does not change by one
+> **Persistence is D8, decided (c) and shipped.** `AudioManager.Awake` now
+> restores the stored value instead of forcing false: `PlayerPrefs`, under
+> `AudioManager.MutedKey` (`lgh.audio.muted`), defaulting to sound-on on a
+> fresh install (`AudioManager.UnmutedDefault`). A teacher who mutes thirty
+> tablets mutes them once. It is stored **on the device, not in the save
+> file**, so a muted tablet stays muted when the next child switches gardener
+> — [AUDIO.md](AUDIO.md) and [ARCHITECTURE.md](ARCHITECTURE.md) §2.3 carry that
+> reasoning and this document does not repeat it; the line it draws is
+> [PROFILES.md](PROFILES.md) §8's. **This row's spec did not change by one
 > character**, because the row already asks the manager rather than the store.
-> If D8 goes (b) — mute in `SaveData` — the row's *meaning* changes: mute
-> becomes a child's setting that travels with them between tablets, and a
-> teacher muting the room would be undone by the next child switching gardener.
-> [PROFILES.md](PROFILES.md) §8 argues the line: a profile holds what belongs to
-> a child, `PlayerPrefs` holds what belongs to a tablet. Mute is the tablet's.
 
 **The HUD disc stays.** It is 43 dp on a phone and §7 already accepted the
 exception; a child muting a sound they do not like should not have to leave the
@@ -3832,7 +3841,7 @@ picker say it better than any sentence on a settings card could. The string is
 
 > **The `RefreshAll()` is not optional and the reason is a gap in
 > `GardenScreen`.** `OnStateChanged`'s `switch (next)`
-> (`GardenScreen.cs:177`) has cases for Quiz, Badges, Progress, MainMenu and
+> (`GardenScreen.cs:273`) had cases for Quiz, Badges, Progress, MainMenu and
 > Developers and **no case for `Garden`** — coming back from a panel hides the
 > panel and refreshes nothing. Today that is harmless, because no panel changes
 > the garden. This one does: without a refresh the child lands on four plots
@@ -3969,9 +3978,9 @@ tablet between children without reinstalling the APK.
 
 Two dependencies that *do* touch the register, both already there and neither
 created here: **R10/R11** through [PROFILES.md](PROFILES.md) (the profile
-contract behind rows 2 and 4), and **D8**, which is a decision rather than a
-revision — if it lands on (c) as recommended, `docs/AUDIO.md` needs one line
-saying that `PlayerPrefs` for a device setting is not a contradiction of
+contract behind rows 2 and 4), and **D8**, which was a decision rather than a
+revision and landed on (c). [AUDIO.md](AUDIO.md) now carries the line saying
+that `PlayerPrefs` for a device setting is not a contradiction of
 [TECH_STACK.md](TECH_STACK.md)'s "Not PlayerPrefs", which is a statement about
 the Data Tier.
 
@@ -4865,7 +4874,7 @@ three possible answers:
 
 | | | |
 |---|---|---|
-| **A. Create profile #1 — `PlayerName` "Gardener", `AvatarId` `reward_star` — and open it** | exactly what `GameManager.cs:137` does today (`_store.Load() ?? SaveData.NewProfile("Gardener", …)`), and exactly what migration produces. The tablet then has one profile, which PROFILES.md §4 already says to open without asking. The teacher renames it on setup day | **recommended** |
+| **A. Create profile #1 — `PlayerName` "Gardener", `AvatarId` `reward_star` — and open it** | exactly what `GameManager.Awake` does today (`GameManager.cs:177` → `ProfileSession.ColdStart` → `FileSaveStore.LoadStartupProfile`, `FileSaveStore.cs:44-52`), and exactly what migration produces. The tablet then has one profile, which PROFILES.md §4 already says to open without asking. The teacher renames it on setup day | **recommended** |
 | B. Show an empty picker with a gated "add" tile | a second gate in a second place, which PROFILES.md §7 rules out ("one gate, one keyboard"); and an empty grid on a child's first launch is a dead end | rejected |
 | C. Show the picker with only "New gardener" ungated | a child can fill the tablet — the risk PROFILES.md §7 names | rejected |
 
@@ -5173,9 +5182,9 @@ delete or archive), close both overlays, rebuild the grid, `UiConfirm`.
 2. **A `GameManager.ProfileChanged` event**, raised by `SelectProfile`. A switch
    **replaces** `GameManager.Profile`, and one view caches something from the
    old one: `SeedPicker` holds `_selected`, set once from
-   `Profile.SelectedSeedId` at `GardenScreen.cs:93`. Refreshing alone would show
+   `Profile.SelectedSeedId` (restored at `GardenScreen.cs:245-247`). Refreshing alone would show
    child A's chosen packet in child B's garden, and the next plot tap
-   (`GardenScreen.cs:207`) would plant child A's crop there. The handler does:
+   (`GardenScreen.OnPlotTapped`, `GardenScreen.cs:369`) would plant child A's crop there. The handler does:
    - `seedPicker.Select(index of Profile.SelectedSeedId, notify: false)`;
    - `CheckAchievements()`, moved here from `GardenScreen.Start`;
    - `RefreshAll()`;
@@ -5192,10 +5201,11 @@ is one; load the new one (with PROFILES.md §3's `.bak.json` fallback); run
 `CatchUpAllPlants()`; set `Profile`; raise `ProfileChanged`.
 
 **`Profile == null` is a new state, between Boot and the first pick, and
-`GameManager` has to tolerate it first.** Today `Awake` runs
-`CatchUpAllPlants()` unconditionally after `Load() ?? NewProfile(...)`
-(`GameManager.cs:137-139`), and `OnApplicationPause` and the autosave path call
-`SaveNow()` (`:276-288`). At two or more profiles, while `Profile` is null:
+`GameManager` has to tolerate it first.** Before v3-A shipped, `Awake` ran
+`CatchUpAllPlants()` unconditionally after `Load() ?? NewProfile(...)`; that
+is now `ProfileSession.ColdStart` (`GameManager.cs:177`). `OnApplicationPause`
+and the autosave path call `SaveNow()` (`:434-443`). At two or more profiles,
+while `Profile` is null:
 `Awake` skips the catch-up, and **`SaveNow`, autosave and the pause save are
 no-ops**. Otherwise the first two-profile cold start throws before the picker is
 drawn. This is the v3-A seam — name it in that brief.
