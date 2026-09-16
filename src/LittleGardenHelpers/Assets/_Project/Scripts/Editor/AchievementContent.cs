@@ -63,7 +63,19 @@ namespace LGH.EditorTools
                     AchievementCondition.HarvestedEveryCrop, 1, Star),
 
                 Make("rich-gardener", "Rich Gardener", "Collect 50 coins.",
-                    AchievementCondition.CoinsReached, 50, Coin)
+                    AchievementCondition.CoinsReached, 50, Coin),
+
+                // The daily jobs, docs/GROWTH.md §7.7. challenge_first lands on
+                // the first job a child ever finishes, which is the same "a
+                // badge within a minute" rule this list is ordered by.
+                Make("challenge_first", "First Job Done", "Finish one of today's jobs.",
+                    AchievementCondition.ChallengesCompleted, 1, Badge),
+
+                Make("challenge_ten", "Busy Helper", "Finish ten jobs.",
+                    AchievementCondition.ChallengesCompleted, 10, Badge),
+
+                Make("streak_three", "Three Days Running", "Finish all your jobs three days in a row.",
+                    AchievementCondition.StreakReached, 3, Star)
             };
 
             if (isNew) AssetDatabase.CreateAsset(catalogue, AssetPath);

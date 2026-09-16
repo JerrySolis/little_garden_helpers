@@ -64,6 +64,11 @@ namespace LGH.Runtime
                  "exit goes back to the menu. Not built while the economy is off.")]
         [SerializeField] private MarketScreen marketScreen;
 
+        [Header("Daily jobs")]
+        [Tooltip("Today's three jobs. Opened from the menu's Today's Jobs row; " +
+                 "its close disc goes back to the menu (docs/GROWTH.md §8.2).")]
+        [SerializeField] private ChallengeScreen challengeScreen;
+
         [Header("Gardeners")]
         [Tooltip("\"Who is playing?\" and teacher mode. Opened on a cold start " +
                  "with two or more gardeners, and from Settings.")]
@@ -167,6 +172,11 @@ namespace LGH.Runtime
             // gardening or the quiz - is announced the same way.
             if (achievementToast != null) _game.AchievementUnlocked += achievementToast.Show;
 
+            // The daily jobs' only mid-session feedback: the panel is
+            // launch-only, so a finished job has to say so where the child is
+            // (docs/GROWTH.md §8.2).
+            _game.ChallengeCompleted += OnChallengeCompleted;
+
             _game.ProfileChanged += OnProfileChanged;
 
             // A hand-built scene with no picker still plays: open the first
@@ -245,6 +255,7 @@ namespace LGH.Runtime
             if (previous == GameState.Settings && settingsScreen != null) settingsScreen.Hide();
             if (previous == GameState.Market && marketScreen != null) marketScreen.Hide();
             if (previous == GameState.ProfilePicker && profilePickerScreen != null) profilePickerScreen.Hide();
+            if (previous == GameState.Challenge && challengeScreen != null) challengeScreen.Hide();
 
             switch (next)
             {
@@ -277,6 +288,9 @@ namespace LGH.Runtime
                 case GameState.ProfilePicker:
                     OpenProfilePicker();
                     break;
+                case GameState.Challenge:
+                    OpenChallenges();
+                    break;
             }
         }
 
@@ -284,6 +298,17 @@ namespace LGH.Runtime
         {
             RefreshAll();
             ShowMessage("Your garden is ready for new seeds!");
+        }
+
+        /// <summary>
+        /// "Job done! +15 points and 1 coin". The message line, not a toast:
+        /// the toast belongs to the third job of the day, which the badge queue
+        /// shows on its own.
+        /// </summary>
+        private void OnChallengeCompleted(ChallengeOutcome outcome)
+        {
+            ShowMessage(ChallengeCopy.JobDone(outcome));
+            RefreshHud();
         }
 
         private void OnSeedChanged(string seedId)
@@ -433,6 +458,22 @@ namespace LGH.Runtime
             profilePickerScreen.Open();
         }
 
+        /// <summary>
+        /// Opened from the menu's Today's Jobs row, so a missing panel falls
+        /// back to the menu (docs/GROWTH.md §8.2).
+        /// </summary>
+        private void OpenChallenges()
+        {
+            if (challengeScreen == null)
+            {
+                Debug.LogError("[GardenScreen] Today's Jobs requested but no challenge screen is assigned.");
+                _game.GoTo(GameState.MainMenu);
+                return;
+            }
+
+            challengeScreen.Open();
+        }
+
         private void OnDestroy()
         {
             if (_game == null) return;
@@ -440,6 +481,7 @@ namespace LGH.Runtime
             _game.ProfileChanged -= OnProfileChanged;
 
             if (achievementToast != null) _game.AchievementUnlocked -= achievementToast.Show;
+            _game.ChallengeCompleted -= OnChallengeCompleted;
             _game.StateChanged -= OnStateChanged;
             _game.GardenReset -= OnGardenReset;
 

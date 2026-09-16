@@ -38,7 +38,8 @@ namespace LGH.Runtime
         Developers,
         Settings,
         Market,
-        ProfilePicker
+        ProfilePicker,
+        Challenge
     }
 
     /// <summary>
@@ -72,6 +73,11 @@ namespace LGH.Runtime
 
         [Tooltip("Seconds between periodic autosaves during play.")]
         [SerializeField] private float autosaveIntervalSeconds = 60f;
+
+        [Tooltip("How many plots the garden has. Passed in by the builder so this " +
+                 "and PlotManager's count can never drift; the daily jobs need it " +
+                 "to skip a job the garden cannot do (docs/GROWTH.md §7.2).")]
+        [SerializeField] private int plotCount = 4;
 
         private readonly Dictionary<string, PlantDefinition> _definitions = new Dictionary<string, PlantDefinition>();
         private readonly Dictionary<string, PlantDefinitionAsset> _assets = new Dictionary<string, PlantDefinitionAsset>();
@@ -123,6 +129,13 @@ namespace LGH.Runtime
         {
             if (next == CurrentState) return;
 
+            // The menu is the screen a returning child sees first, so it is
+            // where a new day's jobs arrive. Not on every tap: GardenService.Tap
+            // has no UTC offset to pass, and a session that genuinely spans
+            // local midnight keeps yesterday's jobs until the next launch
+            // (docs/GROWTH.md §8.3).
+            if (next == GameState.MainMenu) RollOverChallenges();
+
             GameState previous = CurrentState;
             StateChanging?.Invoke(previous, next);
             CurrentState = next;
@@ -160,8 +173,61 @@ namespace LGH.Runtime
             // directly, both caught up here; two or more leave Profile null and
             // GardenScreen puts up "Who is playing?" (UI.md §6.11).
             _profiles = new ProfileSession(new FileSaveStore(), this);
-            _profiles.Changed += profile => ProfileChanged?.Invoke(profile);
+            _profiles.Changed += OnActiveProfileChanged;
             _profiles.ColdStart(_clock.UtcNowUnix);
+
+            // After ColdStart, because the jobs are picked against the garden
+            // as it is now - and ColdStart has just caught every plant up, which
+            // is what decides whether "Pick a ripe plant" is doable today.
+            RollOverChallenges();
+        }
+
+        /// <summary>
+        /// A pick, a new gardener, or the open one being removed. The new
+        /// gardener's day rolls over before anything reads it, so the picker
+        /// and the menu never show yesterday's jobs.
+        /// </summary>
+        private void OnActiveProfileChanged(SaveData profile)
+        {
+            RollOverChallenges();
+            ProfileChanged?.Invoke(profile);
+        }
+
+        /// <summary>
+        /// Starts today's three jobs if the local day has moved on, and saves
+        /// if it did. Does nothing while no gardener is open, and nothing at
+        /// all when the clock has moved backwards (docs/GROWTH.md §7.3).
+        /// </summary>
+        public void RollOverChallenges()
+        {
+            if (Profile == null) return;
+            if (!Challenges.RollOver(Profile, plotCount, _clock.UtcNowUnix, UtcOffsetSeconds)) return;
+
+            SaveNow();
+        }
+
+        /// <summary>
+        /// The device's offset from UTC, in seconds. LGH.Core stays engine-free,
+        /// so it is injected rather than read there. The Philippines has no
+        /// daylight saving, so this is one fixed number in practice.
+        /// </summary>
+        private static int UtcOffsetSeconds
+        {
+            get
+            {
+                try
+                {
+                    return (int)System.TimeZoneInfo.Local.GetUtcOffset(System.DateTime.UtcNow).TotalSeconds;
+                }
+                catch (System.Exception)
+                {
+                    // Android's Mono can throw TimeZoneNotFoundException or
+                    // InvalidTimeZoneException off a tablet with no zone data.
+                    // A device boundary, so it is caught wide and falls back to
+                    // the one offset the Philippines ever has.
+                    return Challenges.PhilippinesUtcOffsetSeconds;
+                }
+            }
         }
 
         /// <summary>Every gardener file on the tablet, readable or not, in picker order.</summary>
@@ -270,10 +336,28 @@ namespace LGH.Runtime
         /// Call after anything that changes the player's stats; it is cheap and
         /// only fires for genuinely new unlocks.
         /// </summary>
+        /// <summary>
+        /// Raised once per Evaluate that finished at least one of today's jobs,
+        /// so the garden can put "Job done!" on the message line. The all-three
+        /// bonus rides the badge toast instead and is not repeated here.
+        /// </summary>
+        public event System.Action<ChallengeOutcome> ChallengeCompleted;
+
         public void CheckAchievements()
         {
             if (Profile == null) return;
             bool changed = false;
+
+            // Before the badges, not after: challenge_first is a badge on
+            // Stats.ChallengesCompleted, and evaluating badges first would leave
+            // it locked until the next tap.
+            Challenges.Evaluate(Profile, out ChallengeOutcome jobs);
+            if (jobs.AnythingHappened)
+            {
+                changed = true;
+                if (jobs.JobsClaimed > 0) ChallengeCompleted?.Invoke(jobs);
+                if (jobs.BonusClaimed) AchievementUnlocked?.Invoke(ChallengeCopy.AllThreeToast(jobs));
+            }
 
             // With the economy off there is no level row to show and no XP
             // accrues (LEVELS.md, decisions table, D22). LevelAnnounced is left alone
