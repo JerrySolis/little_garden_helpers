@@ -27,6 +27,13 @@ MonoBehaviour:
     Threshold: 1
     CropId: 
     BadgeStyle: 0
+  - Id: challenge_first
+    Title: First Job Done
+    Description: Finish one of today's jobs.
+    Condition: 11
+    Threshold: 1
+    CropId: 
+    BadgeStyle: 1
   - Id: green-thumb
     Title: Green Thumb
     Description: Water your plants 10 times.
@@ -83,13 +90,6 @@ MonoBehaviour:
     Threshold: 50
     CropId: 
     BadgeStyle: 3
-  - Id: challenge_first
-    Title: First Job Done
-    Description: Finish one of today's jobs.
-    Condition: 11
-    Threshold: 1
-    CropId: 
-    BadgeStyle: 1
   - Id: challenge_ten
     Title: Busy Helper
     Description: Finish ten jobs.
