@@ -17,7 +17,11 @@ namespace LGH.Runtime
     /// to MainMenu. Settings has one further edge: starting a new garden lands
     /// in Garden. Android Back on Garden goes to MainMenu, which is how a child
     /// reaches the Market to sell what they just picked.
-    /// See docs/UI.md §6.1, §6.9, §6.10 and docs/ARCHITECTURE.md §2.2.
+    ///
+    /// ProfilePicker ("Who is playing?") comes before the menu on a cold start
+    /// with two or more gardeners, and from Settings for Switch gardener and
+    /// teacher mode. Its tiles lead to MainMenu; its close disc to Settings.
+    /// See docs/UI.md §6.1, §6.9, §6.10, §6.11 and docs/ARCHITECTURE.md §2.2.
     ///
     /// Append new states; never reorder. Nothing serializes a GameState today,
     /// but the values show up in logs and in anything that reads them by
@@ -33,7 +37,8 @@ namespace LGH.Runtime
         MainMenu,
         Developers,
         Settings,
-        Market
+        Market,
+        ProfilePicker
     }
 
     /// <summary>
@@ -73,10 +78,22 @@ namespace LGH.Runtime
         private readonly List<PlantDefinitionAsset> _orderedAssets = new List<PlantDefinitionAsset>();
         private readonly IClock _clock = new SystemClock();
         private AchievementCatalogueAsset _achievements;
-        private FileSaveStore _store;
+        private ProfileSession _profiles;
         private float _timeSinceAutosave;
 
-        public SaveData Profile { get; private set; }
+        /// <summary>
+        /// The open gardener. Null only while "Who is playing?" is up on a cold
+        /// start with two or more gardeners, or after teacher mode removed the
+        /// open one - saving, autosave and catch-up all do nothing until a pick.
+        /// </summary>
+        public SaveData Profile => _profiles?.Active;
+
+        /// <summary>
+        /// Raised after the open gardener is replaced (a pick) or unloaded (it
+        /// was removed), with the new profile or null. Anything that caches
+        /// something read from the profile must rebind here. docs/UI.md §6.11.
+        /// </summary>
+        public event System.Action<SaveData> ProfileChanged;
 
         /// <summary>What the child is looking at right now.</summary>
         public GameState CurrentState { get; private set; } = GameState.Boot;
@@ -138,15 +155,38 @@ namespace LGH.Runtime
 
             BuildCatalogue();
 
-            // One save per child (docs/PROFILES.md). Until the picker exists this
-            // never asks: an old profile.json is imported as profile #1, the
-            // first profile in §4 order opens, and a fresh install gets
-            // "Gardener" - so Profile is never null after Awake.
-            _store = new FileSaveStore();
-            Profile = _store.LoadStartupProfile(_clock.UtcNowUnix);
-
-            CatchUpAllPlants();
+            // One save per child (docs/PROFILES.md). An old profile.json is
+            // imported first. Zero gardeners creates "Gardener" and one opens
+            // directly, both caught up here; two or more leave Profile null and
+            // GardenScreen puts up "Who is playing?" (UI.md §6.11).
+            _profiles = new ProfileSession(new FileSaveStore(), this);
+            _profiles.Changed += profile => ProfileChanged?.Invoke(profile);
+            _profiles.ColdStart(_clock.UtcNowUnix);
         }
+
+        /// <summary>Every gardener file on the tablet, readable or not, in picker order.</summary>
+        public List<ProfileSummary> ListProfiles() => _profiles.ListProfiles();
+
+        /// <summary>
+        /// Opens a gardener: saves the one that was open to its own file, loads
+        /// this one, catches its plants up, and raises ProfileChanged. False if
+        /// the file will not load; the open gardener then stays open.
+        /// </summary>
+        public bool SelectProfile(string profileId) => _profiles.Select(profileId, _clock.UtcNowUnix);
+
+        /// <summary>Teacher mode: a new, saved gardener. Null if the tablet is full or the name is invalid.</summary>
+        public SaveData CreateProfile(string rawName, string avatarId) =>
+            _profiles.Create(rawName, avatarId, _clock.UtcNowUnix);
+
+        /// <summary>Teacher mode: rename a gardener and change their avatar.</summary>
+        public bool EditProfile(string profileId, string rawName, string avatarId) =>
+            _profiles.Edit(profileId, rawName, avatarId, _clock.UtcNowUnix);
+
+        /// <summary>
+        /// Teacher mode: moves a gardener's files to profiles/removed/. Removing
+        /// the open gardener unloads it and raises ProfileChanged(null).
+        /// </summary>
+        public bool RemoveProfile(string profileId) => _profiles.Remove(profileId, _clock.UtcNowUnix);
 
         /// <summary>
         /// Fills the catalogue from the ResourceSystem, so a crop is added by
@@ -278,21 +318,7 @@ namespace LGH.Runtime
         /// Advances every plant to now. Run on load and whenever the app comes
         /// back to the foreground, which is when a long absence shows up.
         /// </summary>
-        public void CatchUpAllPlants()
-        {
-            long now = _clock.UtcNowUnix;
-
-            foreach (PlantState plant in Profile.Plants)
-            {
-                PlantDefinition definition = DefinitionFor(plant.DefinitionId);
-                if (definition == null)
-                {
-                    Debug.LogWarning($"[Catalogue] Save references unknown plant '{plant.DefinitionId}'; skipping.");
-                    continue;
-                }
-                GrowthSimulator.Advance(plant, definition, now);
-            }
-        }
+        public void CatchUpAllPlants() => _profiles?.CatchUp(_clock.UtcNowUnix);
 
         private void Update()
         {
@@ -320,10 +346,8 @@ namespace LGH.Runtime
             GardenReset?.Invoke();
         }
 
-        public void SaveNow()
-        {
-            if (Profile != null) _store.Save(Profile, _clock.UtcNowUnix);
-        }
+        /// <summary>Writes the open gardener. Does nothing while nobody is open.</summary>
+        public void SaveNow() => _profiles?.Save(_clock.UtcNowUnix);
 
         private void OnApplicationPause(bool paused)
         {

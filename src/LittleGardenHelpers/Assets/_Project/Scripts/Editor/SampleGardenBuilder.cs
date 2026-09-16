@@ -861,11 +861,18 @@ namespace LGH.EditorTools
             FeedbackLayer marketFx = null;
             if (EconomyOn) marketScreen = BuildMarketPanel(canvasRect, out marketFx);
 
-            // One confirmation for both callers, so it is a canvas child after
-            // both panels - a GameObject has one parent. The toast stays last.
+            // "Who is playing?" and teacher mode. After Settings, which opens
+            // it; before the dialog, which draws its remove confirmation over
+            // the gardener card; before the toast. docs/UI.md §6.11.
+            ProfilePickerScreen profilePickerScreen = BuildProfilePickerPanel(canvasRect);
+            WireSettingsToPicker(settingsScreen, profilePickerScreen);
+
+            // One confirmation for every caller, so it is a canvas child after
+            // all of them - a GameObject has one parent. The toast stays last.
             ConfirmDialog confirmDialog = BuildConfirmDialog(canvasRect);
             WireConfirmDialog(settingsScreen, confirmDialog);
             if (marketScreen != null) WireConfirmDialog(marketScreen, confirmDialog);
+            WireConfirmDialog(profilePickerScreen, confirmDialog);
 
             AchievementToast achievementToast = BuildToast(canvasRect);
 
@@ -890,6 +897,7 @@ namespace LGH.EditorTools
             screenSo.FindProperty("settingsScreen").objectReferenceValue = settingsScreen;
             screenSo.FindProperty("marketScreen").objectReferenceValue = marketScreen;
             screenSo.FindProperty("marketFx").objectReferenceValue = marketFx;
+            screenSo.FindProperty("profilePickerScreen").objectReferenceValue = profilePickerScreen;
             screenSo.FindProperty("feedbackLayer").objectReferenceValue = feedbackLayer;
             screenSo.FindProperty("butterfly").objectReferenceValue = butterfly;
 
@@ -2167,18 +2175,20 @@ namespace LGH.EditorTools
         // ---------------------------------------------------------------------
 
         /// <summary>
-        /// The Settings rows, top to bottom, and the only place they are listed.
-        /// Before profiles exist this is two rows; v3 appends "Switch gardener"
-        /// after Sound and "Gardeners" last, and the card grows by itself.
+        /// The Settings rows, top to bottom, and the only place they are listed:
+        /// §6.9's four. The card grows from the count by itself (942 for four).
         /// </summary>
         private static readonly SettingsRowKind[] SettingsRows =
         {
             SettingsRowKind.Sound,
-            SettingsRowKind.NewGarden
+            SettingsRowKind.SwitchGardener,
+            SettingsRowKind.NewGarden,
+            SettingsRowKind.Gardeners
         };
 
         /// <summary>
-        /// Mute and "Start a new garden", with the game's one confirmation.
+        /// Mute, Switch gardener, "Start a new garden" with the shared
+        /// confirmation, and the teacher's Gardeners row behind a 2000 ms hold.
         /// docs/UI.md §6.9.
         ///
         /// Title, subtitle, close disc and row are the badge cabinet's, so the
@@ -2253,6 +2263,10 @@ namespace LGH.EditorTools
             so.FindProperty("soundOnSprite").objectReferenceValue = ArtPack.Load("btn_sound_on");
             so.FindProperty("soundOffSprite").objectReferenceValue = ArtPack.Load("btn_sound_off");
             so.FindProperty("newGardenSprite").objectReferenceValue = ArtPack.Load("hint_plant");
+            so.FindProperty("lockedSprite").objectReferenceValue = ArtPack.Load("btn_locked");
+            so.FindProperty("meterFrameSprite").objectReferenceValue = ArtPack.Load("meter_frame");
+            so.FindProperty("meterFillSprite").objectReferenceValue = ArtPack.Load("meter_fill_growth");
+            FillAvatarSprites(so.FindProperty("avatarSprites"));
 
             SerializedProperty rows = so.FindProperty("rows");
             rows.arraySize = SettingsRows.Length;
@@ -2265,6 +2279,262 @@ namespace LGH.EditorTools
 
             backdrop.gameObject.SetActive(false);
             return screen;
+        }
+
+        private static void WireSettingsToPicker(SettingsScreen settings, ProfilePickerScreen picker)
+        {
+            var so = new SerializedObject(settings);
+            so.FindProperty("profilePicker").objectReferenceValue = picker;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>PROFILES.md §6's eight, in LGH.Core's AvatarAssignment.List order, for a runtime lookup by id.</summary>
+        private static void FillAvatarSprites(SerializedProperty property)
+        {
+            IReadOnlyList<string> avatars = LGH.Core.AvatarAssignment.List;
+            property.arraySize = avatars.Count;
+
+            for (int i = 0; i < avatars.Count; i++)
+            {
+                property.GetArrayElementAtIndex(i).objectReferenceValue = ArtPack.Load(avatars[i]);
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // Profile picker
+        // ---------------------------------------------------------------------
+
+        /// <summary>
+        /// "Who is playing?", teacher mode, and the gardener card. docs/UI.md
+        /// §6.11. Only the frame is built here; ProfilePickerScreen builds the
+        /// tiles and avatar cells, sizes the card from the gardener count and
+        /// switches between child and teacher faces.
+        ///
+        /// Card 960 x (340 + grid) in child mode, (504 + grid) in teacher mode;
+        /// built at the eight-gardener child height, 1572:
+        ///
+        ///     0 ..   34   card margin
+        ///    34 ..  114   Title              80
+        ///   132 ..  188   Subtitle           56   (teacher: 132..180, Label 32)
+        ///   212 .. 1444   ProfileGrid      1232   4 x 296 + 3 x 16
+        ///  1476 .. 1532   Help               56   child only; bottom-anchored
+        ///  1532 .. 1572   card margin        40
+        ///
+        /// Teacher mode keeps the grid and adds, bottom-anchored, Status (48,
+        /// 212 up) and Done (140, 40 up), so the card is 1736 at eight slots.
+        ///
+        /// The gardener card is top-anchored at 80 from the screen's top, so the
+        /// name field (224..344) stays above an Android soft keyboard, which
+        /// does not lift the canvas. 860 x 1128 when editing, 940 when new:
+        ///
+        ///     0 ..   40   card margin
+        ///    40 ..  120   Title              80
+        ///   144 ..  264   NameField         120
+        ///   272 ..  312   Hint               40
+        ///   344 ..  720   AvatarGrid        376   2 x 180 + 16
+        ///   760 ..  900   SaveButton        140
+        ///   956 .. 1088   RemoveButton      132
+        ///  1088 .. 1128   card margin        40
+        ///
+        /// The remove confirmation is the shared canvas-level ConfirmDialog.
+        /// </summary>
+        private static ProfilePickerScreen BuildProfilePickerPanel(RectTransform canvasRect)
+        {
+            Image backdrop = MakeImage("ProfilePickerPanel", canvasRect, Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero, stretch: true);
+            backdrop.sprite = ArtPack.Load("white");
+            backdrop.color = new Color(0.10f, 0.16f, 0.12f, 0.55f);
+            backdrop.raycastTarget = true;
+
+            Image card = MakeImage("Card", backdrop.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(960, ProfilePickerScreen.CardHeightFor(8, teacher: false)));
+            card.sprite = ArtPack.Load("panel_cream");
+            card.type = Image.Type.Sliced;
+
+            RectTransform cardRect = card.rectTransform;
+            Vector2 top = new Vector2(0.5f, 1f);
+            Vector2 bottom = new Vector2(0.5f, 0f);
+
+            TMP_Text title = MakeLabel("Title", cardRect, top, top,
+                new Vector2(0, -74), new Vector2(620, 80), 56, TextAlignmentOptions.Center);
+            title.text = "Who is playing?";
+            title.color = Ink;
+
+            TMP_Text subtitle = MakeLabel("Subtitle", cardRect, top, top,
+                new Vector2(0, -160), new Vector2(720, 56), 40, TextAlignmentOptions.Center);
+            subtitle.text = "Tap your picture.";
+            subtitle.color = Ink;
+
+            Button close = MakeButton("CloseButton", cardRect, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-72, -72), new Vector2(120, 120), "btn_close", null, 0);
+            close.image.type = Image.Type.Simple;
+            close.image.preserveAspect = true;
+
+            // UpperLeft, not MakeGrid's UpperCenter: an odd last tile stays under
+            // the left column instead of jumping when the next child is added.
+            RectTransform profileGrid = MakeGrid("ProfileGrid", cardRect, new Vector2(0, -212),
+                new Vector2(880, ProfilePickerScreen.GridHeightFor(8)), new Vector2(432, 296), new Vector2(16, 16), 2);
+            var gridLayout = profileGrid.GetComponent<GridLayoutGroup>();
+            gridLayout.startCorner = GridLayoutGroup.Corner.UpperLeft;
+            gridLayout.childAlignment = TextAnchor.UpperLeft;
+            CanvasGroup gridGroup = profileGrid.gameObject.AddComponent<CanvasGroup>();
+
+            // Bottom-anchored, pivot at the bottom: MakeLabel centres its pivot,
+            // so the band's centre is given instead.
+            TMP_Text help = MakeLabel("Help", cardRect, bottom, bottom,
+                new Vector2(0, 40 + 28), new Vector2(800, 56), 40, TextAlignmentOptions.Center);
+            help.text = "Not here? Ask your teacher.";
+            help.color = MutedInk;
+
+            TMP_Text status = MakeLabel("Status", cardRect, bottom, bottom,
+                new Vector2(0, 212 + 24), new Vector2(800, 48), 32, TextAlignmentOptions.Center);
+            status.color = MutedInk;
+            status.gameObject.SetActive(false);
+
+            Button done = MakeButton("DoneButton", cardRect, bottom, bottom,
+                new Vector2(0, 40 + 70), new Vector2(560, 140), "button_green", "Done", 48);
+            AddButtonGlyph(done, "btn_confirm", new Vector2(148, 16), new Vector2(-32, -16),
+                glyphSize: 84, glyphX: 86);
+            done.gameObject.SetActive(false);
+
+            // --- The gardener card, its own inert backdrop over the picker card.
+            Image gardenerPanel = MakeImage("GardenerPanel", backdrop.rectTransform, Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero, stretch: true);
+            gardenerPanel.sprite = ArtPack.Load("white");
+            gardenerPanel.color = new Color(0.10f, 0.16f, 0.12f, 0.55f);
+            gardenerPanel.raycastTarget = true;
+
+            Image gardenerCard = MakeImage("Card", gardenerPanel.rectTransform, top, top,
+                new Vector2(0, -80), new Vector2(860, ProfilePickerScreen.EditCardHeight), pivotY: 1f);
+            gardenerCard.sprite = ArtPack.Load("panel_cream");
+            gardenerCard.type = Image.Type.Sliced;
+            RectTransform editRect = gardenerCard.rectTransform;
+
+            TMP_Text gardenerTitle = MakeLabel("Title", editRect, top, top,
+                new Vector2(0, -80), new Vector2(620, 80), 56, TextAlignmentOptions.Center);
+            gardenerTitle.text = "Change gardener";
+            gardenerTitle.color = Ink;
+
+            Button gardenerClose = MakeButton("CloseButton", editRect, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-72, -72), new Vector2(120, 120), "btn_close", null, 0);
+            gardenerClose.image.type = Image.Type.Simple;
+            gardenerClose.image.preserveAspect = true;
+
+            TMP_InputField nameField = BuildNameField(editRect);
+
+            TMP_Text hint = MakeLabel("Hint", editRect, top, top,
+                new Vector2(0, -272 - 20), new Vector2(780, 40), 32, TextAlignmentOptions.Left);
+            hint.text = "1 to 14 letters. Two can share a name.";
+            hint.color = MutedInk;
+
+            RectTransform avatarGrid = MakeGrid("AvatarGrid", editRect, new Vector2(0, -344),
+                new Vector2(768, 376), new Vector2(180, 180), new Vector2(16, 16), 4);
+
+            Button save = MakeButton("SaveButton", editRect, top, top,
+                new Vector2(0, -760 - 70), new Vector2(560, 140), "button_green", "Save", 48);
+            AddButtonGlyph(save, "btn_confirm", new Vector2(148, 16), new Vector2(-32, -16),
+                glyphSize: 84, glyphX: 86);
+
+            Button remove = MakeButton("RemoveButton", editRect, top, top,
+                new Vector2(0, -956 - 66), new Vector2(560, 132), "button_orange", "Remove", 40);
+            AddButtonGlyph(remove, "mark_wrong", new Vector2(148, 14), new Vector2(-32, -14),
+                glyphSize: 84, glyphX: 86);
+
+            var screen = backdrop.gameObject.AddComponent<ProfilePickerScreen>();
+            var so = new SerializedObject(screen);
+            so.FindProperty("panel").objectReferenceValue = backdrop.gameObject;
+            so.FindProperty("card").objectReferenceValue = cardRect;
+            so.FindProperty("titleLabel").objectReferenceValue = title;
+            so.FindProperty("subtitleLabel").objectReferenceValue = subtitle;
+            so.FindProperty("closeButton").objectReferenceValue = close;
+            so.FindProperty("grid").objectReferenceValue = profileGrid;
+            so.FindProperty("gridGroup").objectReferenceValue = gridGroup;
+            so.FindProperty("helpLabel").objectReferenceValue = help;
+            so.FindProperty("statusLabel").objectReferenceValue = status;
+            so.FindProperty("doneButton").objectReferenceValue = done;
+            so.FindProperty("gardenerPanel").objectReferenceValue = gardenerPanel.gameObject;
+            so.FindProperty("gardenerCard").objectReferenceValue = editRect;
+            so.FindProperty("gardenerTitle").objectReferenceValue = gardenerTitle;
+            so.FindProperty("gardenerCloseButton").objectReferenceValue = gardenerClose;
+            so.FindProperty("nameField").objectReferenceValue = nameField;
+            so.FindProperty("hintLabel").objectReferenceValue = hint;
+            so.FindProperty("avatarGrid").objectReferenceValue = avatarGrid;
+            so.FindProperty("saveButton").objectReferenceValue = save;
+            so.FindProperty("removeButton").objectReferenceValue = remove;
+            so.FindProperty("tileSprite").objectReferenceValue = ArtPack.Load("button_cream");
+            so.FindProperty("pickedTileSprite").objectReferenceValue = ArtPack.Load("button_green");
+            so.FindProperty("tickSprite").objectReferenceValue = ArtPack.Load("mark_correct");
+            so.FindProperty("lockedSprite").objectReferenceValue = ArtPack.Load("btn_locked");
+            so.FindProperty("addSprite").objectReferenceValue = ArtPack.Load("hint_plant");
+            so.FindProperty("removeGlyph").objectReferenceValue = ArtPack.Load("mark_wrong");
+            FillAvatarSprites(so.FindProperty("avatarSprites"));
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            gardenerPanel.gameObject.SetActive(false);
+            backdrop.gameObject.SetActive(false);
+            return screen;
+        }
+
+        /// <summary>
+        /// The one keyboard in the game, used only by a teacher. 780 x 120,
+        /// button_cream at ppuM 2, typed text at Heading 48 inset (32, 16).
+        ///
+        /// Standard content type: Name or Alphanumeric would filter the digits,
+        /// periods and apostrophes PROFILES.md §5 allows, and fight the Core
+        /// rule that Save applies. shouldHideMobileInput is false, so Android's
+        /// own strip above the keyboard is the fallback if a device covers the
+        /// field anyway. Nothing listens to onSubmit but a release: Save is the
+        /// only commit. In the editor and on Windows the physical keyboard types
+        /// into the same field.
+        /// </summary>
+        private static TMP_InputField BuildNameField(RectTransform editRect)
+        {
+            Vector2 top = new Vector2(0.5f, 1f);
+            Image background = MakeImage("NameField", editRect, top, top,
+                new Vector2(0, -144), new Vector2(780, 120), pivotY: 1f);
+            background.sprite = ArtPack.Load("button_cream");
+            background.type = Image.Type.Sliced;
+            background.pixelsPerUnitMultiplier = 2f;
+
+            var areaGo = new GameObject("Text Area", typeof(RectTransform), typeof(RectMask2D));
+            RectTransform area = areaGo.GetComponent<RectTransform>();
+            area.SetParent(background.rectTransform, false);
+            area.anchorMin = Vector2.zero;
+            area.anchorMax = Vector2.one;
+            area.offsetMin = new Vector2(32, 16);
+            area.offsetMax = new Vector2(-32, -16);
+
+            TMP_Text placeholder = MakeLabel("Placeholder", area, Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero, 48, TextAlignmentOptions.Left);
+            placeholder.rectTransform.offsetMin = Vector2.zero;
+            placeholder.rectTransform.offsetMax = Vector2.zero;
+            placeholder.text = "Type a name";
+            placeholder.color = MutedInk;
+
+            TMP_Text text = MakeLabel("Text", area, Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero, 48, TextAlignmentOptions.Left);
+            text.rectTransform.offsetMin = Vector2.zero;
+            text.rectTransform.offsetMax = Vector2.zero;
+            text.color = Ink;
+
+            var field = background.gameObject.AddComponent<TMP_InputField>();
+            field.targetGraphic = background;
+            field.transition = Selectable.Transition.None;
+            field.textViewport = area;
+            field.textComponent = text;
+            field.placeholder = placeholder;
+            field.contentType = TMP_InputField.ContentType.Standard;
+            field.lineType = TMP_InputField.LineType.SingleLine;
+            field.characterLimit = LGH.Core.ProfileNames.MaxLength;
+            field.richText = false;
+
+            // Not through the property: off Android and iOS its setter forces
+            // true, so in the editor that runs this builder it would silently
+            // save the opposite of what the gardener card needs.
+            var fieldSo = new SerializedObject(field);
+            fieldSo.FindProperty("m_HideMobileInput").boolValue = false;
+            fieldSo.ApplyModifiedPropertiesWithoutUndo();
+            return field;
         }
 
         // ---------------------------------------------------------------------

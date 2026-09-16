@@ -35,10 +35,11 @@ namespace LGH.Runtime
         private string ProfileFile(string name) => Path.Combine(ProfilesDirectory, name);
 
         /// <summary>
-        /// What GameManager calls once, in Awake, until the picker exists:
-        /// import a pre-v4 profile.json if there is one, then open the first
-        /// readable profile in PROFILES.md §4 order, or create profile #1
-        /// ("Gardener", reward_star) if none can be opened. Never returns null.
+        /// Startup with no picker: import a pre-v4 profile.json if there is
+        /// one, then open the first readable profile in PROFILES.md §4 order,
+        /// or create profile #1 ("Gardener", reward_star) if none can be
+        /// opened. Never returns null. The game itself starts through
+        /// <see cref="ProfileSession.ColdStart"/>, which asks at two or more.
         /// </summary>
         public SaveData LoadStartupProfile(long nowUnix)
         {
@@ -93,8 +94,6 @@ namespace LGH.Runtime
         /// <summary>A new, saved profile with the first avatar nobody on the tablet holds.</summary>
         public SaveData CreateProfile(string playerName, long nowUnix, IReadOnlyList<ProfileSummary> existing)
         {
-            SaveData profile = SaveData.NewProfile(ProfileNames.NormalizeOrDefault(playerName), nowUnix);
-
             var taken = new List<string>();
             if (existing != null)
             {
@@ -103,10 +102,57 @@ namespace LGH.Runtime
                     if (summary != null && summary.Readable) taken.Add(summary.AvatarId);
                 }
             }
-            profile.AvatarId = AvatarAssignment.FirstFree(taken);
+
+            return CreateProfile(playerName, AvatarAssignment.FirstFree(taken), nowUnix);
+        }
+
+        /// <summary>A new, saved profile with the avatar the teacher chose on the gardener card.</summary>
+        public SaveData CreateProfile(string playerName, string avatarId, long nowUnix)
+        {
+            SaveData profile = SaveData.NewProfile(ProfileNames.NormalizeOrDefault(playerName), nowUnix);
+            profile.AvatarId = avatarId;
 
             Save(profile, nowUnix);
             return profile;
+        }
+
+        /// <summary>
+        /// Teacher mode's Remove: moves profiles/&lt;id&gt;.json and its backup
+        /// into profiles/removed/, never deleting either (FEATURE_ISSUES D24.2).
+        /// A name already taken there gets the time as a suffix, so removing a
+        /// restored profile again never overwrites the first copy. The backup
+        /// moves first and the live file last: the live move is the commit, and
+        /// a run killed before it leaves the gardener on the tablet.
+        /// </summary>
+        public bool RemoveProfile(string profileId, long nowUnix)
+        {
+            if (!ProfileFiles.IsValidId(profileId)) return false;
+            if (!File.Exists(ProfileFile(ProfileFiles.FileNameFor(profileId)))) return false;
+
+            try
+            {
+                string removed = Path.Combine(ProfilesDirectory, ProfileFiles.RemovedDirectoryName);
+                Directory.CreateDirectory(removed);
+
+                MoveInto(removed, ProfileFiles.TempNameFor(profileId), nowUnix);
+                MoveInto(removed, ProfileFiles.BackupNameFor(profileId), nowUnix);
+                MoveInto(removed, ProfileFiles.FileNameFor(profileId), nowUnix);
+                return true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[Save] Could not move profile {profileId} to {ProfileFiles.RemovedDirectoryName}/: {e.Message}");
+                return false;
+            }
+        }
+
+        private void MoveInto(string directory, string fileName, long nowUnix)
+        {
+            string from = ProfileFile(fileName);
+            if (!File.Exists(from)) return;
+
+            string target = ProfileFiles.ArchiveNameFor(fileName, File.Exists(Path.Combine(directory, fileName)), nowUnix);
+            File.Move(from, Path.Combine(directory, target));
         }
 
         /// <summary>Writes the profile to profiles/&lt;ProfileId&gt;.json atomically, keeping the previous file as .bak.json.</summary>

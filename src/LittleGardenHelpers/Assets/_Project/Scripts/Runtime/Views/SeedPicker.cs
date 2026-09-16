@@ -164,6 +164,25 @@ namespace LGH.Runtime
             _marks.Add(markGo);
         }
 
+        /// <summary>The cell for this crop id, or -1. Used to restore a gardener's last seed.</summary>
+        public int IndexOf(string seedId) => _ids.IndexOf(seedId ?? "");
+
+        /// <summary>
+        /// No packet chosen. What the garden shows behind "Who is playing?",
+        /// where there is no gardener yet whose seed it could be (UI.md §6.11).
+        /// </summary>
+        public void ClearSelection()
+        {
+            _selected = -1;
+
+            for (int i = 0; i < _cells.Count; i++)
+            {
+                if (_cells[i] != null) _cells[i].transform.localScale = Vector3.one;
+                if (_backgrounds[i] != null) _backgrounds[i].sprite = cellSprite;
+                if (_marks[i] != null) _marks[i].SetActive(false);
+            }
+        }
+
         public void Select(int index, bool notify = true)
         {
             if (index < 0 || index >= _cells.Count) return;

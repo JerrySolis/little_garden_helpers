@@ -8,19 +8,22 @@ using UnityEngine.UI;
 namespace LGH.Runtime
 {
     /// <summary>
-    /// What a Settings row does. Rows are appended, never reordered - the
-    /// profile rows ("Switch gardener", the "Gardeners" hold gate) arrive with
-    /// v3 as two more values here and two more cases below. docs/UI.md §6.9.
+    /// What a Settings row does. Values are appended, never reordered; the
+    /// order rows appear on the card is SampleGardenBuilder.SettingsRows.
+    /// docs/UI.md §6.9.
     /// </summary>
     public enum SettingsRowKind
     {
         Sound,
-        NewGarden
+        NewGarden,
+        SwitchGardener,
+        Gardeners
     }
 
     /// <summary>
-    /// The Settings card: mute, and "Start a new garden" behind the shared
-    /// <see cref="ConfirmDialog"/>. Opened from the menu, so both exits go back
+    /// The Settings card: mute, Switch gardener, "Start a new garden" behind
+    /// the shared <see cref="ConfirmDialog"/>, and the teacher's "Gardeners"
+    /// behind a 2000 ms hold. Opened from the menu, so both exits go back
     /// to MainMenu - the same edge as <see cref="DevelopersScreen"/>, and the
     /// same way to get it wrong.
     ///
@@ -54,6 +57,17 @@ namespace LGH.Runtime
         [SerializeField] private Sprite soundOffSprite;
         [SerializeField] private Sprite newGardenSprite;
 
+        [Tooltip("The eight avatars, in AvatarAssignment.List order. Switch gardener's glyph is the child's own.")]
+        [SerializeField] private Sprite[] avatarSprites;
+
+        [SerializeField] private Sprite lockedSprite;
+        [SerializeField] private Sprite meterFrameSprite;
+        [SerializeField] private Sprite meterFillSprite;
+
+        [Header("Gardeners")]
+        [Tooltip("Where Switch gardener and the Gardeners hold lead. docs/UI.md §6.11.")]
+        [SerializeField] private ProfilePickerScreen profilePicker;
+
         [Header("Confirmation")]
         [Tooltip("The canvas-level dialog shared with the Market. docs/UI.md §6.10.")]
         [SerializeField] private ConfirmDialog confirmDialog;
@@ -77,6 +91,10 @@ namespace LGH.Runtime
         private const string KeepLabel = "Keep my garden";
         private const string StartLabel = "Start again";
         private const string NothingToClear = "Nothing to clear yet.";
+        private const string HoldToOpen = "Hold to open.";
+
+        /// <summary>The teacher gate. docs/UI.md §6.9: 2000, not 3000, and linear.</summary>
+        public const float GateSeconds = 2f;
 
         // The art pack's ink, #3A3226. Kept in step with SampleGardenBuilder,
         // SeedPicker, AchievementsScreen, ProgressScreen, MainMenuScreen and
@@ -90,6 +108,7 @@ namespace LGH.Runtime
             public RectTransform Rect;
             public Image Icon;
             public TMP_Text Detail;
+            public HoldGate Gate;
         }
 
         private readonly List<Row> _rows = new List<Row>();
@@ -157,6 +176,7 @@ namespace LGH.Runtime
                 // Rows are built once, so a Hide during a bounce would
                 // otherwise leave one stuck at 1.06 on the next open.
                 row.Rect.localScale = Vector3.one;
+                if (row.Gate != null) row.Gate.Cancel();
 
                 switch (row.Kind)
                 {
@@ -168,8 +188,22 @@ namespace LGH.Runtime
                     case SettingsRowKind.NewGarden:
                         row.Detail.text = GardenIsEmpty() ? NothingToClear : ResetPromise;
                         break;
+                    case SettingsRowKind.SwitchGardener:
+                        SaveData profile = GameManager.Instance != null ? GameManager.Instance.Profile : null;
+                        row.Icon.sprite = AvatarSprite(profile != null ? profile.AvatarId : "");
+                        row.Detail.text = profile != null ? profile.PlayerName : "";
+                        break;
                 }
             }
+        }
+
+        /// <summary>The pack sprite for an avatar id; the first avatar for an empty or unknown one.</summary>
+        private Sprite AvatarSprite(string avatarId)
+        {
+            if (avatarSprites == null || avatarSprites.Length == 0) return null;
+
+            int index = AvatarAssignment.IndexOf(AvatarAssignment.Resolve(avatarId, 0));
+            return avatarSprites[Mathf.Clamp(index, 0, avatarSprites.Length - 1)];
         }
 
         private void OnRowTapped(Row row)
@@ -198,7 +232,30 @@ namespace LGH.Runtime
                     AudioManager.Play(SoundId.UiPanel);
                     SetConfirmOpen(true);
                     break;
+
+                // Non-destructive and child-safe, so no gate: it opens the
+                // picker at any gardener count. docs/UI.md §6.9 row 2.
+                case SettingsRowKind.SwitchGardener:
+                    AudioManager.Play(SoundId.UiPanel);
+                    OpenPicker(ProfilePickerMode.SwitchGardener);
+                    break;
             }
+        }
+
+        /// <summary>The hold completed: the teacher's add, rename and remove. §6.9 "Full".</summary>
+        private void OnGateOpened()
+        {
+            AudioManager.Play(SoundId.UiConfirm);
+            OpenPicker(ProfilePickerMode.Teacher);
+        }
+
+        private void OpenPicker(ProfilePickerMode mode)
+        {
+            GameManager game = GameManager.Instance;
+            if (profilePicker == null || game == null) return;
+
+            profilePicker.Request(mode);
+            game.GoTo(GameState.ProfilePicker);
         }
 
         private static bool GardenIsEmpty()
@@ -219,7 +276,8 @@ namespace LGH.Runtime
 
             // The name gets its own line; with no name the dialog leaves the
             // empty line out, so the body reads exactly as it always has.
-            string name = GameManager.Instance != null ? GameManager.Instance.Profile.PlayerName : "";
+            SaveData profile = GameManager.Instance != null ? GameManager.Instance.Profile : null;
+            string name = profile != null ? profile.PlayerName : "";
             confirmDialog.Show(ConfirmTitle, name, ConfirmLine, ResetPromise,
                 KeepLabel, StartLabel, newGardenSprite, StartNewGarden);
         }
@@ -287,9 +345,25 @@ namespace LGH.Runtime
                     title.text = "Start a new garden";
                     icon.sprite = newGardenSprite;
                     break;
+                case SettingsRowKind.SwitchGardener:
+                    title.text = "Switch gardener";
+                    break;
+                case SettingsRowKind.Gardeners:
+                    title.text = "Gardeners";
+                    icon.sprite = lockedSprite;
+                    detail.text = HoldToOpen;
+                    break;
             }
 
             var row = new Row { Kind = kind, Rect = rect, Icon = icon, Detail = detail };
+
+            // The hold row is not a Button: a tap, or a hold let go early, must
+            // do nothing and make no sound, or the gate becomes a toy. §6.9.
+            if (kind == SettingsRowKind.Gardeners)
+            {
+                row.Gate = BuildGate(rowGo, rect, detail);
+                return row;
+            }
 
             // Never interactable = false, including on an empty garden: every
             // tap gets an answer inside 100 ms. docs/UI.md §2 and §6.9.
@@ -299,6 +373,46 @@ namespace LGH.Runtime
             button.onClick.AddListener(() => OnRowTapped(row));
 
             return row;
+        }
+
+        /// <summary>
+        /// The meter in the row's own Detail band: HoldTrack at (132, -28), 208
+        /// x 52 - 4:1, because a Filled image does not slice and any other ratio
+        /// squashes the caps - with HoldFill filling it left to right. §6.9.
+        /// </summary>
+        private HoldGate BuildGate(GameObject rowGo, RectTransform rect, TMP_Text detail)
+        {
+            var trackGo = new GameObject("HoldTrack", typeof(RectTransform), typeof(Image));
+            RectTransform trackRect = trackGo.GetComponent<RectTransform>();
+            trackRect.SetParent(rect, false);
+            trackRect.anchorMin = new Vector2(0f, 0.5f);
+            trackRect.anchorMax = new Vector2(0f, 0.5f);
+            trackRect.pivot = new Vector2(0f, 0.5f);
+            trackRect.anchoredPosition = new Vector2(132, -28);
+            trackRect.sizeDelta = new Vector2(208, 52);
+
+            Image track = trackGo.GetComponent<Image>();
+            track.sprite = meterFrameSprite;
+            track.raycastTarget = false;
+
+            var fillGo = new GameObject("HoldFill", typeof(RectTransform), typeof(Image));
+            RectTransform fillRect = fillGo.GetComponent<RectTransform>();
+            fillRect.SetParent(trackRect, false);
+            fillRect.anchorMin = Vector2.zero;
+            fillRect.anchorMax = Vector2.one;
+            fillRect.offsetMin = Vector2.zero;
+            fillRect.offsetMax = Vector2.zero;
+
+            Image fill = fillGo.GetComponent<Image>();
+            fill.sprite = meterFillSprite;
+            fill.type = Image.Type.Filled;
+            fill.fillMethod = Image.FillMethod.Horizontal;
+            fill.fillOrigin = (int)Image.OriginHorizontal.Left;
+            fill.raycastTarget = false;
+
+            var gate = rowGo.AddComponent<HoldGate>();
+            gate.Initialise(trackGo, fill, detail.gameObject, GateSeconds, OnGateOpened);
+            return gate;
         }
 
         /// <summary>
