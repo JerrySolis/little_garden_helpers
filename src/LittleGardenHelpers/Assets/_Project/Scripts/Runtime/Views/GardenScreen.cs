@@ -92,6 +92,13 @@ namespace LGH.Runtime
         private GameManager _game;
         private float _messageTimer;
 
+        /// <summary>
+        /// Jobs finished while a panel was open, waiting for the garden to come
+        /// back. Default - nothing claimed - is the empty state, which is what
+        /// AnythingHappened already reads.
+        /// </summary>
+        private ChallengeOutcome _pendingJob;
+
         private void Start()
         {
             // GameManager loads the profile in Awake, so read it in Start to
@@ -218,6 +225,12 @@ namespace LGH.Runtime
         {
             if (achievementToast != null) achievementToast.Clear();
 
+            // Before the CheckAchievements below, not after: one gardener's
+            // held line must never reach the next, and that call can claim a
+            // job for the gardener arriving. Same reason the toast queue is
+            // cleared on the line above.
+            _pendingJob = default;
+
             if (profile == null)
             {
                 if (seedPicker != null) seedPicker.ClearSelection();
@@ -263,6 +276,7 @@ namespace LGH.Runtime
                 // drawing what it deleted. docs/UI.md §6.9.
                 case GameState.Garden:
                     RefreshAll();
+                    ShowPendingJob();
                     break;
                 case GameState.Quiz:
                     OpenQuiz();
@@ -296,18 +310,50 @@ namespace LGH.Runtime
 
         private void OnGardenReset()
         {
+            // "Start a new garden" is the one message that must not be talked
+            // over, and a job finished before the reset is not what the child
+            // just asked about.
+            _pendingJob = default;
+
             RefreshAll();
             ShowMessage("Your garden is ready for new seeds!");
+        }
+
+        /// <summary>
+        /// Says what was earned behind a panel, now that the garden is back.
+        /// The message gets its full two seconds because the timer only starts
+        /// here, and it is not stale: it names a payout that is still true and
+        /// still on the HUD the child is looking at.
+        /// </summary>
+        private void ShowPendingJob()
+        {
+            if (!_pendingJob.AnythingHappened) return;
+
+            ShowMessage(ChallengeCopy.JobDone(_pendingJob));
+            _pendingJob = default;
         }
 
         /// <summary>
         /// "Job done! +15 points and 1 coin". The message line, not a toast:
         /// the toast belongs to the third job of the day, which the badge queue
         /// shows on its own.
+        ///
+        /// A job can finish behind an open panel - the quiz is one of the three
+        /// slots, so a quiz_1 day ends exactly that way - and the message line
+        /// sits at the bottom of the garden under the panel's dimmer, where its
+        /// two seconds run out unread. On the third job the bonus toast still
+        /// fires, but on the first or second nothing does and the child is paid
+        /// with no feedback at all. So the line is held and shown on the way
+        /// back to the garden.
+        ///
+        /// The HUD is refreshed either way: the counters have to be right the
+        /// moment the panel closes, whether or not anything is said.
         /// </summary>
         private void OnChallengeCompleted(ChallengeOutcome outcome)
         {
-            ShowMessage(ChallengeCopy.JobDone(outcome));
+            if (_game.CurrentState == GameState.Garden) ShowMessage(ChallengeCopy.JobDone(outcome));
+            else _pendingJob = _pendingJob.Plus(outcome);
+
             RefreshHud();
         }
 

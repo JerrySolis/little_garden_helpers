@@ -61,6 +61,26 @@ namespace LGH.Core
         }
 
         public bool AnythingHappened => JobsClaimed > 0 || BonusClaimed;
+
+        /// <summary>
+        /// Two outcomes added together, for a screen that has to hold one back
+        /// and may be handed a second before it can show either - a job finished
+        /// behind an open panel (docs/GROWTH.md §8.2). Adding rather than
+        /// replacing is what keeps the held line honest: two jobs claimed on two
+        /// calls read as "2 jobs done!" and pay what both paid.
+        ///
+        /// The higher streak wins, not the later one: an outcome that claimed no
+        /// job carries StreakDays 0, and that must never lower a real streak.
+        /// </summary>
+        public ChallengeOutcome Plus(ChallengeOutcome later) =>
+            new ChallengeOutcome(
+                JobsClaimed + later.JobsClaimed,
+                new Reward { Points = JobReward.Points + later.JobReward.Points,
+                             Coins = JobReward.Coins + later.JobReward.Coins },
+                BonusClaimed || later.BonusClaimed,
+                new Reward { Points = BonusReward.Points + later.BonusReward.Points,
+                             Coins = BonusReward.Coins + later.BonusReward.Coins },
+                later.StreakDays > StreakDays ? later.StreakDays : StreakDays);
     }
 
     /// <summary>

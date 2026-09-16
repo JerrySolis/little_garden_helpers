@@ -89,6 +89,57 @@ namespace LGH.Tests
         }
 
         /// <summary>
+        /// GardenScreen holds a job's message while a panel is open and adds to
+        /// it if a second lands before the garden comes back. Two single-job
+        /// outcomes must read as two jobs and pay what both paid; replacing the
+        /// first would tell the child they earned half of what they did.
+        /// </summary>
+        [Test]
+        public void Plus_AddsTwoClaimsInsteadOfReplacingThem()
+        {
+            SaveData profile = Today();
+
+            profile.Stats.Watered += 10;
+            Challenges.Evaluate(profile, out ChallengeOutcome first);
+
+            profile.Stats.Weeded += 10;
+            Challenges.Evaluate(profile, out ChallengeOutcome second);
+
+            ChallengeOutcome held = first.Plus(second);
+
+            Assert.AreEqual(2, held.JobsClaimed);
+            Assert.AreEqual(2 * RewardCalculator.PointsPerChallenge, held.JobReward.Points);
+            Assert.AreEqual(2 * RewardCalculator.CoinsPerChallenge, held.JobReward.Coins);
+            StringAssert.StartsWith("2 jobs done!", ChallengeCopy.JobDone(held));
+        }
+
+        [Test]
+        public void Plus_OntoNothing_IsTheOutcomeItself()
+        {
+            var one = new ChallengeOutcome(1, RewardCalculator.ForChallenge(), false, Reward.None, 0);
+            ChallengeOutcome held = default(ChallengeOutcome).Plus(one);
+
+            Assert.IsFalse(default(ChallengeOutcome).AnythingHappened, "default is the empty state");
+            Assert.AreEqual(1, held.JobsClaimed);
+            Assert.AreEqual(ChallengeCopy.JobDone(one), ChallengeCopy.JobDone(held));
+        }
+
+        [Test]
+        public void Plus_KeepsTheBonusAndTheHigherStreak()
+        {
+            var jobOnly = new ChallengeOutcome(1, RewardCalculator.ForChallenge(), false, Reward.None, 0);
+            var withBonus = new ChallengeOutcome(1, RewardCalculator.ForChallenge(), true,
+                RewardCalculator.ForAllChallenges(), 4);
+
+            ChallengeOutcome held = jobOnly.Plus(withBonus);
+
+            Assert.IsTrue(held.BonusClaimed);
+            Assert.AreEqual(RewardCalculator.AllChallengesBonusPoints, held.BonusReward.Points);
+            Assert.AreEqual(4, held.StreakDays);
+            Assert.AreEqual(4, withBonus.Plus(jobOnly).StreakDays, "a later zero never lowers the streak");
+        }
+
+        /// <summary>
         /// The reason GameManager.CheckAchievements evaluates the jobs BEFORE the
         /// badges: challenge_first reads Stats.ChallengesCompleted, so the other
         /// order leaves it locked until the next tap.
