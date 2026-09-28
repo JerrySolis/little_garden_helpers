@@ -184,8 +184,51 @@ arrive with extras this game never uses, and they have been removed:
 `analytics`, `purchasing`, `ai.navigation`, `multiplayer.center`,
 `xr.legacyinputhelpers` and `microsoft.gdk` (Xbox tooling).
 
-Kept: `2d.*`, `ugui`, `inputsystem`, `render-pipelines.universal`,
-`test-framework`, `timeline` and `ide.visualstudio`.
+A second pass on 2026-09-17 removed 26 more entries — the built-in engine
+modules and sprite importers a 2D game never touches. Nothing under `Assets/`
+references any of them (checked by grepping every C# file for the module's API,
+and every scene and prefab for its components), and the EditMode suite passed at
+539/539 both before and after:
+
+- **3D-only modules:** `terrain`, `terrainphysics`, `vehicles`, `cloth`,
+  `tetgen`, `umbra`, `wind`, `ai`. The `NavMeshSettings` block in every `.unity`
+  file is scene-format boilerplate Unity writes whether or not the AI module is
+  installed — it is not a reference to it.
+- **Features with no consumer:** `xr`, `video`, `adaptiveperformance`,
+  `unityanalytics`, `vectorgraphics`, and all five `unitywebrequest*` modules.
+  The game is offline by design, so nothing here can ever be used.
+- **Unused importers and tooling:** `2d.aseprite` and `2d.psdimporter` (all art
+  is generated PNG from `tools/art/`; there is not one `.psd`, `.psb` or
+  `.aseprite` file in the project), `2d.spriteshape`, `2d.tilemap.extras`, and
+  `timeline` with its `director` and `timelinefoundation` modules.
+
+**One module came back, and that is the expected answer.** Removing
+`com.unity.modules.physics` (3D physics) from `manifest.json` does not uninstall
+it: `com.unity.ugui` requires it (`packages-lock.json:195`) and so does
+`com.unity.modules.uielements` (`packages-lock.json:311`). The resolver
+reinstates it as an implicit dependency at `depth: 1`. That is still an
+improvement — it is no longer something this team declares and has to defend,
+just something uGUI drags in. Conversely `com.unity.modules.subsystems`
+disappeared on its own once `adaptiveperformance` and `xr` were gone: it had no
+other consumer.
+
+**Kept because something demonstrably uses them:** `ugui`, `inputsystem`,
+`render-pipelines.universal`, `test-framework`, `ide.visualstudio`,
+`2d.sprite`, and the modules those pull in or the game calls directly —
+`ui`, `uielements`, `imgui`, `physics2d`/`physicscore2d` (uGUI),
+`jsonserialize` (`JsonUtility`, the save format — 9 files),
+`audio` (4 files), `animation`, `androidjni` (the Android player needs it),
+`imageconversion`, `accessibility`.
+
+**Kept but not used by anything today**, because this pass deliberately stuck
+to the modules named in the backlog item: `2d.animation` (no `SpriteSkin`,
+`SpriteLibrary` or `SpriteResolver` anywhere), `2d.tooling`, `2d.tilemap` and
+`modules.tilemap` (no `Tilemap` in any script, scene or prefab),
+`modules.assetbundle`, `modules.screencapture` and `modules.particlesystem`
+(zero references each). They are the obvious candidates for the next pass —
+left in place here so that one change had one reason.
+
+The manifest is down from 50 direct dependencies to 24.
 
 **On editing the package list.** Unity reconciles `manifest.json` against its
 own defaults for a new project only when there is **no `packages-lock.json`**.

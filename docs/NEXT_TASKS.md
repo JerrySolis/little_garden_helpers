@@ -514,10 +514,15 @@ These are the gaps where **building is cheaper than revising the manuscript**.
   counts are `GardenService.NextAction` read four times, the same call the plot
   hints already make.
   **Three open items handed back to the team**, all costed in UI.md §6:
-  1. The menu is **launch-only** - nothing leads back to it. Alternatives are
+  1. ~~The menu is **launch-only** - nothing leads back to it. Alternatives are
      Android hardware Back (~10 lines, but nothing in the game handles Back
      today and children-and-Back is a playtest question) or a `btn_home` disc
-     in the HUD (does not fit; the HUD has 24 units of slack).
+     in the HUD (does not fit; the HUD has 24 units of slack).~~
+     **Resolved (Jerry, 2026-09-27): the `btn_home` disc, not hardware Back** -
+     filed as issue
+     [#40](https://github.com/JerrySolis/little_garden_helpers/issues/40),
+     blocked first on Nico re-deriving the HUD arithmetic §3's 24 units of
+     slack cannot absorb (her costing at `docs/UI.md:969-972` stands).
   2. The **Settings** button (§5 below) belongs on this card; its geometry is
      already specified. Do not build the button before the panel behind it.
   3. **The manuscript could not be read from the machine this was designed on**
@@ -642,8 +647,9 @@ These are the gaps where **building is cheaper than revising the manuscript**.
   the existing lesson->questions flow unchanged. Owner: Kai. Touches
   `GardenScreen.cs`, `QuizScreen.cs`, `QuizContent.cs`; EditMode tests per
   LESSONS.md §6.
-  **Built in the working tree (Kai, 2026-09-13) - editor Play verification
-  pending, so not ticked.** Exactly the predicted shape: `QuizScreen.cs:19`
+  **Built and now committed (`e1cbbc1` carries it via the lesson-picker
+  merges; audit 2026-09-27) - editor Play verification still pending, so not
+  ticked.** Exactly the predicted shape: `QuizScreen.cs:19`
   gained `Pick` as a fifth `Step`, `RenderPick()` at `:316` reuses the three
   `choiceButtons`, no new panel, no new `GameState`, no new art, no Core
   change. `ResourceSystem.AllQuizzes` (`:85`) + `QuizAsset.displayOrder`
@@ -666,6 +672,39 @@ These are the gaps where **building is cheaper than revising the manuscript**.
   rows with the completed one marked -> lesson 2 -> a wrong answer shows its
   explanation -> results; then the same entry with `Quiz_GardenBasics`
   completed.*
+- [ ] **Build the lesson narrator - `speech_bubble` plus Maya and Ben on the
+  lesson pages.** `[S]` `[BETA]` **MANUSCRIPT** - **issue
+  [#39](https://github.com/JerrySolis/little_garden_helpers/issues/39)**
+  *Found by the 2026-09-27 Art/Pack audit:* `UI/speech_bubble.png` is the one
+  feature-shaped sprite in the pack whose GUID appears in no scene, prefab or
+  `.asset`, and the `kid_helper_*` pair work only their Loading-scene job.
+  Their designed second job - the §6.8 narrator - is the remaining half of
+  `docs/UI.md` §6.8 (wiring items B, C minus the ticks, the lesson-group half
+  of E, and G); the Pick step, `AllQuizzes`, `displayOrder`, card heights and
+  `OpenQuiz -> Open(lessons)` are already in. Given a lesson page renders,
+  when the panel draws, then the bubble frames the text and the launch's
+  helper stands at the tail point, named Maya or Ben; given any other step,
+  then all three are inactive. Zero new art, no `LGH.Core` change, no schema
+  bump. Owner: Kai. Touches `HelperStore.cs`, `QuizScreen.cs`,
+  `SampleGardenBuilder.cs` (+ scene rebuild). **Sequencing: after PRs #37 and
+  #38 merge - both touch `SampleGardenBuilder.cs`.** This is §4's
+  storytelling DECISION option (a) built; **Jerry confirmed (a) on
+  2026-09-27** - R5/R8 in `docs/MANUSCRIPT_REVISIONS.md` are DECIDED and
+  close for good when this lands. *In flight: Kai, separate worktree,
+  2026-09-27.*
+- [ ] **Build the `btn_home` disc in the HUD - the way back to the main
+  menu.** `[S]` `[BETA]` - **issue
+  [#40](https://github.com/JerrySolis/little_garden_helpers/issues/40)**
+  *Decided by Jerry 2026-09-27: the disc, not Android hardware Back* (the
+  main-menu item's open question above, now resolved). Given the garden HUD
+  on the floor-device and tall-phone rows, when it renders, then the home
+  disc is >= 48 dp and nothing overlaps; given a tap, then `UiPanel` plays
+  and the game goes to `GameState.MainMenu`. **Blocked on design first:**
+  Nico re-derives the HUD's horizontal arithmetic - §3 leaves 24 units of
+  slack and the disc does not fit as drawn (`docs/UI.md:969-972`) - then
+  Kai places it in `SampleGardenBuilder`'s HUD build and re-runs the scene
+  generator. **Sequencing: after #39 and after PRs #37/#38 - same file,
+  `SampleGardenBuilder.cs`.** Owner: Nico (numbers), then Kai (build).
 - [ ] **Fix the badge-row slice clamping - locked badges look struck through.** `[S]` `[BETA]`
   *Found by Nico (2026-09-13), outside her brief, in the current build:*
   `button_cream` / `button_green` carry a 64-unit 9-slice border on every side
@@ -777,10 +816,16 @@ is not realistic for three students. Each needs an explicit decision, and every
 > **D0** = ages 6-12, Grade 3 reading level, fixed (2026-09-13) - the
 > audience assumption every string, quiz and the PROFILES.md name-entry
 > contract were designed against is now settled, so none of that work needs
-> rework. **Still open:** D1 (awaiting Jerry's run), D2, D5, D8, D10, D11,
-> D13, plus the five below.
+> rework. Storytelling = (a), the named narrator (Jerry, 2026-09-27; R5/R8
+> DECIDED, build is issue
+> [#39](https://github.com/JerrySolis/little_garden_helpers/issues/39)).
+> **Still open:** D1 (awaiting Jerry's run), D2, D5, D8, D10, D11,
+> D13, plus the four still unchecked below.
 
-- [ ] **DECISION: Interactive storytelling.** `[S-M]` **MANUSCRIPT**
+- [x] **DECISION: Interactive storytelling.** `[S-M]` **MANUSCRIPT**
+  **Answered (a) by Jerry, 2026-09-27** - the named narrator; R5/R8 marked
+  DECIDED in `docs/MANUSCRIPT_REVISIONS.md`, build in flight as issue
+  [#39](https://github.com/JerrySolis/little_garden_helpers/issues/39).
   Functional Requirement #17, plus Ch. I Purpose and Capabilities.
   - **(a) Reframe what exists.** `QuizAsset.lessonPages` already shows a lesson
     one page at a time before the questions. Give the pages a narrator
@@ -791,6 +836,9 @@ is not realistic for three students. Each needs an explicit decision, and every
     the speech-bubble lesson-page treatment specced in numbers in `docs/UI.md`
     §6.8 and the voice rules in `docs/LESSONS.md`. Zero new art. The decision
     itself is still Jerry's; only the design cost has already been paid.*
+    *Update 2026-09-27: the build side of (a) is filed as issue
+    [#39](https://github.com/JerrySolis/little_garden_helpers/issues/39)
+    (§3's narrator task above), and Jerry confirmed (a) the same day.*
   - **(b) Build a real story mode.** `[L]` - not recommended.
   - **(c) Revise the manuscript** to say "guided lessons" rather than
     "interactive storytelling".
@@ -1055,6 +1103,35 @@ disagree, the code is right and this document is a bug". Several are bugs now.
   the software differ; a maintained list is a much better answer than being
   surprised.
 
+### Art/Pack audit, 2026-09-27 - triaged out
+
+Every sprite in `Assets/_Project/Art/Pack/` was GUID-grepped across scenes,
+prefabs, `.asset` files and `ProjectSettings`. 84 sprites; 79 placed or
+carried by content assets, and `kid_helper_girl`/`kid_helper_boy` half-used
+(Loading only) pending issue
+[#39](https://github.com/JerrySolis/little_garden_helpers/issues/39). The
+pack is outside `Resources/`, no Addressables package is installed, and
+`ArtPack.Load` is editor-only (`AssetDatabase.LoadAssetAtPath`), so a
+serialized GUID is the only way a sprite reaches the build - the grep is the
+whole truth. Three sprites are unused **on purpose**; do not re-file them.
+(`UI/btn_home` was triaged out here on 2026-09-27 morning as a pending
+decision; Jerry decided for the disc the same day and it is now issue
+[#40](https://github.com/JerrySolis/little_garden_helpers/issues/40) - §3.)
+
+- `UI/panel_sky` - rejected: its fill is the sky colour the world canvas
+  already paints, so it renders invisible (`docs/UI.md:299`,
+  `SampleGardenBuilder.cs:587-589`).
+- `UI/button_red` - rejected for any labelled control: Ink on `C.wrong` is
+  3.15:1 and fails §8 (`docs/UI.md:3739`, `:5336`). Reserved; no current
+  feature needs a text-free red control.
+- `Plot/pot` - the clay pot: no design section, no code path, no manuscript
+  claim references it. **Owner: Nico** - say in the next report whether it
+  decorates something planned or gets retired from `docs/ART.md`'s pack list.
+
+*(Why three of these still show up in a code grep: `ArtImportSettings.cs`
+9-slices `speech_bubble`, `button_red` and `panel_sky` at import - that is
+configuration, not use.)*
+
 ---
 
 ## Suggested order of attack
@@ -1072,8 +1149,9 @@ disagree, the code is right and this document is a bug". Several are bugs now.
    and clears the v3 bump to enshrine the numbers. Record the commit hash and
    device models with the run.
 4. ~~**In parallel - Kai: Pick step + quizzes; Nico: Settings spec, erratum,
-   profile contract.**~~ **All delivered 2026-09-13** (uncommitted): Pick step
-   built (Play check pending), quizzes 2-3 generated and mechanically
+   profile contract.**~~ **All delivered 2026-09-13, since committed** (audit
+   2026-09-27: the Pick step rides `e1cbbc1`'s history; Play check still
+   pending): quizzes 2-3 generated and mechanically
    verified, `docs/PROFILES.md`, UI.md §6.9, GROWTH.md erratum. **Jerry's
    verification run from step 3 is now the single blocker on everything
    schema-shaped** - it closes D1 AND produces the v2 save fixture v3-A's
@@ -1082,21 +1160,30 @@ disagree, the code is right and this document is a bug". Several are bugs now.
 5. **Code-only fixes that can start now** (Kai, `[S]`, no scene touched):
    `case GameState.Garden` (v3-B prerequisite) and the badge-row clamping fix
    once someone glances at the live Badges panel.
-6. **After Jerry commits the Pick-step tree: the two-row pre-v3 Settings
+6. **The Art/Pack pair, in strict file order** (added 2026-09-27): the
+   lesson narrator, issue
+   [#39](https://github.com/JerrySolis/little_garden_helpers/issues/39), is
+   **in flight** (Kai, separate worktree) and lands after PRs #37/#38; then
+   the `btn_home` disc, issue
+   [#40](https://github.com/JerrySolis/little_garden_helpers/issues/40),
+   after #39 - all three changes edit `SampleGardenBuilder.cs`, so they
+   queue rather than parallelise. #40 is meanwhile blocked on Nico's revised
+   HUD arithmetic, which she can start now.
+7. **After Jerry commits the Pick-step tree: the two-row pre-v3 Settings
    panel** (§5). It needs a Main Menu button and a new panel, which means a
    scene rebuild - and `Garden.unity` already carries one uncommitted
    regeneration; two in one tree is §0's lesson over again.
-7. **Then the v3 bump** (§3's item): v3-A once D1 is closed (contract is
+8. **Then the v3 bump** (§3's item): v3-A once D1 is closed (contract is
    met); v3-B once the picker screen is specced (Nico's next design brief -
    tile grid, avatars at >= 144 units). Credits names (Jerry, D11) and the
    loading-scene confirm (Jerry) remain one-liners.
-8. **Section 4 decisions, as a team, in one sitting.** They are cheap to decide
+9. **Section 4 decisions, as a team, in one sitting.** They are cheap to decide
    and expensive to defer, because each "revise" answer has a manuscript
    deadline. The sitting is prepared: GROWTH.md §11 + the decision list in
    `docs/MANUSCRIPT_REVISIONS.md`.
-9. **Sections 5 and 6 in parallel** with the beta scheduling.
-10. **Section 7** whenever someone is blocked on something else.
-11. **Post-beta: Economy & Progression** - Jerry's four requested features
+10. **Sections 5 and 6 in parallel** with the beta scheduling.
+11. **Section 7** whenever someone is blocked on something else.
+12. **Post-beta: Economy & Progression** - Jerry's four requested features
     (shop, marketplace, upgrades, levels), now **live as GitHub issues #1-#12**
     (created 2026-09-12; `gh issue list` is the view) with decisions D14-D17
     still pending. Recommended post-beta (D14); registers R15-R16. Not

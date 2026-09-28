@@ -306,7 +306,8 @@ coin that flies out of a harvested plot lands next to a coin.
 | Child | anchor | pivot | anchoredPosition | sizeDelta | Spec |
 |---|---|---|---|---|---|
 | `HUD` | (0,1)/(1,1) | (0.5,1) | (0, -20) | (-40, 140) | `panel_cream`, **Sliced**, `pixelsPerUnitMultiplier = 2`, colour white, `raycastTarget = false` |
-| `Title` | (0,0.5) | (0.5,0.5) | **(198, 0)** | (340, 110) | TMP **48**, Left, Ink, "My Garden" |
+| `Title` | (0,0.5) | (0.5,0.5) | ~~(198, 0)~~ **(256, 0) — §3.1** | ~~(340, 110)~~ **(240, 110) — §3.1** | TMP **48**, Left, Ink, "My Garden" |
+| `HomeButton` | (0,0.5) | (0.5,0.5) | **(68, 0)** | **(120, 120)** | **new — §3.1**; transparent hit rect, `btn_home` 96 icon child |
 | `MuteButton` | (0,0.5) | (0.5,0.5) | (440, 0) | (96, 96) | **unchanged — do not touch** |
 | `PointsIcon` | (1,0.5) | (0.5,0.5) | (-360, 0) | (64, 64) | `reward_star`, Simple, `preserveAspect`, raycast off |
 | `Points` | (1,0.5) | (0.5,0.5) | (-262, 0) | (116, 110) | TMP 48, **Right**, Ink |
@@ -379,6 +380,226 @@ drop the chip gap from 16 to 8 — the 392 stays 392.
 > is now part of LGH-9. The sum is **408, not 392** (+24 − 8), and the tall
 > phone's clearance falls from 46 to **30**. The new positions are coins −82,
 > coin icon −180, points −278, star −376. §6.10 carries the arithmetic.
+
+### 3.1 Addendum — the `btn_home` disc (issue #40, LGH-14)
+
+Decided by Jerry on 2026-09-27: **the way from the garden back to the main
+menu is a `btn_home` disc in the HUD**, not Android hardware Back. This
+addendum is the layout only. The menu, hardware Back and every other HUD child
+are out of scope, and **the mute disc and the whole right-hand score group do
+not move by a single unit**.
+
+#### Why it fits after all
+
+§6's *Getting back to it* costed this as "does not fit" because the title rect
+ended 24 units short of the mute disc. That was true of the **rect**, not of the
+**text**. Measured in the build's own TMP source font
+(`Assets/TextMesh Pro/Fonts/LiberationSans.ttf`, regular, size 48), "My Garden"
+has **230 units of ink** (advance about 237). The 340-wide rect carried about
+100 units of empty space to the right of the words. Moving the title right and
+cutting its rect to 240 gives that space to a disc at the left edge. Nothing
+else in the bar changes, so every clearance in §6.10's amended table stands,
+including the **30 units** on the tall phone.
+
+Rejected: a **120 visual disc**. Margin 24 + disc 120 + gap 16 starts the title
+at 160, which leaves 216 units before the mute disc for a 237-unit advance. It
+also crowds a 140-tall bar to a 10-unit margin above and below.
+
+Rejected: **moving or shrinking the mute disc**. The issue requires the mute
+target to stay the same size or grow, and moving it would push the binding
+clearance below 30.
+
+#### The disc and the target are two objects, on purpose
+
+`HomeButton` is a **120 x 120 transparent rect that owns the `Button`**. Its
+child `Icon` is the **96** `btn_home` sprite. The 120 is the touch target, and
+it is what §7 measures: **56 dp on the floor tablet and 54 dp on the tall
+phone**. The 96 is what the child sees, and it pairs visually with the mute
+disc beside it.
+
+This is **not a third disc size** (§1, *One size for one role*). The footprint is
+the primary disc's 120 (the panel close disc) and the sprite is the secondary
+disc's 96. The one invisible rect is what lets the HUD carry a 54 dp target
+inside a 140-tall bar. The mute disc stays exactly as it is (96, 43 dp, §7's
+accepted exception). Giving it the same 120 rect would take it to 54 dp at no
+layout cost, but that would change the mute disc, which Jerry asked to be left
+alone. It is **optional and off by default**.
+
+#### Rects — HUD-local, transcribe directly
+
+The HUD is `(0,1)/(1,1)`, pivot `(0.5,1)`, `(0,-20)`, `(-40,140)` (unchanged).
+Every left-anchored child below uses anchorMin = anchorMax = **(0, 0.5)** and
+pivot **(0.5, 0.5)**, which is what `MakeImage` / `MakeLabel` already set. A
+centred pivot means the rect runs `x − w/2 .. x + w/2` in HUD-local units.
+
+| Object | Parent | anchorMin / anchorMax | pivot | anchoredPosition | sizeDelta | HUD-local x | Spec |
+|---|---|---|---|---|---|---|---|
+| `HomeButton` | `HUD` | (0,0.5) / (0,0.5) | (0.5,0.5) | **(68, 0)** | **(120, 120)** | **8 .. 128** | `Image`, **no sprite**, `color = (1,1,1,0)`, `raycastTarget = true`, `canvasRenderer.cullTransparentMesh = true`; `Button`, `targetGraphic = Icon`, default ColorTint transition |
+| └ `Icon` | `HomeButton` | (0.5,0.5) / (0.5,0.5) | (0.5,0.5) | **(0, 0)** | **(96, 96)** | **24 .. 120** | `btn_home`, `Image.Type.Simple`, `preserveAspect = true`, **`raycastTarget = false`** |
+| `Title` | `HUD` | (0,0.5) / (0,0.5) | (0.5,0.5) | **(256, 0)** | **(240, 110)** | **136 .. 376** (ink 140 .. 370) | TMP 48, Left, Ink, "My Garden", NoWrap (unchanged apart from position and width) |
+| `MuteButton` | `HUD` | (0,0.5) / (0,0.5) | (0.5,0.5) | (440, 0) | (96, 96) | 392 .. 488 | **unchanged — do not touch** |
+| `PointsIcon`, `Points`, `CoinsIcon`, `Coins` | `HUD` | (1,0.5) | (0.5,0.5) | −376, −278, −180, −82 | 64, 116, 64, 116 | 408 .. 24 back from the right edge | **unchanged** (§6.10's amendment) |
+
+`MakeImage` sets no sprite, colour or raycast flag, so the Image defaults apply.
+Kai overrides exactly four things on the root: leave the sprite **null**, set
+`color = new Color(1f, 1f, 1f, 0f)`, leave `raycastTarget = true` (the Image
+default), and set `canvasRenderer.cullTransparentMesh = true`. With the mesh
+culled, the transparent quad costs **no draw and no overdraw**, and uGUI still
+raycasts it, because `alphaHitTestMinimumThreshold` is 0. `targetGraphic` is the
+**Icon**, not the root, so the pressed tint darkens the disc the child sees.
+
+Build it with a `BuildHomeButton(RectTransform hud)` beside `BuildMuteButton`.
+Call it after the HUD image and before `Title`. Sibling order inside the HUD is
+not load-bearing, because no two raycast targets overlap: the home rect ends at
+128, the title starts at 136 with its raycast off, and the mute disc starts at
+392.
+
+Horizontal gaps, HUD-local. These are the same on every device, because every
+object in them is left-anchored:
+
+```
+HUD left edge   0
+  home rect     8 ..128   (120, the touch target)      anchoredPosition.x =  68
+  home icon    24 ..120   (96, what is drawn)           child, centred
+          gap  16          icon edge -> title rect; 20 to the ink
+  title rect  136 ..376   (240; ink 140..370)           anchoredPosition.x = 256
+          gap  16          title rect -> mute; 22 from the ink
+  mute disc   392 ..488   (96, unchanged)               anchoredPosition.x = 440
+```
+
+**Left and right are balanced.** The home icon sits 24 in from the HUD's left
+edge, and the coins number sits 24 in from its right edge. The title's ink has
+20 units of air on its left and 22 on its right.
+
+**Vertical.** The HUD is 140 tall. The 120 rect has 10 units above and below it,
+and the 96 icon has 22, the same as the mute disc, so the two discs share one
+centre line and one top edge.
+
+#### Every §3 device row, in canvas x
+
+Canvas x is measured from the canvas centre, `canvas x = −half-width + 20 +
+HUD-local x`. The score group's left edge is always `half-width − 20 − 408`.
+
+| Device | Canvas W (ref) | HUD W | `HomeButton` rect | `Icon` | `Title` rect | `MuteButton` | Star left | **Mute → star** | Home rect → screen edge |
+|---|---|---|---|---|---|---|---|---|---|
+| Reference 1080x1920 | 1080 | 1040 | −512 .. −392 | −496 .. −400 | −384 .. −144 | −128 .. −32 | +112 | **144** | 28 |
+| **Tall phone 1080x2400** | 966.0 | 926 | −455 .. −335 | −439 .. −343 | −327 .. −87 | −71 .. +25 | +55 | **30** | 28 |
+| **Budget tablet 800x1280** (floor) | 1138.4 | 1098.4 | −541.2 .. −421.2 | −525.2 .. −429.2 | −413.2 .. −173.2 | −157.2 .. −61.2 | +141.2 | **202.4** | 28 |
+| Tablet 1200x1920 | 1138.4 | 1098.4 | identical to the budget tablet in reference units (same 0.625 aspect) | | | | | 202.4 | 28 |
+
+**Mute → star is unchanged from §6.10's table on every row**, because neither
+end of it moved. The only new constraint is the home rect's clearance from the
+screen edge: 28 units on every device, since it is left-anchored too.
+
+**Envelope.** With 24 units of clearance required, the bar needs `488 + 24 + 408
+= 920` HUD units, which is a canvas width of 960. Canvas width is
+`1440 × √aspect`, so this holds for **aspect ≥ 0.444**. That sits just under
+§2's supported floor of 0.45, where the clearance is 30. The home disc adds
+nothing to the envelope. A 21:9 phone (0.43) was already outside it, and would
+leave 6.7 units of clearance.
+
+#### In dp (§7's factors: 10" × 0.703, 7" × 0.469, phone × 0.447)
+
+| Element | ref | 10" tablet | **7" tablet (floor)** | **Tall phone** | Verdict |
+|---|---|---|---|---|---|
+| `HomeButton` touch target | 120 x 120 | 84 dp | **56 dp** | **54 dp** | above 48 dp on every device |
+| `btn_home` icon, as drawn | 96 | 67 dp | 45 dp | 43 dp | a visual size, not the target |
+| `MuteButton` target | 96 | 67 dp | 45 dp | 43 dp | **unchanged** (§7's accepted exception) |
+| Home ↔ mute, target edge to target edge | 264 | 186 dp | **124 dp** | **118 dp** | no mis-tap between them is plausible |
+| Mute → star (tall phone) | 30 | — | — | 13 dp | the tightest gap in the bar, as before; the star cannot be tapped |
+
+#### Behaviour, states, and what the child sees
+
+| State | What happens |
+|---|---|
+| Garden, idle | The disc is always visible and always active. There is no badge, no pulse and no idle motion, so it does not compete with the plots (motion rule, §11). |
+| Tap | The ColorTint press shows on the icon at once (under 100 ms). Then `SoundId.UiPanel` plays and `GameManager.Instance.GoTo(GameState.MainMenu)` runs (issue #40). There is no confirmation, because nothing can be lost: Play on the menu returns to the same plots. |
+| Double tap | The first tap opens the menu, and `MainMenuPanel` is a later full-screen sibling, so the second tap lands on the menu, not on the disc. Kai confirms this in Editor Play. |
+| Any panel open (Quiz, Badges, Progress, Market, Settings, picker) | The disc is covered by that panel's backdrop. It is a HUD child built before every panel, so it gets the same raycast discipline as the mute disc with nothing added. |
+| First run | No hint and no tutorial step. The child has just come from the menu via Play, and the house glyph is the platform-wide meaning of "home". The playtest checks this (see below). |
+| Longest string | The title is the fixed string "My Garden" (230 ink in a 240 rect). **Any other title must be re-measured.** For example, a Filipino "Aking Hardin" is about 275 at 48 and would not fit. At Reading 40 it would be about 229. |
+
+The control owns nothing (§1, rule 4). It reads no state and caches no state. It
+only asks `GameManager` to change state.
+
+**One sound to settle.** Every other route to `MainMenu` in this document plays
+`SoundId.UiBack`: both exits on the Developers panel (§6.1) and Android Back in
+`GardenScreen.Update`. Issue #40 specifies `UiPanel` for this disc, on the
+grounds that the menu opens as a panel over the garden. Either choice is
+defensible. My pick is to keep `UiPanel`, because the child taps a picture and
+something opens. If the Back handler stays, though, two routes to the same
+screen will make two different sounds. That is Jerry's call, and it does not
+affect the layout.
+
+#### The argument for the panel — ISO/IEC 25010
+
+- **Operability**: the target is 56 dp on the floor tablet and 54 dp on the
+  phone, and the other HUD target is 118 dp or more away.
+- **Learnability**: a house glyph in the top-left corner is the
+  platform-wide place for "home", and there is no text to read.
+- **User-error protection**: the tap is non-destructive (Play returns to the
+  same plots), so there is no confirmation. Open panels cover the disc, so it
+  cannot be hit through them.
+- **Accessibility**: the disc's INK ring is 11.72:1 on cream and 5.93:1 on
+  its fill. In greyscale, glyph and position tell the two discs apart. Audio is
+  never the only signal.
+- **User interface aesthetics**: the disc reuses the existing 96 disc size and
+  the 24 edge margin, and it mirrors the right-hand margin.
+- **Performance efficiency**: one extra Simple image and one culled
+  transparent quad. The quad draws nothing. The image batches with the mute
+  disc when `btn_home` shares its UI atlas, so it adds no draw call.
+
+#### Accessibility checks, computed
+
+- **Contrast.** The disc's boundary is its INK ring, which is **11.72:1** on
+  `panel_cream` and **5.93:1** against the disc's own `C.action` fill. The fill
+  against the cream is 1.98:1, but the fill is not the boundary. §8 accepts the
+  same argument for `btn_sound_on`'s `C.water` at 2.41:1. The house glyph is
+  white with an INK outline (`homeGlyph`, `sprites/ui.mjs`), so its edge is also
+  INK against orange, at 5.93:1. Both pass the 3:1 bar for UI components.
+- **Greyscale.** `C.action` and `C.water` meet at **1.22:1**, so in greyscale
+  the home and mute discs are the same mid grey. They are told apart by glyph
+  (a house against a speaker) and by position (the left corner against beside
+  the title). This is the same pattern §8 accepts for Learn and Badges.
+- **Colour-blindness.** Orange against blue survives deuteranopia. It is not the
+  green-orange pair §8 flags.
+- **Audio** carries nothing on its own. The state change is the menu appearing.
+
+#### Keeping `preview-ui.mjs` honest
+
+`tools/art/preview-ui.mjs`'s HUD block still draws the pre-§6.10 geometry: the
+title at 28, a 16 chip gap, no home disc, and bold Segoe, which overstates the
+title by about 8%. Its own header rule is that geometry is copied from this
+document. When building #40, replace the eight lines in `gardenScreen()` from
+`text('My Garden', 28, …)` through `text('45', …)` with the lines below. Keep
+the `<g transform>` wrapper and the `panel_cream` line. Then re-render
+`docs/art/ui-preview.png` with `node preview-ui.mjs 0.703`:
+
+```js
+  parts.push(fit('btn_home', 24, 22, 96, 96));            // §3.1: 120 hit rect at 8..128
+  parts.push(text('My Garden', 136, 88, 48));             // §3.1: rect 136..376
+  parts.push(fit('btn_sound_on', 392, 22, 96, 96));       // untouched: the reference
+  // Right-anchored, measured back from the HUD's right edge at 1040 (§6.10):
+  // 24 margin | coins 116 | 8 | coin icon 64 | 8 | points 116 | 8 | star icon 64.
+  parts.push(fit('reward_star', 632, 38, 64, 64));
+  parts.push(text('1240', 820, 88, 48, 'end'));
+  parts.push(fit('reward_coin', 828, 38, 64, 64));
+  parts.push(text('45', 1016, 88, 48, 'end'));
+```
+
+The verification renders for this addendum came from a scratch copy of that
+tool. It used the same `slice()` and `fit()` logic, panel_cream at PPUM 2, and
+the build's own `LiberationSans.ttf`. It rendered each device row at its own
+pixel scale (1.0, 1.118 and 0.703), in colour and in greyscale.
+
+#### Measure it
+
+In the first observed playtest, give one task after two minutes of free play:
+**"Show me how to get back to the start."** Record whether each child succeeds
+unprompted and how long it takes, and count accidental home taps per session.
+If more than 1 child in 5 fails to find it, the disc is in the wrong place.
+Then try the right-hand end of the left group (beside the mute disc) before
+adding any label.
 
 ---
 
@@ -971,6 +1192,12 @@ session. Two alternatives, both **a decision for the team, not a design call**:
   clearance on a tall phone, so a second disc means re-deriving the HUD's whole
   horizontal arithmetic. Cost: half a day and a re-check of every device row.
 
+> **Superseded 2026-09-27.** Jerry chose the `btn_home` disc (issue #40). The
+> re-derivation is **§3.1**. The disc does fit: the 340 title rect carried
+> about 100 units of slack beyond the words' 230 units of ink. The title
+> moves right and narrows to 240. The mute disc and the score group do not
+> move, so every device row keeps its clearance.
+
 #### Wiring
 
 Six edits, in this order. Nothing else in the project is touched.
@@ -1064,6 +1291,10 @@ Two things to read off that diagram:
 - **`Garden` still has no route to `MainMenu`.** That limit, and its two
   costed alternatives, are unchanged in §6, *Getting back to it*. The credits
   panel does not quietly become a hub.
+
+> **Superseded.** `Garden → MainMenu` now exists twice. Android Back on
+> `Garden` came first (§6.10, LGH-9; `GardenScreen.Update`). The HUD's
+> `btn_home` disc is the child-facing route (§3.1, issue #40, 2026-09-27).
 
 ---
 
@@ -3967,6 +4198,12 @@ exists.
 
 ### The loop has a gap this panel cannot close on its own — decided: Android Back only
 
+> **Superseded 2026-09-27.** Jerry reversed route (c) below. The `btn_home`
+> HUD disc is now the way from the garden to the menu, and so to the Market
+> (issue #40). Its layout is §3.1, and it keeps §6.10's 30-unit tall-phone
+> clearance. This section's analysis stands as the record. What happens to the
+> existing Back handler in `GardenScreen.Update` is not decided here.
+
 **The entry point is the main menu, and the garden has no route back to the
 menu** (§6, *Getting back to it*; §6.0's diagram). A resume from the background
 does not show the menu either (§10). So the loop above really runs like this:
@@ -5271,6 +5508,7 @@ still, so anything that passes on the phone passes everywhere.
 | Quiz choice | 800 x 132 | 562 x 93 | 375 x 62 | 358 x 59 | above 48, just under 64 |
 | Panel close disc | **120** | 84 dp | 56 dp | **54 dp** | above 48 dp |
 | HUD mute disc | **96** | 67 dp | 45 dp | **43 dp** | **under 48 dp** — see below |
+| HUD home disc (§3.1) — the 120 button rect, 96 icon inside | **120** | 84 dp | **56 dp** | **54 dp** | above 48 dp |
 
 **The mute button at 96 is 43 dp on a modern phone**, or 6.8 mm. That is under
 Material's 48 dp minimum, and it is the reason the close button is specified at
